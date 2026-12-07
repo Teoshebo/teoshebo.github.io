@@ -3,6 +3,77 @@
 const U = RW.Utils;
 
 // ─────────────────────────────────────────────
+// EMBEDDED IMAGE HELPERS
+// ─────────────────────────────────────────────
+function sniffImageMime(bytes) {
+  if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 &&
+      bytes[2] === 0x4E && bytes[3] === 0x47) return 'image/png';
+  if (bytes.length >= 3 && bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF) return 'image/jpeg';
+  if (bytes.length >= 4 && bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46) return 'image/gif';
+  if (bytes.length >= 12 && bytes[0] === 0x52 && bytes[1] === 0x49 &&
+      bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) return 'image/webp';
+  if (bytes.length >= 2 && bytes[0] === 0x42 && bytes[1] === 0x4D) return 'image/bmp';
+  return null;
+}
+
+// Принимает base64 из свойства тайлсета в любом виде: с переносами строк,
+// с префиксом data:, URL-safe алфавитом, без паддинга.
+// Возвращает валидный data URL или null.
+function b64ToImageDataUrl(raw) {
+  let b64 = (raw || '').replace(/\s+/g, '');
+  if (!b64) return null;
+
+  let mime = 'image/png';
+  const m = b64.match(/^data:([^;,]+);base64,(.*)$/i);
+  if (m) { mime = m[1]; b64 = m[2]; }
+
+  b64 = b64.replace(/-/g, '+').replace(/_/g, '/');
+  while (b64.length % 4) b64 += '=';
+
+  let bytes = null;
+  try { bytes = U.b64ToBytes(b64); } catch (e) { bytes = null; }
+  if (!bytes) {
+    // Последняя попытка: выкинуть всё, что не входит в base64-алфавит.
+    const cleaned = b64.replace(/[^A-Za-z0-9+/=]/g, '');
+    if (!cleaned) return null;
+    try { bytes = U.b64ToBytes(cleaned); b64 = cleaned; } catch (e) { return null; }
+  }
+
+  const sniffed = sniffImageMime(bytes);
+  if (sniffed) mime = sniffed;
+  else if (!m) return null; // не похоже на картинку и MIME не задан явно
+
+  return 'data:' + mime + ';base64,' + b64;
+}
+
+// Свойство может храниться как в тексте элемента, так и в атрибуте value.
+function readPropertyValue(p) {
+  const v = p.getAttribute('value');
+  if (v != null && v !== '') return v;
+  return p.textContent || '';
+}
+
+// Стандартное TMX-изображение внутри файла: <image><data encoding="base64">...
+function readImageXmlData(imageEl) {
+  if (!imageEl) return null;
+  const dataEl = imageEl.querySelector(':scope > data');
+  if (!dataEl) return null;
+  const encoding = dataEl.getAttribute('encoding');
+  const compression = dataEl.getAttribute('compression');
+  if (encoding !== 'base64') return null;
+  const raw = (dataEl.textContent || '').replace(/\s+/g, '');
+  if (!raw) return null;
+  try {
+    let bytes = U.b64ToBytes(raw);
+    if (compression === 'zlib') bytes = pako.inflate(bytes);
+    else if (compression === 'gzip') bytes = pako.ungzip(bytes);
+    return U.bytesToB64(bytes);
+  } catch (e) {
+    return null;
+  }
+}
+
+// ─────────────────────────────────────────────
 // PARSE
 // ─────────────────────────────────────────────
 function parse(xmlText) {
@@ -30,10 +101,12 @@ function parse(xmlText) {
     mapProps[p.getAttribute('name')] = p.getAttribute('value') ?? p.textContent ?? '';
   }
   const typesConfigRaw = mapProps.types_config || null;
+  const libraryRaw = mapProps.webtiled_library || null;
 
   const tilesets = [];
   for (const tsEl of mapEl.querySelectorAll(':scope > tileset')) {
     const firstgid = parseInt(tsEl.getAttribute('firstgid'), 10);
+    const externalSource = tsEl.getAttribute('source');
     const name = tsEl.getAttribute('name') || '(unnamed)';
     const columns = parseInt(tsEl.getAttribute('columns'), 10) || 1;
     const tilecount = parseInt(tsEl.getAttribute('tilecount'), 10) || 0;
@@ -45,8 +118,7 @@ function parse(xmlText) {
     const tsProps = tsEl.querySelector(':scope > properties');
     if (tsProps) for (const p of tsProps.querySelectorAll('property')) {
       if (p.getAttribute('name') === 'embedded_png') {
-        embeddedPngB64 = (p.textContent || '').replace(/\s+/g, '');
-        imageDataUrl = 'data:image/png;base64,' + embeddedPngB64;
+        embeddedPngB64 = readPropertyValue(p).replace(/\s+/g, '');
         break;
       }
     }
@@ -55,6 +127,16 @@ function parse(xmlText) {
     const imageSource = imageEl ? imageEl.getAttribute('source') : null;
     const imageW = imageEl ? parseInt(imageEl.getAttribute('width'), 10) : 0;
     const imageH = imageEl ? parseInt(imageEl.getAttribute('height'), 10) : 0;
+
+    // Если embedded_png нет или он битый — пробуем стандартное TMX <image><data>.
+    imageDataUrl = b64ToImageDataUrl(embeddedPngB64);
+    if (!imageDataUrl) {
+      const xmlDataB64 = readImageXmlData(imageEl);
+      if (xmlDataB64) {
+        imageDataUrl = b64ToImageDataUrl(xmlDataB64);
+        if (imageDataUrl) embeddedPngB64 = xmlDataB64;
+      }
+    }
 
     const terrainTypes = [];
     const terrEl = tsEl.querySelector(':scope > terraintypes');
@@ -85,7 +167,7 @@ function parse(xmlText) {
       firstgid, name, columns, tilecount,
       tileW: tsTw, tileH: tsTh,
       image: null, imageDataUrl, embeddedPngB64,
-      imageSource, imageW, imageH,
+      imageSource, imageW, imageH, externalSource,
       terrainTypes, tiles,
       xmlStr,
       _dirty: false
@@ -111,6 +193,10 @@ function parse(xmlText) {
       if (encoding === 'base64') {
         let bytes = U.b64ToBytes((dataEl.textContent || '').replace(/\s+/g, ''));
         if (compression === 'zlib') bytes = pako.inflate(bytes);
+        else if (compression === 'gzip') bytes = pako.ungzip(bytes);
+        else if (compression) {
+          skipped.push(lname + ' (compression ' + compression + ')'); continue;
+        }
         if (bytes.byteLength !== W * H * 4) {
           skipped.push(lname + ' (size)'); continue;
         }
@@ -150,18 +236,129 @@ function parse(xmlText) {
     mapProps, tilesets, layers, layerOrder,
     layerOriginalXml, skipped,
     rawXml: xmlText,
-    typesConfigRaw
+    typesConfigRaw, libraryRaw
   };
 }
 
 // ─────────────────────────────────────────────
-async function loadImages(map) {
-  await Promise.all(map.tilesets.map(ts => new Promise((resolve) => {
-    if (!ts.imageDataUrl) return resolve();
+// Fixed visual-only image host. For a relative TMX source, only its basename
+// matters: terrain/bitmaps/foo.png and ridges/bitmaps/foo.png both resolve to
+// https://teoshebo.github.io/ridges/bitmaps/foo.png.
+const VISUAL_TILESET_BASE = 'https://teoshebo.github.io/ridges/bitmaps/';
+const VISUAL_TSX_BASE = 'https://teoshebo.github.io/ridges/terrain/';
+const visualImageCache = new Map();
+const visualTsxCache = new Map();
+
+function getVisualTsxUrl(source) {
+  if (!source) return null;
+  const filename = String(source).trim().replace(/\\/g, '/').split('/').filter(Boolean).pop();
+  if (!filename) return null;
+  let decoded = filename;
+  try { decoded = decodeURIComponent(filename); } catch (_) { /* retain raw filename */ }
+  return VISUAL_TSX_BASE + encodeURIComponent(decoded);
+}
+
+async function loadExternalTilesets(map) {
+  await Promise.all(map.tilesets.map(async (ts) => {
+    if (!ts.externalSource) return;
+    const url = getVisualTsxUrl(ts.externalSource);
+    if (!url) return;
+    let request = visualTsxCache.get(url);
+    if (!request) {
+      request = fetch(url).then((res) => {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.text();
+      }).catch((error) => {
+        visualTsxCache.delete(url);
+        console.warn('External TSX failed:', ts.name, url, error.message);
+        return null;
+      });
+      visualTsxCache.set(url, request);
+    }
+    const xml = await request;
+    if (!xml) return;
+    try {
+      const tsDoc = new DOMParser().parseFromString(xml, 'application/xml');
+      const tsRoot = tsDoc.documentElement;
+      if (!tsRoot || tsRoot.tagName !== 'tileset' || tsDoc.querySelector('parsererror')) return;
+      const wrapper = new DOMParser().parseFromString(
+        '<map width="1" height="1" tilewidth="' + map.tw + '" tileheight="' + map.th + '"></map>',
+        'application/xml');
+      const node = wrapper.importNode(tsRoot, true);
+      node.setAttribute('firstgid', ts.firstgid);
+      wrapper.documentElement.appendChild(node);
+      const enriched = parse(new XMLSerializer().serializeToString(wrapper)).tilesets[0];
+      if (!enriched) return;
+      const firstgid = ts.firstgid;
+      Object.assign(ts, enriched, { firstgid, externalSource: ts.externalSource });
+    } catch (error) {
+      console.warn('External TSX parse failed:', ts.name, url, error.message);
+    }
+  }));
+}
+
+function getVisualImageSources(source) {
+  if (!source) return [];
+  const raw = String(source).trim();
+  if (!raw) return [];
+  if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|data:|blob:)/i.test(raw)) return [raw];
+
+  // Strip any directory path (including Windows separators) and keep only
+  // the filename. Thus local/isolated paths map to the same fixed host URL.
+  const filename = raw.replace(/\\/g, '/').split('/').filter(Boolean).pop();
+  if (!filename) return [raw];
+  let decodedFilename = filename;
+  try { decodedFilename = decodeURIComponent(filename); } catch (_) { /* keep raw filename */ }
+  const hosted = VISUAL_TILESET_BASE + encodeURIComponent(decodedFilename);
+  return hosted === raw ? [hosted] : [hosted, raw];
+}
+
+function loadImageOnce(src) {
+  if (visualImageCache.has(src)) return visualImageCache.get(src);
+  const request = new Promise((resolve) => {
     const img = new Image();
-    img.onload = () => { ts.image = img; resolve(); };
-    img.onerror = () => { console.warn('Image failed:', ts.name); resolve(); };
-    img.src = ts.imageDataUrl;
+    img.onload = () => resolve(img);
+    img.onerror = () => {
+      visualImageCache.delete(src);
+      resolve(null);
+    };
+    img.src = src;
+  });
+  visualImageCache.set(src, request);
+  return request;
+}
+
+// ─────────────────────────────────────────────
+async function loadImages(map) {
+  await loadExternalTilesets(map);
+  await Promise.all(map.tilesets.map(ts => new Promise((resolve) => {
+    const sources = [];
+    if (ts.imageDataUrl) sources.push(ts.imageDataUrl);
+    for (const src of getVisualImageSources(ts.imageSource)) {
+      if (!sources.includes(src)) sources.push(src);
+    }
+
+    if (!sources.length) {
+      if (ts.embeddedPngB64) console.warn('Image failed:', ts.name, '(invalid embedded_png)');
+      return resolve();
+    }
+
+    const tryNext = async (i) => {
+      if (i >= sources.length) {
+        console.warn('Image failed:', ts.name,
+          '(embedded:', !!ts.imageDataUrl, ', source:', ts.imageSource || '—', ')');
+        resolve();
+        return;
+      }
+      const img = await loadImageOnce(sources[i]);
+      if (img) {
+        ts.image = img;
+        resolve();
+        return;
+      }
+      tryNext(i + 1);
+    };
+    tryNext(0);
   })));
 }
 
@@ -236,7 +433,9 @@ function serializeTilesetToDom(doc, ts) {
 // ─────────────────────────────────────────────
 // SAVE
 // ─────────────────────────────────────────────
-function save(map, typesModel) {
+function save(map, typesModel, opts) {
+  opts = opts || {};
+  const plain = !!opts.plain;
   const doc = new DOMParser().parseFromString(map.rawXml, 'application/xml');
   const mapEl = doc.querySelector('map');
   if (!mapEl) throw new Error('raw XML damaged');
@@ -253,7 +452,16 @@ function save(map, typesModel) {
 
   for (const ts of map.tilesets) {
     let newEl;
-    if (ts._dirty || !ts.xmlStr) {
+    if (ts.externalSource && !ts._dirty && ts.xmlStr) {
+      try {
+        const tmp = new DOMParser().parseFromString(ts.xmlStr, 'application/xml');
+        newEl = doc.createElement('tileset');
+        newEl.setAttribute('firstgid', ts.firstgid);
+        newEl.setAttribute('source', ts.externalSource);
+      } catch (e) {
+        newEl = serializeTilesetToDom(doc, ts);
+      }
+    } else if (ts._dirty || !ts.xmlStr) {
       newEl = serializeTilesetToDom(doc, ts);
       ts._dirty = false;
     } else {
@@ -290,21 +498,58 @@ function save(map, typesModel) {
     mapEl.appendChild(lEl);
   }
 
-  // 3. types_config в properties
-  if (typesModel) {
-    const json = JSON.stringify(typesModel.toJSON());
+  // 3. types_config + webtiled_library в properties
+  const getMapPropsEl = () => {
     let propsEl = mapEl.querySelector(':scope > properties');
     if (!propsEl) {
       propsEl = doc.createElement('properties');
       mapEl.insertBefore(propsEl, mapEl.firstChild);
     }
-    let propEl = propsEl.querySelector(':scope > property[name="types_config"]');
-    if (!propEl) {
-      propEl = doc.createElement('property');
-      propEl.setAttribute('name', 'types_config');
-      propsEl.appendChild(propEl);
+    return propsEl;
+  };
+
+  if (plain) {
+    // Чистый TMX: убираем свойства, которые нужны только WebTiled/TnS.
+    for (const p of Array.from(mapEl.querySelectorAll(':scope > properties > property'))) {
+      const name = p.getAttribute('name') || '';
+      if (name === 'types_config' || name === 'webtiled_library' || name.startsWith('webtiled_')) {
+        p.remove();
+      }
     }
-    propEl.setAttribute('value', json);
+    const pe = mapEl.querySelector(':scope > properties');
+    if (pe && !pe.children.length) pe.remove();
+  } else {
+    if (typesModel) {
+      const json = JSON.stringify(typesModel.toJSON());
+      const propsEl = getMapPropsEl();
+      let propEl = propsEl.querySelector(':scope > property[name="types_config"]');
+      if (!propEl) {
+        propEl = doc.createElement('property');
+        propEl.setAttribute('name', 'types_config');
+        propsEl.appendChild(propEl);
+      }
+      propEl.setAttribute('value', json);
+    }
+
+    // Библиотека — часть WebTiled-проекта и всегда сохраняется вместе с ним.
+    if (opts.library) {
+      const inProject = opts.library;
+      const propsEl = getMapPropsEl();
+      let propEl = propsEl.querySelector(':scope > property[name="webtiled_library"]');
+      if (inProject.length) {
+        const encoded = inProject.map(e => opts.encodeEntry ? opts.encodeEntry(e) : e);
+        const b64 = U.compressJson(encoded);
+        if (!propEl) {
+          propEl = doc.createElement('property');
+          propEl.setAttribute('name', 'webtiled_library');
+          propsEl.appendChild(propEl);
+        }
+        propEl.setAttribute('value', b64);
+      } else if (propEl) {
+        propEl.remove();
+      }
+      if (!propsEl.children.length) propsEl.remove();
+    }
   }
 
   // 4. Сериализация
@@ -313,5 +558,5 @@ function save(map, typesModel) {
   return "<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>\n" + xml;
 }
 
-RW.TMX = { parse, loadImages, save, serializeTilesetToDom };
+RW.TMX = { parse, loadImages, loadExternalTilesets, save, serializeTilesetToDom, getVisualImageSources, getVisualTsxUrl };
 })(window.RWEditor = window.RWEditor || {});

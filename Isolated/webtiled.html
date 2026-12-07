@@ -27,6 +27,10 @@
       <img class="btn-ic" src="asset/icon/save.png" data-emoji="💾" alt="">
       <span data-i18n="btn.save">Save</span>
     </button>
+    <button id="btnSaveProject" class="save desktop-only" title="Скачать проект WebTiled: TMX, свойства, библиотека и PNG">
+      <img class="btn-ic" src="asset/icon/save.png" data-emoji="📦" alt="">
+      <span>Save (Project)</span>
+    </button>
 
     <div class="sep desktop-only"></div>
 
@@ -44,6 +48,10 @@
     <button id="btnMerge" title="Merge multiple maps" class="desktop-only">
       <img class="btn-ic" src="asset/icon/merge.png" data-emoji="⌘" alt="">
       <span data-i18n="btn.merge">Merge</span>
+    </button>
+    <button id="btnUtilsTop" title="Utilities" class="desktop-only">
+      <img class="btn-ic" src="asset/icon/settings.png" data-emoji="🛠" alt="">
+      <span>Utils</span>
     </button>
     <button id="btnExportMap" title="Save preview as PNG 500×500">
       <img class="btn-ic" src="asset/icon/export.png" data-emoji="📷" alt="">
@@ -67,7 +75,7 @@
       <img class="btn-ic" src="asset/icon/docs.png" data-emoji="📖" alt="">
     </button>
 
-    <span id="appVersion" style="color:#fd4; font-size:11px; margin-left:auto; font-weight:bold">v0.7.2</span>
+    <span id="appVersion" style="color:#fd4; font-size:11px; margin-left:auto; font-weight:bold">v0.7.3</span>
 
     <button id="btnMobileBrush" class="mobile-only" title="Brush tool">
       <span class="mtool-icon">🖌</span>
@@ -151,6 +159,33 @@
 
           <div id="guidesList" style="max-height:150px; overflow-y:auto; font-size:11px;"></div>
           <button id="btnClearGuides" style="width:100%; margin-top:8px; background:#3a1a1a; color:#f88; border:1px solid #833; padding:4px; font-family:inherit; font-size:11px; cursor:pointer; border-radius:3px">Clear All</button>
+        </div>
+
+        <div id="structuresPanel" style="display:none; margin-top:10px; padding:10px; background:#161616; border:1px solid #333; border-radius:4px">
+          <h3 style="margin:0 0 8px; font-size:10px; color:#888; letter-spacing:2px">STRUCTURES / SELECTION</h3>
+
+          <div style="display:flex; gap:4px; flex-wrap:wrap; margin-bottom:6px">
+            <button id="btnSelCopy" class="mini-btn" title="Ctrl+C">Копировать</button>
+            <button id="btnSelCut" class="mini-btn" title="Ctrl+X">Вырезать</button>
+            <button id="btnSelPaste" class="mini-btn" title="Ctrl+V">Вставить</button>
+            <button id="btnSelSaveLib" class="mini-btn" title="Добавить выделение в библиотеку открытого проекта">В библиотеку проекта</button>
+            <button id="btnSelClear" class="mini-btn" title="Снять выделение">Сброс</button>
+            <button id="btnSelSelectAll" class="mini-btn" title="Ctrl+A">Всё</button>
+          </div>
+
+          <label style="display:flex; gap:5px; align-items:center; font-size:10px; color:#aaa; margin-bottom:8px">
+            Копировать из:
+            <select id="chkSelAllLayers" style="flex:1;background:#222;color:#ddd;border:1px solid #444;padding:3px;font:inherit">
+              <option value="visible" selected>видимых слоёв</option>
+              <option value="active">активного слоя</option>
+            </select>
+          </label>
+
+          <div id="structuresList" style="display:flex; flex-direction:column; gap:4px; max-height:190px; overflow-y:auto;"></div>
+
+          <div style="margin-top:8px; font-size:9px; line-height:1.4; color:#666">
+            ЛКМ по карте — выделить. Ctrl+C / Ctrl+V. Библиотека хранится в открытом проекте и включается в Project ZIP.
+          </div>
         </div>
       </div>
       <div id="rightBackdrop" class="mobile-only hidden"></div>
@@ -274,6 +309,7 @@
         </div>
         <div id="utilMirrorLayers" style="display:flex; flex-direction:column; gap:4px; margin-top:8px; max-height:120px; overflow-y:auto; font-size:11px; color:#ccc;"></div>
       </div>
+
     </div>
   </div>
 </div>
@@ -420,6 +456,7 @@
 <script src="js/app.js"></script>
 <script src="js/app_tools.js"></script>
 <script src="js/app_paint.js"></script>
+<script src="js/structures.js"></script>
 <script src="js/app_input.js"></script>
 <script src="js/app_files.js"></script>
 <script src="js/app_modals.js"></script>

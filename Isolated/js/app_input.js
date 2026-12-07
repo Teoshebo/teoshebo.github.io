@@ -67,14 +67,21 @@ if (App.cv) App.cv.addEventListener('pointerdown', (e) => {
 
   if (App.pointers.size >= 2) { App.beginMultiTouch(); return; }
 
+  if (!App.mapModel) return;
+
+  // [Patch 0.7.3] Вставка из буфера — не требует активного слоя.
+  if (App.pasteMode && App.pasteData) {
+    const ppos = App.renderer.screenToTile(e.clientX, e.clientY);
+    App.pasteAt(ppos.tx, ppos.ty);
+    return;
+  }
+
   if (App.activeTool === 'pan' || isMiddle) {
     App.drag.active = true;
     App.drag.x = e.clientX; App.drag.y = e.clientY;
     if (!isTouch) App.cv.classList.add('drag');
     return;
   }
-
-  if (!App.mapModel) return;
 
   // GUIDES — перехватываем до проверки activeLayer
   if (App.activeTool === 'guides') {
@@ -153,6 +160,13 @@ if (App.cv) App.cv.addEventListener('pointerdown', (e) => {
   App.startLongTapTimer();
 
   if (App.activeTool === 'brush') {
+    if (App.brushStructure) {
+      App.stampBrushStructure(tx, ty);
+      App.lastPaintKey = tx + ',' + ty;
+      App.painting = true;
+      App.renderer.render();
+      return;
+    }
     if (!App.brushGroup.length) { if (App.statusEl) App.statusEl.textContent = 'Brush empty'; return; }
     App.painting = true; App.strokeChanges = null;
     App.paintBrushCells(tx, ty, App.pickWeightedTile);
@@ -183,6 +197,11 @@ if (App.cv) App.cv.addEventListener('pointerdown', (e) => {
     App.painting = true; App.strokeChanges = null;
     App.paintBrushCells(tx, ty, () => 0);
     App.lastPaintKey = tx + ',' + ty;
+    App.renderer.render();
+  } else if (App.activeTool === 'select') {
+    App.painting = true;
+    App.rectStart = { x: tx, y: ty }; App.rectCurrent = { x: tx, y: ty };
+    App.renderer.rectStart = App.rectStart; App.renderer.rectCurrent = App.rectCurrent;
     App.renderer.render();
   } else if (App.activeTool === 'rect') {
     App.painting = true;
@@ -302,13 +321,17 @@ if (App.cv) App.cv.addEventListener('pointermove', (e) => {
     if (key !== App.lastPaintKey) {
       App.lastPaintKey = key;
       if (App.activeTool === 'brush' || App.activeTool === 'eraser') {
-        const fn = App.activeTool === 'eraser' ? () => 0 : App.pickWeightedTile;
-        App.paintBrushCells(pos.tx, pos.ty, fn);
+        if (App.activeTool === 'brush' && App.brushStructure) {
+          App.stampBrushStructure(pos.tx, pos.ty);
+        } else {
+          const fn = App.activeTool === 'eraser' ? () => 0 : App.pickWeightedTile;
+          App.paintBrushCells(pos.tx, pos.ty, fn);
+        }
       } else if (App.activeTool === 'terrain') {
         App.paintTerrainCells(pos.tx, pos.ty);
       } else if (App.activeTool === 'classic') {
         App.paintClassicCells(pos.tx, pos.ty);
-      } else if (App.activeTool === 'rect' && App.rectStart) {
+      } else if ((App.activeTool === 'rect' || App.activeTool === 'select') && App.rectStart) {
         App.rectCurrent = { x: pos.tx, y: pos.ty };
         App.renderer.rectCurrent = App.rectCurrent;
       }
@@ -364,6 +387,16 @@ if (App.cv) App.cv.addEventListener('pointerup', (e) => {
         App.guideDrawStart = null;
         App.guideDrawCurrent = null;
         App.activeGuideNode = null;
+      } else if (App.activeTool === 'select') {
+        if (App.rectStart && App.rectCurrent) {
+          App.setSelectionRect(App.rectStart.x, App.rectStart.y, App.rectCurrent.x, App.rectCurrent.y);
+        }
+        App.drawingPointerId = null;
+        App.painting = false;
+        App.rectStart = null; App.rectCurrent = null;
+        App.renderer.rectStart = null; App.renderer.rectCurrent = null;
+        App.renderer.render();
+        return;
       } else if (App.activeTool === 'rect') {
         if (App.rectStart && App.rectCurrent) {
           App.lastSelection = {
@@ -468,7 +501,11 @@ window.addEventListener('keydown', (e) => {
 
   if (App.pressedKeys) App.pressedKeys.add(e.code);
 
-  if (e.key === 'Escape') { if (App.pickMode) { App.endPick(); return; } }
+  if (e.key === 'Escape') {
+    if (App.cancelPaste && App.cancelPaste()) return;
+    if (App.pickMode) { App.endPick(); return; }
+    if (App.activeTool === 'select' && App.selection) { App.clearSelection(); return; }
+  }
 
   if (e.key === 'Shift' && App.activeTool === 'terrain') {
     App.updateAcceptWallsVisibility();
@@ -481,10 +518,33 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
+  if ((e.code === 'Delete' || e.code === 'Backspace') && App.activeTool === 'select' && App.selection) {
+    e.preventDefault();
+    App.deleteSelection(false);
+    return;
+  }
+
   if (e.ctrlKey || e.metaKey) {
     if (e.code === 'KeyZ') { e.preventDefault(); App.doUndo(); return; }
     if (e.code === 'KeyY') { e.preventDefault(); App.doRedo(); return; }
     if (e.code === 'KeyS') { e.preventDefault(); App.saveMap(); return; }
+    if (e.code === 'KeyC') {
+      if (App.selection) { e.preventDefault(); App.copySelection(false); }
+      return;
+    }
+    if (e.code === 'KeyX') {
+      if (App.selection) { e.preventDefault(); App.copySelection(true); }
+      return;
+    }
+    if (e.code === 'KeyV') {
+      e.preventDefault();
+      App.beginPaste(App.clipboard);
+      return;
+    }
+    if (e.code === 'KeyA') {
+      if (App.activeTool === 'select') { e.preventDefault(); App.selectAll(); }
+      return;
+    }
     return;
   }
 
@@ -506,7 +566,7 @@ window.addEventListener('keydown', (e) => {
 
   const map = {
     KeyM: 'pan', KeyB: 'brush', KeyY: 'terrain', KeyT: 'classic',
-    KeyE: 'eraser', KeyR: 'rect', KeyF: 'fill', KeyK: 'picker',
+    KeyE: 'eraser', KeyR: 'rect', KeyC: 'select', KeyF: 'fill', KeyK: 'picker',
     KeyG: 'guides', KeyU: 'utils'
   };
   const tool = map[e.code];

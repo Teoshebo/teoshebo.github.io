@@ -17,6 +17,15 @@
   App._pendingImportTilesets = [];
   App.pendingVoidChanges = []; // [Patch 0.7.2]
 
+  // [Patch 0.7.3] SELECTION / CLIPBOARD / STRUCTURES
+  App.selection = null;
+  App.selectionLayerMode = 'visible';
+  App.clipboard = null;
+  App.pasteMode = false;
+  App.pasteData = null;
+  App.brushStructure = null;
+  App.structureLibrary = [];
+
   // GUIDES
   App.helpers = []; App.activeGuideType = 'line';
   App.guideDrawStart = null; App.guideDrawCurrent = null;
@@ -205,24 +214,32 @@
   };
   App.invalidateMarkersCache = function() { App._markersCache = null; };
 
+  // [Patch 0.7.3] Выбор типа больше не переключает нижние вкладки.
+  // Обновляется только содержимое уже выбранных панелей; сами вкладки
+  // не открываются и не закрываются (никакого updateBottomTabs).
   App.setActiveType = function(id) {
     App.activeTypeId = id;
     const type = App.typesModel.get(id);
-    if (type && type.solids.length && App.renderer && App.mapModel) {
+    if (!type) return;
+
+    // Запоминаем тайлсет типа, чтобы ATLASES показал его, когда его откроют.
+    if (type.solids.length && App.renderer && App.mapModel && App.tilesetTabs) {
       const solidId = type.solids[0].tileID;
       const ts = App.renderer.findTileset(solidId);
       if (ts) {
         const idx = App.mapModel.tilesets.indexOf(ts);
-        if (idx >= 0) {
-          if (App.tilesetTabs) {
-            App.tilesetTabs.activeIdx = idx;
-            App.tilesetTabs.build();
-          }
-          if (typeof App.updateBottomTabs === 'function') {
-            App.updateBottomTabs('btnAtlasesTab');
-          }
-        }
+        if (idx >= 0) App.tilesetTabs.activeIdx = idx;
       }
+    }
+
+    const bottomEl = App.bottomEl;
+    if (!bottomEl) return;
+
+    if (App.typesPanel && !bottomEl.classList.contains('types-hidden')) {
+      App.typesPanel.build();
+    }
+    if (App.tilesetTabs && !bottomEl.classList.contains('atlases-hidden')) {
+      App.tilesetTabs.build();
     }
   };
 
@@ -251,6 +268,13 @@
     App.pickMode = null;
     App.tempEmptyFill = false;
     App.tempTypeFill = false;
+
+    // [Patch 0.7.3] Сброс выделения/буфера при загрузке новой карты.
+    // Личная библиотека структур при этом сохраняется.
+    App.selection = null;
+    App.pasteMode = false;
+    App.pasteData = null;
+    App.brushStructure = null;
     if (App.pickBannerEl) App.pickBannerEl.classList.add('hidden');
     App.classicMaskCache.clear(); App.classicEmptyCache.clear();
     App.activeClassicTerrain = null;
@@ -267,6 +291,12 @@
       catch (err) { console.warn('types config parse fail', err); }
     }
     App.activeTypeId = App.typesModel.types.length ? App.typesModel.types[0].id : null;
+
+    // Библиотека структур является частью текущего проекта, не браузерного хранилища.
+    if (typeof App.importProjectLibrary === 'function') {
+      try { App.importProjectLibrary(parsed.libraryRaw || ''); }
+      catch (err) { console.warn('project library import fail', err); }
+    }
 
     App.generator = new RW.Generator(
       () => App.mapModel,
@@ -285,6 +315,8 @@
       ctx: {
         getMap: () => App.mapModel, getRenderer: () => App.renderer,
         getBrush: () => App.brushGroup, getBrushSettings: () => App.brushSettings,
+        getBrushStructure: () => App.brushStructure,
+        clearBrushStructure: () => App.clearBrushStructure(),
         getActiveTool: () => App.activeTool, getTypesModel: () => App.typesModel,
         getActiveType: () => App.activeTypeId, setActiveType: (id) => App.setActiveType(id),
         getActiveClassicTerrain: () => App.activeClassicTerrain,
@@ -308,6 +340,7 @@
       getPickMode: () => App.pickMode,
       addToBrush: (id, add) => App.addToBrush(id, add),
       applyPick: (id) => App.applyPick(id),
+      useTilesetStructure: (ts, c0, r0, cols, rows) => App.createTilesetBrush(ts, c0, r0, cols, rows),
       onAddTileset: () => { const t = App.el('tilesetInput'); if (t) t.click(); }
     });
 

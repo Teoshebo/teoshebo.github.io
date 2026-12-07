@@ -62,6 +62,7 @@ App.applyPick = function(globalID) {
 
 App.addToBrush = function(tileID, add) {
   if (tileID === 0 && !add) return;
+  App.brushStructure = null; // обычный тайл выключает структурную кисть
   if (!add) App.brushGroup = [{ tileID, weight: 1 }];
   else {
     const ex = App.brushGroup.find(b => b.tileID === tileID);
@@ -866,14 +867,10 @@ App.mirrorMap = function(mode, layersToMirror) {
     if (!data) continue;
     const changes = [];
     const orig = new Uint32Array(data);
-    const getNewTile = (id) => {
-      if (!id) return 0;
-      if (layerName === 'Ground') {
-        const type = App.typesModel.findBySolid(id);
-        if (type && type.solids && type.solids.length > 0) return App.pickWeightedSolid(type);
-      }
-      return id;
-    };
+    // Важно: копируем ТОЧНЫЙ tile id, а не случайный solid того же типа.
+    // Иначе после зеркала края (autotile) строятся по разным id и карта
+    // перестаёт быть симметричной.
+    const getNewTile = (id) => id;
     const apply = (tx, ty, sx, sy) => {
       const idx = ty * W + tx;
       const srcIdx = sy * W + sx;

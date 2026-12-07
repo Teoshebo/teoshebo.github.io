@@ -13,11 +13,11 @@ const TOOLS = [
   { id: 'classic', hk: 'KeyT', label: 'TERRAIN', hkPos: 0, icon: 'asset/icon/terrain.png', emoji: '▦',  title: 'Terrain (T)' },
   { id: 'eraser',  hk: 'KeyE', label: 'ERASE',   hkPos: 0, icon: 'asset/icon/erase.png',   emoji: '🧽', title: 'Erase (E)' },
   { id: 'rect',    hk: 'KeyR', label: 'RECT',    hkPos: 0, icon: 'asset/icon/rect.png',    emoji: '▭',  title: 'Rect (R)' },
+  { id: 'select',  hk: 'KeyC', label: 'SELECT',  hkPos: -1, emoji: '⬚',  title: 'Select / Copy (C)' },
   { id: 'fill',    hk: 'KeyF', label: 'FILL',    hkPos: 0, icon: 'asset/icon/fill.png',    emoji: '🪣', title: 'Fill (F)' },
   { id: 'picker',  hk: 'KeyK', label: 'PICK',    hkPos: 3, icon: 'asset/icon/picker.png',  emoji: '💧', title: 'Picker (K)' },
   { sep: true },
   { id: 'guides',  hk: 'KeyG', label: 'GUIDE',   hkPos: 0, emoji: '📏', title: 'Guides (G)' },
-  { id: 'utils',   hk: 'KeyU', label: 'UTILS',   hkPos: 0, emoji: '🛠', title: 'Utilities (U)' },
   { id: 'autotile', label: 'AUTO', hkPos: -1, icon: 'asset/icon/auto.png', emoji: '⚙', title: 'Autotile area' }
 ];
 
@@ -137,6 +137,7 @@ App.updateMobileBrushBtn = function() {
 
 App.handleToolClick = function(id) {
   if (App.pickMode) App.endPick();
+  if (App.pasteMode) App.cancelPaste();
 
   if (id === 'utils') { App.openUtilityModal(); return; }
 
@@ -144,6 +145,12 @@ App.handleToolClick = function(id) {
     if (typeof App.showGuidesPanel === 'function') App.showGuidesPanel();
   } else {
     if (typeof App.hideGuidesPanel === 'function') App.hideGuidesPanel();
+  }
+
+  if (id === 'select') {
+    if (typeof App.showStructuresPanel === 'function') App.showStructuresPanel();
+  } else {
+    if (typeof App.hideStructuresPanel === 'function') App.hideStructuresPanel();
   }
 
   if (App.tempEmptyFill || App.tempTypeFill) {

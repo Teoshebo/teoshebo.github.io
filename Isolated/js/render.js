@@ -284,6 +284,60 @@ class Renderer {
     }
 
     // ═══════════════════════════════════════════════
+    // [Patch 0.7.3] SELECTION + PASTE / STRUCTURE PREVIEW
+    // ═══════════════════════════════════════════════
+    const AE = RW.App;
+    if (AE && AE.selection && AE.getSelectionRect) {
+      const sel = AE.getSelectionRect();
+      if (sel) {
+        ctx.fillStyle = 'rgba(80,220,255,0.10)';
+        ctx.fillRect(sel.x0 * tw, sel.y0 * th, sel.w * tw, sel.h * th);
+        ctx.strokeStyle = 'rgba(80,220,255,0.95)';
+        ctx.lineWidth = 2 / this.view.zoom;
+        ctx.setLineDash([6 / this.view.zoom, 4 / this.view.zoom]);
+        ctx.strokeRect(sel.x0 * tw + 1 / this.view.zoom, sel.y0 * th + 1 / this.view.zoom,
+          sel.w * tw - 2 / this.view.zoom, sel.h * th - 2 / this.view.zoom);
+        ctx.setLineDash([]);
+      }
+    }
+
+    if (AE && this.hoverTile) {
+      const previewPaste = AE.pasteMode ? AE.pasteData : null;
+      const previewStruct = (!previewPaste && AE.activeTool === 'brush') ? AE.brushStructure : null;
+      if (previewPaste || previewStruct) {
+        const ox = this.hoverTile.tx, oy = this.hoverTile.ty;
+        const pw = previewPaste ? previewPaste.w : previewStruct.w;
+        const ph = previewPaste ? previewPaste.h : previewStruct.h;
+
+        ctx.save();
+        ctx.globalAlpha = 0.82;
+        if (previewPaste) {
+          for (const name of map.layerOrder) {
+            const data = previewPaste.layers[name];
+            if (!data) continue;
+            for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
+              const id = data[y * pw + x];
+              if (id) this.drawTileTo(ctx, ox + x, oy + y, id, tw, th);
+            }
+          }
+        } else {
+          for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
+            const id = previewStruct.tiles[y * pw + x];
+            if (id) this.drawTileTo(ctx, ox + x, oy + y, id, tw, th);
+          }
+        }
+        ctx.restore();
+
+        ctx.strokeStyle = previewPaste ? 'rgba(120,255,140,0.95)' : 'rgba(80,220,255,0.95)';
+        ctx.lineWidth = 2 / this.view.zoom;
+        ctx.setLineDash([5 / this.view.zoom, 3 / this.view.zoom]);
+        ctx.strokeRect(ox * tw + 1 / this.view.zoom, oy * th + 1 / this.view.zoom,
+          pw * tw - 2 / this.view.zoom, ph * th - 2 / this.view.zoom);
+        ctx.setLineDash([]);
+      }
+    }
+
+    // ═══════════════════════════════════════════════
     // [Patch 03.1 / 03.2] GUIDES OVERLAY
     // ═══════════════════════════════════════════════
     const A = RW.App;

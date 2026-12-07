@@ -391,8 +391,60 @@ class BrushPanel {
 
   buildList() {
     if (!this.listEl) return;
-    const brush = this.ctx.getBrush();
     this.listEl.innerHTML = '';
+
+    const struct = this.ctx.getBrushStructure ? this.ctx.getBrushStructure() : null;
+    if (struct) {
+      const card = document.createElement('div');
+      card.className = 'bi';
+      card.style.cssText = 'display:flex;gap:6px;align-items:center;padding:5px;border:1px solid #2b4a55;border-radius:4px;background:#152026';
+
+      const preview = document.createElement('canvas');
+      const px = 56;
+      preview.width = px; preview.height = px;
+      preview.style.cssText = 'flex:0 0 ' + px + 'px;image-rendering:pixelated';
+      const g = preview.getContext('2d');
+      g.imageSmoothingEnabled = false;
+      g.fillStyle = '#0d0d0d'; g.fillRect(0, 0, px, px);
+      const tw = px / struct.w, th = px / struct.h;
+      const renderer = this.ctx.getRenderer();
+      for (let y = 0; y < struct.h; y++) for (let x = 0; x < struct.w; x++) {
+        const id = struct.tiles[y * struct.w + x];
+        if (!id || !renderer) continue;
+        const ts = renderer.findTileset(id);
+        if (!ts || !ts.image) continue;
+        const local = id - ts.firstgid;
+        g.drawImage(ts.image,
+          (local % ts.columns) * ts.tileW, Math.floor(local / ts.columns) * ts.tileH,
+          ts.tileW, ts.tileH, x * tw, y * th, tw, th);
+      }
+
+      const info = document.createElement('div');
+      info.style.cssText = 'flex:1;min-width:0;font-size:10px;line-height:1.3';
+      const nameEl = document.createElement('div');
+      nameEl.style.cssText = 'color:#8ff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+      nameEl.textContent = struct.name || 'STRUCTURE';
+      const dimEl = document.createElement('div');
+      dimEl.style.cssText = 'color:#777';
+      dimEl.textContent = struct.w + '×' + struct.h + ' · клик по карте';
+      info.append(nameEl, dimEl);
+
+      const del = document.createElement('button');
+      del.className = 'del';
+      del.textContent = '×';
+      del.title = 'Вернуться к обычной кисти';
+      del.addEventListener('click', () => {
+        if (this.ctx.clearBrushStructure) this.ctx.clearBrushStructure();
+        else this.buildList();
+      });
+
+      card.append(preview, info, del);
+      this.listEl.appendChild(card);
+      if (this.totalEl) this.totalEl.textContent = 'STRUCTURE';
+      return;
+    }
+
+    const brush = this.ctx.getBrush();
     if (!brush.length) {
       const empty = document.createElement('div');
       empty.style.color = '#555';
@@ -665,6 +717,10 @@ class TilesetTabs {
     this.activeTerrainIdx = 0;
     this._restoreViewState = null;
     this.selectedTileIds = new Set();
+    // [Patch 0.7.3] drag-select нескольких тайлов → structure brush
+    this.dragSel = null;
+    this._dragStart = null;
+    this._suppressClick = false;
   }
 
   get quadrantMode() { return this.editMode && this.terrainEditMode; }
@@ -1162,6 +1218,20 @@ class TilesetTabs {
           });
         }
 
+        if (self.dragSel) {
+          const d = self.dragSel;
+          const c0 = Math.min(d.c0, d.c1), c1 = Math.max(d.c0, d.c1);
+          const r0 = Math.min(d.r0, d.r1), r1 = Math.max(d.r0, d.r1);
+          g.save();
+          g.strokeStyle = '#0ff';
+          g.lineWidth = 2;
+          g.setLineDash([5, 3]);
+          g.strokeRect(c0 * ts.tileW + 1, r0 * ts.tileH + 1,
+            (c1 - c0 + 1) * ts.tileW - 2, (r1 - r0 + 1) * ts.tileH - 2);
+          g.setLineDash([]);
+          g.restore();
+        }
+
         for (let i = 0; i < ts.tilecount; i++) {
           if (!isPickTarget(i)) continue;
           const col = i % ts.columns;
@@ -1171,6 +1241,63 @@ class TilesetTabs {
           g.strokeRect(col * ts.tileW + 1, row * ts.tileH + 1, ts.tileW - 2, ts.tileH - 2);
         }
       }
+
+      // ── [Patch 0.7.3] drag-select блока тайлов → structure brush ──
+      cnv.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || self.editMode || self.quadrantMode || e.shiftKey) return;
+        const pm = self.ctx.getPickMode ? self.ctx.getPickMode() : null;
+        if (pm) return;
+        const r = cnv.getBoundingClientRect();
+        const col = Math.floor((e.clientX - r.left) / self.zoom / ts.tileW);
+        const row = Math.floor((e.clientY - r.top) / self.zoom / ts.tileH);
+        const rows = Math.ceil(ts.tilecount / ts.columns);
+        if (col < 0 || col >= ts.columns || row < 0 || row >= rows) return;
+        self._dragStart = { col, row };
+        self.dragSel = { c0: col, r0: row, c1: col, r1: row };
+        try { cnv.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+
+      cnv.addEventListener('pointermove', (e) => {
+        if (!self._dragStart) return;
+        const r = cnv.getBoundingClientRect();
+        const rows = Math.ceil(ts.tilecount / ts.columns);
+        let col = Math.floor((e.clientX - r.left) / self.zoom / ts.tileW);
+        let row = Math.floor((e.clientY - r.top) / self.zoom / ts.tileH);
+        col = Math.max(0, Math.min(ts.columns - 1, col));
+        row = Math.max(0, Math.min(rows - 1, row));
+        self.dragSel.c1 = col;
+        self.dragSel.r1 = row;
+        redraw();
+        const c0 = Math.min(self.dragSel.c0, col), c1 = Math.max(self.dragSel.c0, col);
+        const r0 = Math.min(self.dragSel.r0, row), r1 = Math.max(self.dragSel.r0, row);
+        info.innerHTML = 'Structure: <b>' + (c1 - c0 + 1) + '×' + (r1 - r0 + 1) + '</b> · отпусти мышь → в BRUSH';
+      });
+
+      cnv.addEventListener('pointerup', () => {
+        if (!self._dragStart) return;
+        const d = self.dragSel;
+        const c0 = Math.min(d.c0, d.c1), c1 = Math.max(d.c0, d.c1);
+        const r0 = Math.min(d.r0, d.r1), r1 = Math.max(d.r0, d.r1);
+        const w = c1 - c0 + 1, h = r1 - r0 + 1;
+        self._dragStart = null;
+        self.dragSel = null;
+        redraw();
+        if (w > 1 || h > 1) {
+          // Протяжка → структура. Клик по одному тайлу оставляем обычному
+          // обработчику click (добавление тайла в кисть).
+          self._suppressClick = true;
+          setTimeout(() => { self._suppressClick = false; }, 0);
+          if (self.ctx.useTilesetStructure) self.ctx.useTilesetStructure(ts, c0, r0, w, h);
+        } else {
+          self._suppressClick = false;
+        }
+      });
+
+      cnv.addEventListener('pointercancel', () => {
+        self._dragStart = null;
+        self.dragSel = null;
+        redraw();
+      });
 
       this.canvasRef = cnv;
       this.redrawFn = redraw;
@@ -1217,11 +1344,12 @@ class TilesetTabs {
         } else if (self.editMode) {
           info.textContent = 'Edit: клик — редактировать · Shift+клик — выбрать несколько';
         } else {
-          info.textContent = '— клик: выбрать · Shift+клик: добавить · колесо: zoom · MMB: pan —';
+          info.textContent = '— клик: тайл · протяжка: структура → BRUSH · Shift+клик: добавить · колесо: zoom · MMB: pan —';
         }
       });
       cnv.addEventListener('click', (e) => {
         if (e.button === 1) return;
+        if (self._suppressClick) { self._suppressClick = false; return; }
         const r = cnv.getBoundingClientRect();
         const px = (e.clientX - r.left) / self.zoom;
         const py = (e.clientY - r.top) / self.zoom;
@@ -1314,7 +1442,7 @@ class TilesetTabs {
     } else if (this.editMode) {
       info.textContent = 'Edit: клик — редактировать · Shift+клик — выбрать несколько';
     } else {
-      info.textContent = '— клик: выбрать · Shift+клик: добавить · колесо: zoom · MMB: pan —';
+      info.textContent = '— клик: тайл · протяжка: структура → BRUSH · Shift+клик: добавить · колесо: zoom · MMB: pan —';
     }
   }
 

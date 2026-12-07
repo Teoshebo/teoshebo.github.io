@@ -35,7 +35,7 @@ App.openUtilityModal = function() {
       const cb = document.createElement('input');
       cb.type = 'checkbox';
       cb.value = ln;
-      cb.checked = (ln === 'Ground');
+      cb.checked = true; // зеркалим всю карту по умолчанию
       lbl.appendChild(cb);
       const span = document.createElement('span');
       span.textContent = ln;
@@ -159,6 +159,8 @@ App.setupMobileUI = function() {
   App.on('mapMergeBtn', 'click', () => { App.closeMapModal(); App.doMerge(); });
 
   App.on('utilSavePreview', 'click', () => { App.closeUtilityModal(); App.exportMapPNG(); });
+  App.on('utilExportProject', 'click', () => { App.closeUtilityModal(); App.exportMapProject(); });
+  App.on('utilExportClean', 'click', () => { App.closeUtilityModal(); App.exportMapClean(); });
   App.on('utilFit', 'click', () => { App.doFit(); App.closeUtilityModal(); });
   App.on('utilReset', 'click', () => { App.doReset(); App.closeUtilityModal(); });
   App.on('utilRef', 'click', () => { App.closeUtilityModal(); App.openRefModal(); });
@@ -430,9 +432,11 @@ App.autoSwitchBottomTabForTool = function(toolId) {
 App.on('btnUndo', 'click', App.doUndo);
 App.on('btnRedo', 'click', App.doRedo);
 App.on('btnOpen', 'click', () => { const f = App.el('fileInput'); if (f) f.click(); });
-App.on('btnSave', 'click', App.saveMap);
+  App.on('btnSave', 'click', App.saveMap);
+App.on('btnSaveProject', 'click', App.exportMapProject);
 App.on('btnNew', 'click', App.loadNewMap);
 App.on('btnMerge', 'click', App.doMerge);
+App.on('btnUtilsTop', 'click', App.openUtilityModal);
 App.on('btnExportMap', 'click', App.exportMapPNG);
 App.on('btnAddEmpty', 'click', App.addEmptyToBrush);
 App.on('btnFlood', 'click', App.runFloodDominant);
@@ -592,6 +596,8 @@ App.boot = function() {
   App.applyAtlasBg(App.settings.atlasBg);
   RW.I18N.apply();
   App.buildTools();
+  if (typeof App.renderStructuresPanel === 'function') App.renderStructuresPanel();
+  if (App.activeTool === 'select' && typeof App.showStructuresPanel === 'function') App.showStructuresPanel();
   App.setupTopbarIcons();
   App.setupMobileUI();
   App.bindRefControls();

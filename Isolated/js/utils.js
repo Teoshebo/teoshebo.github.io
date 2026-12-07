@@ -49,6 +49,108 @@ RW.Utils = {
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  },
+
+  // ─── JSON ⇄ base64(zlib) для свойств проекта ───
+  compressJson(obj) {
+    const text = JSON.stringify(obj);
+    const bytes = new TextEncoder().encode(text);
+    return RW.Utils.bytesToB64(pako.deflate(bytes));
+  },
+
+  decompressJson(b64) {
+    let bytes = RW.Utils.b64ToBytes(String(b64 || '').replace(/\s+/g, ''));
+    bytes = pako.inflate(bytes);
+    return JSON.parse(new TextDecoder().decode(bytes));
+  },
+
+  // ─── ZIP (store, без сжатия) ───
+  crc32(bytes) {
+    if (!RW.Utils._crcTable) {
+      const table = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        table[n] = c >>> 0;
+      }
+      RW.Utils._crcTable = table;
+    }
+    const t = RW.Utils._crcTable;
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) c = t[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  },
+
+  // files: [{ name, data: Uint8Array | string }]
+  createZip(files) {
+    const enc = new TextEncoder();
+    const now = new Date();
+    const dosTime = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)) & 0xFFFF;
+    const dosDate = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xFFFF;
+
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+
+    for (const f of files) {
+      const nameBytes = enc.encode(f.name);
+      const data = (f.data instanceof Uint8Array)
+        ? f.data
+        : enc.encode(String(f.data == null ? '' : f.data));
+      const crc = RW.Utils.crc32(data);
+
+      const lh = new Uint8Array(30 + nameBytes.length);
+      const lv = new DataView(lh.buffer);
+      lv.setUint32(0, 0x04034B50, true);
+      lv.setUint16(4, 20, true);        // version needed
+      lv.setUint16(6, 0x0800, true);    // UTF-8 names
+      lv.setUint16(8, 0, true);         // method: store
+      lv.setUint16(10, dosTime, true);
+      lv.setUint16(12, dosDate, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, data.length, true);
+      lv.setUint32(22, data.length, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lv.setUint16(28, 0, true);
+      lh.set(nameBytes, 30);
+      localParts.push(lh, data);
+
+      const ch = new Uint8Array(46 + nameBytes.length);
+      const cv = new DataView(ch.buffer);
+      cv.setUint32(0, 0x02014B50, true);
+      cv.setUint16(4, 20, true);        // version made by
+      cv.setUint16(6, 20, true);        // version needed
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);        // method
+      cv.setUint16(12, dosTime, true);
+      cv.setUint16(14, dosDate, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, data.length, true);
+      cv.setUint32(24, data.length, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint32(42, offset, true);   // local header offset
+      ch.set(nameBytes, 46);
+      centralParts.push(ch);
+
+      offset += lh.length + data.length;
+    }
+
+    const centralSize = centralParts.reduce((s, p) => s + p.length, 0);
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054B50, true);
+    ev.setUint16(8, files.length, true);
+    ev.setUint16(10, files.length, true);
+    ev.setUint32(12, centralSize, true);
+    ev.setUint32(16, offset, true);
+
+    const total = offset + centralSize + eocd.length;
+    const out = new Uint8Array(total);
+    let p = 0;
+    for (const part of localParts) { out.set(part, p); p += part.length; }
+    for (const part of centralParts) { out.set(part, p); p += part.length; }
+    out.set(eocd, p);
+    return out;
   }
 };
 

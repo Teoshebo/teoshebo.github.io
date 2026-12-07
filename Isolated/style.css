@@ -1583,3 +1583,31 @@ canvas#cv.crosshair{cursor:crosshair}
 #btnAcceptWalls.hidden {
   display: none !important;
 }
+
+/* ═══════════════════════════════════════════════
+   STRUCTURES / SELECTION
+   ═══════════════════════════════════════════════ */
+#structuresPanel .mini-btn {
+  background:#24202f;
+  color:#d9c8ff;
+  border:1px solid #66508a;
+  padding:4px 6px;
+  font-family:inherit;
+  font-size:10px;
+  cursor:pointer;
+  border-radius:3px;
+}
+#structuresPanel .mini-btn:hover {
+  background:#35284a;
+  border-color:#b99cff;
+  color:#fff;
+}
+#structuresPanel .mini-btn:active {
+  background:#44305c;
+}
+#structuresPanel input[type="checkbox"] {
+  accent-color:#8b6bd1;
+}
+#structuresPanel canvas {
+  image-rendering:pixelated;
+}

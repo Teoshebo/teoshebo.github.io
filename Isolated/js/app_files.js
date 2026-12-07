@@ -50,7 +50,10 @@ App.saveMap = function() {
   try {
     const mob = App.el('mapNameMobile');
     if (mob && App.mapNameEl && mob.value) App.mapNameEl.value = mob.value;
-    const xml = RW.TMX.save(App.mapModel, App.typesModel);
+    const xml = RW.TMX.save(App.mapModel, App.typesModel, {
+      library: App.structureLibrary,
+      encodeEntry: (e) => App.encodeStructure(e)
+    });
     let filename = (App.mapNameEl && App.mapNameEl.value || '').trim() || 'map.tmx';
     if (!filename.toLowerCase().endsWith('.tmx')) filename += '.tmx';
     U.download(filename, xml, 'application/xml');
