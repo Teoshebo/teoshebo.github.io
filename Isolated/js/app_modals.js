@@ -103,7 +103,7 @@ App.pickLang = function(lang) {
 App.on('btnSettings', 'click', App.openSettings);
 App.on('settingsLangEn', 'click', () => App.pickLang('en'));
 App.on('settingsLangRu', 'click', () => App.pickLang('ru'));
-App.on('btnDocs', 'click', () => window.open('WebTiledDoc.html', '_blank', 'noopener'));
+App.on('btnDocs', 'click', () => window.open('https://teoshebo.github.io/Isolated/WebTiledDoc.html', '_blank', 'noopener'));
 
 // ═══════════════════════════════════════════════
 // REFERENCE
