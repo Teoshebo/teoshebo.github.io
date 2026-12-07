@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>WebTiled — Documentation</title>
+<title>WebTiled — Documentation · v0.7.3</title>
 <style>
 /* ===== RESET & BASE ===== */
 *{box-sizing:border-box}
@@ -343,6 +343,8 @@ hr.doc-sep{
     <li><a href="#en-s17">Map format</a></li>
     <li><a href="#en-s18">Limitations</a></li>
     <li><a href="#en-s19">Saving</a></li>
+    <li><a href="#en-s20">Selection &amp; structures</a></li>
+    <li><a href="#en-s21">Project export &amp; compatibility</a></li>
   </ol>
 </nav>
 
@@ -369,6 +371,8 @@ hr.doc-sep{
     <li><a href="#ru-s17">Формат карты</a></li>
     <li><a href="#ru-s18">Ограничения</a></li>
     <li><a href="#ru-s19">Сохранение</a></li>
+    <li><a href="#ru-s20">Выделение и структуры</a></li>
+    <li><a href="#ru-s21">Экспорт и совместимость</a></li>
   </ol>
 </nav>
 
@@ -381,7 +385,7 @@ hr.doc-sep{
 <div class="lang-content active" data-lang="en">
 
 <h1>WEBTILED</h1>
-<p class="subtitle">Map editor for <strong>Rusted Warfare</strong> · <code>.tmx</code> format</p>
+<p class="subtitle">Map editor for <strong>Rusted Warfare</strong> · <code>.tmx</code> format · <b style="color:#8cf">v0.7.3</b></p>
 
 <!-- 1 -->
 <section id="en-s1">
@@ -402,6 +406,8 @@ hr.doc-sep{
 <tbody>
 <tr><td><b>📂 Open</b></td><td>Open a <code>.tmx</code> file</td></tr>
 <tr><td><b>💾 Save</b></td><td>Save as <code>.tmx</code> (name from the field to the right)</td></tr>
+<tr><td><b>📦 Save (Project)</b></td><td>Download a ZIP with the WebTiled TMX project (editor properties and structure library) plus a PNG preview</td></tr>
+<tr><td><b>Utils</b></td><td>Open utilities; the button is beside <b>Merge</b></td></tr>
 <tr><td><b>⤢ Size</b></td><td>Resize the map (W×H)</td></tr>
 <tr><td><b>⌘ Merge</b></td><td>Merge several maps (opens a modal window)</td></tr>
 <tr><td><b>📷 _map</b></td><td>Export the map to PNG <b>500×500</b> (keeps aspect ratio, empty space is black)</td></tr>
@@ -412,6 +418,7 @@ hr.doc-sep{
 <tr><td><b>?</b></td><td>Help</td></tr>
 </tbody>
 </table>
+<div class="callout ok"><b>New in v0.7.3:</b> Select map regions, copy/cut/paste or delete them with Undo/Redo, and save reusable structures in the opened project. Open gzip-compressed TMX layers; external TSX and atlas images can be fetched for editor display.</div>
 
 <h3>Left toolbar</h3>
 <table>
@@ -966,6 +973,29 @@ C D 5     SWi SEi ·</code></pre>
 <p>Opens in <b>Rusted Warfare</b> or <b>Tiled</b>.</p>
 </section>
 
+<section id="en-s20">
+<h2>20. Selection and structure library</h2>
+<p>Choose <b>SELECT</b> and drag on the map to mark a rectangular region. Use the selection controls or shortcuts to copy, cut, paste, delete, clear the selection, or select the whole map. These edits support Undo/Redo.</p>
+<ul>
+<li><b>Copy from visible layers</b> — copy tiles from all currently visible layers.</li>
+<li><b>Copy from active layer</b> — copy tiles only from the selected layer.</li>
+<li><b>Paste</b> — preview the copied structure and place it on the map.</li>
+<li><b>Save to project library</b> — store the selection as a reusable structure in the current TMX project's <code>webtiled_library</code> property.</li>
+</ul>
+<p>The structure library is project data, not browser <code>localStorage</code>. Opening another map loads that map's library; a map without the property starts with an empty library.</p>
+</section>
+
+<section id="en-s21">
+<h2>21. Project export and TMX compatibility</h2>
+<ul>
+<li><b>Save (Project)</b> creates a ZIP containing the WebTiled TMX project and a 500×500 PNG preview. The TMX retains editor properties, types configuration and the project structure library.</li>
+<li><b>Save</b> downloads the editable TMX file.</li>
+<li>Layer data in Base64 with <code>zlib</code> or <code>gzip</code> compression is supported.</li>
+<li>External TSX references and atlas images may be fetched from the configured public asset paths for visual use in the editor. These fetched files are not embedded by this visual fallback.</li>
+</ul>
+<p>The separate clean game-map export is not currently exposed as a top-bar button.</p>
+</section>
+
 </div><!-- /lang en -->
 
 
@@ -975,7 +1005,7 @@ C D 5     SWi SEi ·</code></pre>
 <div class="lang-content" data-lang="ru">
 
 <h1>WEBTILED</h1>
-<p class="subtitle">Редактор карт для <strong>Rusted Warfare</strong> · формат <code>.tmx</code></p>
+<p class="subtitle">Редактор карт для <strong>Rusted Warfare</strong> · формат <code>.tmx</code> · <b style="color:#8cf">v0.7.3</b></p>
 
 <!-- 1 -->
 <section id="ru-s1">
@@ -996,8 +1026,10 @@ C D 5     SWi SEi ·</code></pre>
 <tbody>
 <tr><td><b>📂 Open</b></td><td>Открыть файл <code>.tmx</code></td></tr>
 <tr><td><b>💾 Save</b></td><td>Сохранить как <code>.tmx</code> (имя из поля правее)</td></tr>
+<tr><td><b>📦 Save (Project)</b></td><td>Скачать ZIP-проект WebTiled (служебные свойства и библиотека структур) вместе с PNG-превью</td></tr>
 <tr><td><b>⤢ Size</b></td><td>Изменить размер карты (W×H)</td></tr>
 <tr><td><b>⌘ Merge</b></td><td>Склеить несколько карт (открывает модальное окно)</td></tr>
+<tr><td><b>Utils</b></td><td>Открыть инструменты; кнопка расположена рядом с Merge</td></tr>
 <tr><td><b>📷 _map</b></td><td>Экспорт карты в PNG <b>500×500</b> (сохраняет пропорции, пустота — чёрная)</td></tr>
 <tr><td><b>Fit</b></td><td>Подогнать вид под окно</td></tr>
 <tr><td><b>1:1</b></td><td>Масштаб 100%</td></tr>
@@ -1006,6 +1038,7 @@ C D 5     SWi SEi ·</code></pre>
 <tr><td><b>?</b></td><td>Помощь</td></tr>
 </tbody>
 </table>
+<div class="callout ok"><b>Новое в v0.7.3:</b> Выделение областей карты, копирование/вырезание/вставка/удаление с Undo/Redo, библиотека структур внутри проекта, поддержка gzip-слоёв TMX и визуальная загрузка внешних TSX и PNG-атласов.</div>
 
 <h3>Левая панель инструментов</h3>
 <table>
@@ -1558,6 +1591,29 @@ C D 5     SWi SEi ·</code></pre>
 <li><code>types_config</code> в properties карты (JSON со всеми типами)</li>
 </ul>
 <p>Открывается в <b>Rusted Warfare</b> или <b>Tiled</b>.</p>
+</section>
+
+<section id="ru-s20">
+<h2>20. Выделение и библиотека структур</h2>
+<p>Выбери инструмент <b>SELECT</b> и протяни мышью по карте, чтобы выделить прямоугольную область. Через панель выделения или горячие клавиши можно копировать, вырезать, вставлять, удалять, сбрасывать выделение и выделять всю карту. Эти изменения поддерживают Undo/Redo.</p>
+<ul>
+<li><b>Копировать из видимых слоёв</b> — копировать тайлы со всех видимых слоёв.</li>
+<li><b>Копировать из активного слоя</b> — копировать только выбранный слой.</li>
+<li><b>Вставить</b> — показать предпросмотр структуры и разместить её на карте.</li>
+<li><b>В библиотеку проекта</b> — сохранить выделение как повторно используемую структуру в свойстве TMX <code>webtiled_library</code>.</li>
+</ul>
+<p>Библиотека является данными проекта, а не <code>localStorage</code>. При открытии другой карты загружается её библиотека; если свойства нет, библиотека будет пустой.</p>
+</section>
+
+<section id="ru-s21">
+<h2>21. Экспорт проекта и совместимость TMX</h2>
+<ul>
+<li><b>Save (Project)</b> создаёт ZIP с TMX-проектом WebTiled и PNG-превью 500×500. В TMX сохраняются служебные свойства редактора, конфигурация типов и библиотека структур проекта.</li>
+<li><b>Save</b> скачивает редактируемый TMX.</li>
+<li>Поддерживаются данные слоёв Base64 со сжатием <code>zlib</code> или <code>gzip</code>.</li>
+<li>Внешние ссылки TSX и PNG-атласы могут загружаться из настроенных публичных путей для визуального отображения в редакторе. Этот fallback не встраивает загруженные файлы в TMX.</li>
+</ul>
+<p>Отдельный экспорт чистой игровой карты сейчас не представлен кнопкой в верхней панели.</p>
 </section>
 
 </div><!-- /lang ru -->
