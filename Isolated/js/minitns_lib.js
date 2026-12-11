@@ -1,7 +1,11 @@
 (function(RW){
 'use strict';
+const App = RW.App = RW.App || {};
 
 const CANDIDATE_PATHS = [
+  // webtiled.html resides in Isolated/, while the checked-in library is
+  // stored at the repository root in asset/miniTNS/.
+  '../asset/miniTNS/',
   'asset/miniTNS/',
   'https://teoshebo.github.io/asset/miniTNS/'
 ];
@@ -17,6 +21,7 @@ const ALLOWED_PROPS = new Set([
 ]);
 
 const EXTRA_PROPS = ['large-rock', 'cliff-soft', 'large-cliff'];
+const L = (en, ru) => (RW.App && RW.App.L ? RW.App.L(en, ru) : en);
 
 let modalEl = null, gridEl = null, statusEl = null;
 let searchInputEl = null, sortBtnEl = null, tagsBarEl = null;
@@ -33,26 +38,26 @@ function parseIni(text) {
     const parts = line.split(/\s+/);
     if (!parts.length) continue;
 
-    // Строгая проверка 5-го элемента (индекс 4) для extraProp
-    let extraProp = '';
-    if (parts.length >= 5) {
-      const p5 = parts[4];
-      if (EXTRA_PROPS.includes(p5)) {
-        extraProp = p5;
-        parts.length = 4; // Обрезаем массив до 4 элементов
-      }
-    }
-
     const name = parts[0];
     const prio = parseInt(parts[1], 10);
-    
+
     let tagsTok = '';
     let propsTok = '';
+    let extraProp = '';
 
-    // Строго по индексам
-    if (parts.length >= 4) {
+    // Колонки: name priority tags [props] [extraProp].
+    // В 4-й колонке может стоять как свойство (lava, water, void),
+    // так и extraProp (cliff-soft). Различаем по списку допустимых.
+    if (parts.length >= 5) {
       tagsTok = parts[2] || '';
       propsTok = parts[3] || '';
+      const p5 = parts[4];
+      if (EXTRA_PROPS.includes(p5)) extraProp = p5;
+    } else if (parts.length === 4) {
+      tagsTok = parts[2] || '';
+      const p4 = parts[3] || '';
+      if (EXTRA_PROPS.includes(p4) && !ALLOWED_PROPS.has(p4)) extraProp = p4;
+      else propsTok = p4;
     } else if (parts.length === 3) {
       if (parts[2].indexOf('=') >= 0) propsTok = parts[2];
       else tagsTok = parts[2];
@@ -129,13 +134,13 @@ async function loadLibrary() {
   if (loading) return;
   loading = true;
   try {
-    setStatus('Поиск minitns.ini...', 'warn');
+    setStatus(L('Searching minitns.ini...', 'Поиск minitns.ini...'), 'warn');
     const resolved = await resolvePath();
     if (!resolved) {
-      throw new Error('minitns.ini не найден ни по одному пути: ' + CANDIDATE_PATHS.join(' · '));
+      throw new Error(L('minitns.ini was not found in: ', 'minitns.ini не найден ни по одному пути: ') + CANDIDATE_PATHS.join(' · '));
     }
     activePath = resolved.base;
-    setStatus('Источник: ' + activePath + ' — загрузка PNG...', 'warn');
+    setStatus(L('Source: ', 'Источник: ') + activePath + L(' — loading PNG...', ' — загрузка PNG...'), 'warn');
 
     entries = [];
     let skipped = 0;
@@ -166,9 +171,9 @@ async function loadLibrary() {
     }
 
     loaded = true;
-    if (!entries.length) setStatus('Найдено 0 PNG по пути ' + activePath, 'err');
-    else setStatus('Загружено ' + entries.length + ' из ' + resolved.list.length +
-      (skipped ? ' (пропущено ' + skipped + ')' : '') + ' · ' + activePath, 'ok');
+    if (!entries.length) setStatus(L('Found 0 PNG at ', 'Найдено 0 PNG по пути ') + activePath, 'err');
+    else setStatus(L('Loaded ', 'Загружено ') + entries.length + L(' of ', ' из ') + resolved.list.length +
+      (skipped ? L(' (skipped ', ' (пропущено ') + skipped + ')' : '') + ' · ' + activePath, 'ok');
   } finally {
     loading = false;
   }
@@ -219,9 +224,10 @@ function ensureModal() {
   const header = document.createElement('div');
   header.className = 'mini-lib-header';
   const ttl = document.createElement('span');
-  ttl.textContent = 'MINI TNS LIBRARY';
+  ttl.className = 'mini-lib-title';
+  ttl.textContent = L('MINI TNS LIBRARY', 'БИБЛИОТЕКА MINI TNS');
   const closeBtn = document.createElement('button');
-  closeBtn.textContent = '×'; closeBtn.title = 'Close';
+  closeBtn.textContent = '×'; closeBtn.title = L('Close', 'Закрыть');
   closeBtn.addEventListener('click', close);
   header.append(ttl, closeBtn);
   dialog.appendChild(header);
@@ -232,7 +238,7 @@ function ensureModal() {
   searchInputEl = document.createElement('input');
   searchInputEl.type = 'text';
   searchInputEl.className = 'mini-lib-search';
-  searchInputEl.placeholder = 'Search by name...';
+  searchInputEl.placeholder = L('Search by name...', 'Поиск по имени...');
   searchInputEl.spellcheck = false;
   searchInputEl.addEventListener('input', () => {
     searchQuery = searchInputEl.value.trim().toLowerCase();
@@ -243,10 +249,10 @@ function ensureModal() {
 
   sortBtnEl = document.createElement('button');
   sortBtnEl.className = 'mini-lib-sort';
-  sortBtnEl.textContent = 'Name ▲';
+  sortBtnEl.textContent = L('Name ▲', 'Имя ▲');
   sortBtnEl.addEventListener('click', () => {
     sortAsc = !sortAsc;
-    sortBtnEl.textContent = sortAsc ? 'Name ▲' : 'Name ▼';
+    sortBtnEl.textContent = sortAsc ? L('Name ▲', 'Имя ▲') : L('Name ▼', 'Имя ▼');
     renderGrid();
   });
   filterBar.appendChild(sortBtnEl);
@@ -265,7 +271,7 @@ function ensureModal() {
 
   statusEl = document.createElement('div');
   statusEl.className = 'mini-lib-status';
-  statusEl.textContent = 'Ready.';
+  statusEl.textContent = L('Ready.', 'Готово.');
   dialog.appendChild(statusEl);
 
   modalEl.appendChild(dialog);
@@ -293,14 +299,14 @@ function renderGrid() {
   if (!list.length) {
     const em = document.createElement('div');
     em.className = 'mini-lib-empty';
-    em.textContent = entries.length ? 'Ничего не найдено' : (loaded ? 'Library пустая' : 'Loading...');
+    em.textContent = entries.length ? L('Nothing found', 'Ничего не найдено') : (loaded ? L('Library is empty', 'Библиотека пуста') : L('Loading...', 'Загрузка...'));
     gridEl.appendChild(em);
     return;
   }
   for (const e of list) {
     const item = document.createElement('div');
     item.className = 'mini-lib-item';
-    item.title = e.name + ' · priority ' + e.priority +
+    item.title = e.name + L(' · priority ', ' · приоритет ') + e.priority +
       (e.tags.length ? ' · #' + e.tags.join(' #') : '') +
       (e.extraProp ? ' · ' + e.extraProp : '') +
       (Object.keys(e.properties).length ? ' · ' + Object.keys(e.properties).join(', ') : '');
@@ -365,7 +371,7 @@ function renderTags() {
 
   const label = document.createElement('span');
   label.className = 'mini-lib-tags-label';
-  label.textContent = 'TAGS:';
+  label.textContent = L('TAGS:', 'ТЕГИ:');
   tagsBarEl.appendChild(label);
 
   const sorted = Array.from(all).sort();
@@ -383,7 +389,7 @@ function renderTags() {
   if (activeTags.size) {
     const clearBtn = document.createElement('button');
     clearBtn.className = 'mini-lib-tag-clear';
-    clearBtn.textContent = 'clear';
+    clearBtn.textContent = L('clear', 'очистить');
     clearBtn.addEventListener('click', () => {
       activeTags.clear();
       renderGrid(); renderTags();
@@ -402,13 +408,24 @@ function open(cb) {
       await loadLibrary();
       renderGrid(); renderTags();
     } catch (err) {
-      setStatus('Ошибка загрузки: ' + err.message, 'err');
+      setStatus(L('Load error: ', 'Ошибка загрузки: ') + err.message, 'err');
       renderGrid();
     }
   })();
 }
 
 function close() { if (modalEl) modalEl.classList.add('hidden'); }
+
+App.miniTnsRefreshLanguage = function() {
+  if (!modalEl || modalEl.classList.contains('hidden')) return;
+  const title = modalEl.querySelector('.mini-lib-title');
+  if (title) title.textContent = L('MINI TNS LIBRARY', 'БИБЛИОТЕКА MINI TNS');
+  const closeBtn = modalEl.querySelector('.mini-lib-header button');
+  if (closeBtn) closeBtn.title = L('Close', 'Закрыть');
+  if (searchInputEl) searchInputEl.placeholder = L('Search by name...', 'Поиск по имени...');
+  if (sortBtnEl) sortBtnEl.textContent = sortAsc ? L('Name ▲', 'Имя ▲') : L('Name ▼', 'Имя ▼');
+  renderGrid(); renderTags();
+};
 
 RW.MiniTNSLib = {
   open, close,

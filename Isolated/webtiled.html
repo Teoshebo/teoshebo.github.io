@@ -16,82 +16,82 @@
     <input type="file" id="fileInput" accept=".tmx,application/xml,text/xml" hidden>
     <input type="file" id="tilesetInput" accept="image/png,image/*,.tmx,application/xml,text/xml" hidden>
 
-    <button id="btnNew" class="primary desktop-only" title="New empty map">
+    <button id="btnNew" class="primary desktop-only" data-en-title="New empty map" data-ru-title="Новая пустая карта">
       <img class="btn-ic" src="asset/icon/new.png" data-emoji="📄" alt="">
-      <span data-i18n="btn.new">New</span>
+      <span data-en="New" data-ru="Новый">New</span>
     </button>
-    <button id="btnOpen" class="primary desktop-only">
+    <button id="btnOpen" class="primary desktop-only" data-en-title="Open TMX map" data-ru-title="Открыть карту TMX">
       <img class="btn-ic" src="asset/icon/open.png" data-emoji="📂" alt="">
-      <span data-i18n="btn.open">Open</span>
+      <span data-en="Open" data-ru="Открыть">Open</span>
     </button>
-    <button id="btnSave" class="save desktop-only">
+    <button id="btnSave" class="save desktop-only" data-en-title="Export clean game TMX without TNS properties and structure library" data-ru-title="Экспорт чистой игровой карты TMX без свойств TNS и библиотеки структур">
       <img class="btn-ic" src="asset/icon/save.png" data-emoji="💾" alt="">
-      <span data-i18n="btn.save">Save</span>
+      <span data-en="Export" data-ru="Экспорт">Export</span>
     </button>
-    <button id="btnSaveProject" class="save desktop-only" title="Скачать проект WebTiled: TMX, свойства, библиотека и PNG">
+    <button id="btnSaveProject" class="save desktop-only" data-en-title="Download WebTiled project: TMX, properties, library, atlases and PNG preview" data-ru-title="Скачать проект WebTiled: TMX, свойства, библиотеку, атласы и PNG-превью">
       <img class="btn-ic" src="asset/icon/save.png" data-emoji="📦" alt="">
-      <span>Save (Project)</span>
+      <span data-en="Save (Project)" data-ru="Проект">Save (Project)</span>
     </button>
 
     <div class="sep desktop-only"></div>
 
-    <button id="btnUndo" title="Undo (Ctrl+Z)">
+    <button id="btnUndo" data-en-title="Undo (Ctrl+Z)" data-ru-title="Отменить (Ctrl+Z)">
       <img class="btn-ic" src="asset/icon/undo.png" data-emoji="↶" alt="">
-      <span class="desktop-only">Undo</span>
+      <span class="desktop-only" data-en="Undo" data-ru="Отмена">Undo</span>
     </button>
-    <button id="btnRedo" title="Redo (Ctrl+Y)">
+    <button id="btnRedo" data-en-title="Redo (Ctrl+Y)" data-ru-title="Повторить (Ctrl+Y)">
       <img class="btn-ic" src="asset/icon/redo.png" data-emoji="↷" alt="">
-      <span class="desktop-only">Redo</span>
+      <span class="desktop-only" data-en="Redo" data-ru="Повтор">Redo</span>
     </button>
 
     <div class="sep desktop-only"></div>
 
-    <button id="btnMerge" title="Merge multiple maps" class="desktop-only">
+    <button id="btnMerge" data-en-title="Merge multiple maps" data-ru-title="Склеить несколько карт" class="desktop-only">
       <img class="btn-ic" src="asset/icon/merge.png" data-emoji="⌘" alt="">
-      <span data-i18n="btn.merge">Merge</span>
+      <span data-en="Merge" data-ru="Склейка">Merge</span>
     </button>
-    <button id="btnUtilsTop" title="Utilities" class="desktop-only">
+    <button id="btnUtilsTop" data-en-title="Utilities" data-ru-title="Утилиты" class="desktop-only">
       <img class="btn-ic" src="asset/icon/settings.png" data-emoji="🛠" alt="">
-      <span>Utils</span>
+      <span data-en="Utils" data-ru="Утилиты">Utils</span>
     </button>
-    <button id="btnExportMap" title="Save preview as PNG 500×500">
+    <button id="btnExportMap" data-en-title="Save preview as PNG 500×500" data-ru-title="Сохранить превью PNG 500×500">
       <img class="btn-ic" src="asset/icon/export.png" data-emoji="📷" alt="">
-      <span data-i18n="btn.savePreview">Save Preview</span>
+      <span data-en="Save Preview" data-ru="Скриншот">Save Preview</span>
     </button>
 
-    <input type="text" id="mapName" placeholder="filename" title="Filename for saving" class="desktop-only">
+    <input type="text" id="mapName" data-en-ph="filename" data-ru-ph="имя файла" data-en-title="Filename for saving" data-ru-title="Имя файла для сохранения" class="desktop-only">
 
     <div class="sep desktop-only"></div>
 
-    <button id="btnFit" data-i18n="btn.fit" class="desktop-only">Fit</button>
-    <button id="btnReset" data-i18n="btn.reset" class="desktop-only">1:1</button>
-    <div class="zoom-box desktop-only">Zoom <b id="zoomVal">1.00</b></div>
+    <button id="btnFit" data-en="Fit" data-ru="Вписать" class="desktop-only">Fit</button>
+    <button id="btnReset" data-en="1:1" data-ru="1:1" class="desktop-only">1:1</button>
+    <div class="zoom-box desktop-only"><span data-en="Zoom" data-ru="Зум">Zoom</span> <b id="zoomVal">1.00</b></div>
 
     <div class="sep desktop-only"></div>
 
-    <button id="btnSettings" title="Settings">
+    <button id="btnSettings" data-en-title="Settings" data-ru-title="Настройки">
       <img class="btn-ic" src="asset/icon/settings.png" data-emoji="⚙" alt="">
     </button>
-    <button id="btnDocs" title="Documentation">
+    <button id="btnDocs" data-en-title="Documentation" data-ru-title="Документация">
       <img class="btn-ic" src="asset/icon/docs.png" data-emoji="📖" alt="">
     </button>
 
-    <span id="appVersion" style="color:#fd4; font-size:11px; margin-left:auto; font-weight:bold">v0.7.3</span>
+    <span id="appVersion" style="color:#fd4; font-size:11px; margin-left:auto; font-weight:bold">v0.8</span>
 
-    <button id="btnMobileBrush" class="mobile-only" title="Brush tool">
+    <button id="btnMobileBrush" class="mobile-only" data-en-title="Brush tool" data-ru-title="Инструмент кисти">
       <span class="mtool-icon">🖌</span>
-      <span class="mtool-label">BRUSH</span>
+      <span class="mtool-label" data-en="BRUSH" data-ru="КИСТЬ">BRUSH</span>
     </button>
-    <button id="btnMobileMap" class="mobile-only" title="Map">
+    <button id="btnMobileMap" class="mobile-only" data-en-title="Map" data-ru-title="Карта">
       <span class="mtool-icon">🗺</span>
-      <span class="mtool-label">MAP</span>
+      <span class="mtool-label" data-en="MAP" data-ru="КАРТА">MAP</span>
     </button>
-    <button id="btnMobileUtility" class="mobile-only" title="Utility">
+    <button id="btnMobileUtility" class="mobile-only" data-en-title="Utility" data-ru-title="Утилиты">
       <span class="mtool-icon">🛠</span>
-      <span class="mtool-label">UTILITY</span>
+      <span class="mtool-label" data-en="UTILITY" data-ru="УТИЛИТЫ">UTILITY</span>
     </button>
-    <button id="btnMobileRightPanel" class="mobile-only" title="Panels">☰</button>
-    <button id="btnMobileFullscreen" class="mobile-only" title="Fullscreen">⛶</button>
+    <button id="btnMobileRightPanel" class="mobile-only" data-en-title="Panels" data-ru-title="Панели">☰</button>
+    <button id="btnMobileFullscreen" class="mobile-only" data-en-title="Fullscreen" data-ru-title="На весь экран">⛶</button>
   </div>
 
   <!-- [Patch 0.7.2] Фикс видимости кнопки ACCEPT -->
@@ -101,90 +101,101 @@
     <div id="tools"></div>
     <div id="wrap">
       <canvas id="cv"></canvas>
+      <section id="welcomeScreen" aria-label="Start screen">
+        <div class="welcome-card">
+          <div class="welcome-logo">WebTiled <small>v0.8</small></div>
+          <p data-en="Create a map or open an existing WebTiled project to begin." data-ru="Создай карту или открой существующий проект WebTiled, чтобы начать.">Create a map or open an existing WebTiled project to begin.</p>
+          <div class="welcome-actions">
+            <button id="welcomeNew" class="welcome-primary" data-en="Create new map" data-ru="Создать новую карту">Create new map</button>
+            <button id="welcomeOpen" class="welcome-primary" data-en="Load project" data-ru="Загрузить проект">Load project</button>
+          </div>
+          <button id="welcomeDocs" class="welcome-docs" data-en="Open documentation" data-ru="Открыть документацию">Open documentation</button>
+        </div>
+      </section>
       <div id="fps">—</div>
       <div id="info">—</div>
       <div id="pickBanner" class="hidden">
         <span id="pickBannerText">—</span>
-        <button id="btnPickCancel">Cancel</button>
+        <button id="btnPickCancel" data-en="Cancel" data-ru="Отмена">Cancel</button>
       </div>
       <div id="warnBanner" class="hidden">
         <span id="warnBannerText">—</span>
-        <button id="btnWarnClose">OK</button>
+        <button id="btnWarnClose" data-en="OK" data-ru="ОК">OK</button>
       </div>
 
       <div id="logConsole" style="position:absolute; bottom:10px; right:10px; pointer-events:none; font-family:monospace; font-size:11px; color:#fff; text-shadow:0 0 3px #000, 0 0 3px #000; text-align:right; line-height:1.4; z-index:10; display:flex; flex-direction:column; gap:2px;"></div>
 
       <div id="rightPanel">
         <div class="right-panel-close mobile-only" id="rightPanelClose">×</div>
-        <div id="layers"><h3>LAYERS <span id="activeLayerLabel">—</span></h3></div>
+        <div id="layers"><h3><span data-en="LAYERS" data-ru="СЛОИ">LAYERS</span> <span id="activeLayerLabel">—</span></h3></div>
         <div id="brushPanel">
-          <h3>BRUSH
-            <button id="btnAddEmpty" title="Add EMPTY to brush">+EMPTY</button>
-            <button id="btnFlood" title="Flood dominant type (≥3 neighbors)">FLOOD</button>
-            <button id="btnClearBrush">CLEAR</button>
+          <h3><span data-en="BRUSH" data-ru="КИСТЬ">BRUSH</span>
+            <button id="btnAddEmpty" data-en="+EMPTY" data-ru="+ПУСТО" data-en-title="Add EMPTY to brush" data-ru-title="Добавить ПУСТО в кисть">+EMPTY</button>
+            <button id="btnFlood" data-en="FLOOD" data-ru="ЗАЛИВ" data-en-title="Flood dominant type (≥3 neighbors)" data-ru-title="Залить доминирующий тип (≥3 соседей)">FLOOD</button>
+            <button id="btnClearBrush" data-en="CLEAR" data-ru="СБРОС">CLEAR</button>
           </h3>
           <div id="brushSettings" class="brush-settings"></div>
           <div id="brushList"></div>
           <div id="brushTotal">Σ 0</div>
           <div id="classicPanel" class="classic-panel">
-            <div class="classic-title">CLASSIC TERRAIN</div>
+            <div class="classic-title" data-en="CLASSIC TERRAIN" data-ru="КЛАССИЧЕСКИЙ ТЕРРЕЙН">CLASSIC TERRAIN</div>
             <div id="classicList"></div>
           </div>
           <div id="tnsPanel" class="tns-panel">
-            <div class="tns-title">TYPES</div>
+            <div class="tns-title" data-en="TYPES" data-ru="ТИПЫ">TYPES</div>
             <div id="tnsList"></div>
           </div>
         </div>
 
         <div id="guidesPanel" style="display:none; margin-top:10px; padding:10px; background:#161616; border:1px solid #333; border-radius:4px">
-          <h3 style="margin:0 0 8px; font-size:10px; color:#888; letter-spacing:2px">GUIDES MANAGER</h3>
+          <h3 style="margin:0 0 8px; font-size:10px; color:#888; letter-spacing:2px" data-en="GUIDES MANAGER" data-ru="МЕНЕДЖЕР НАПРАВЛЯЮЩИХ">GUIDES MANAGER</h3>
 
           <div style="display:flex; gap:4px; margin-bottom:8px">
-            <button id="btnGuideModeCreate" class="guide-mode-btn active" style="flex:1;background:#3a2050;color:#e8f;border:1px solid #c8f;padding:4px;font-family:inherit;font-size:10px;cursor:pointer;border-radius:3px">➕ Create</button>
-            <button id="btnGuideModeSelect" class="guide-mode-btn" style="flex:1;background:#222;color:#888;border:1px solid #444;padding:4px;font-family:inherit;font-size:10px;cursor:pointer;border-radius:3px">🖱 Select</button>
+            <button id="btnGuideModeCreate" class="guide-mode-btn active" style="flex:1;background:#3a2050;color:#e8f;border:1px solid #c8f;padding:4px;font-family:inherit;font-size:10px;cursor:pointer;border-radius:3px" data-en="➕ Create" data-ru="➕ Создать">➕ Create</button>
+            <button id="btnGuideModeSelect" class="guide-mode-btn" style="flex:1;background:#222;color:#888;border:1px solid #444;padding:4px;font-family:inherit;font-size:10px;cursor:pointer;border-radius:3px" data-en="🖱 Select" data-ru="🖱 Выбор">🖱 Select</button>
           </div>
 
           <div style="display:flex; gap:4px; margin-bottom:8px">
-            <button class="guide-type-btn active" data-type="line" style="flex:1;background:#3a2050;color:#e8f;border:1px solid #c8f;padding:4px;font-family:inherit;font-size:10px;cursor:pointer;border-radius:3px">Line</button>
-            <button class="guide-type-btn" data-type="rect" style="flex:1;background:#222;color:#888;border:1px solid #444;padding:4px;font-family:inherit;font-size:10px;cursor:pointer;border-radius:3px">Rect</button>
-            <button class="guide-type-btn" data-type="circle" style="flex:1;background:#222;color:#888;border:1px solid #444;padding:4px;font-family:inherit;font-size:10px;cursor:pointer;border-radius:3px">Circle</button>
-            <button class="guide-type-btn" data-type="point" style="flex:1;background:#222;color:#888;border:1px solid #444;padding:4px;font-family:inherit;font-size:10px;cursor:pointer;border-radius:3px">Point</button>
+            <button class="guide-type-btn active" data-type="line" style="flex:1;background:#3a2050;color:#e8f;border:1px solid #c8f;padding:4px;font-family:inherit;font-size:10px;cursor:pointer;border-radius:3px" data-en="Line" data-ru="Линия">Line</button>
+            <button class="guide-type-btn" data-type="rect" style="flex:1;background:#222;color:#888;border:1px solid #444;padding:4px;font-family:inherit;font-size:10px;cursor:pointer;border-radius:3px" data-en="Rect" data-ru="Прямоуг.">Rect</button>
+            <button class="guide-type-btn" data-type="circle" style="flex:1;background:#222;color:#888;border:1px solid #444;padding:4px;font-family:inherit;font-size:10px;cursor:pointer;border-radius:3px" data-en="Circle" data-ru="Круг">Circle</button>
+            <button class="guide-type-btn" data-type="point" style="flex:1;background:#222;color:#888;border:1px solid #444;padding:4px;font-family:inherit;font-size:10px;cursor:pointer;border-radius:3px" data-en="Point" data-ru="Точка">Point</button>
           </div>
 
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; font-size:10px; color:#aaa">
-            <label style="display:flex; gap:3px; align-items:center; cursor:pointer"><input type="checkbox" id="symH"> H-Sym</label>
-            <label style="display:flex; gap:3px; align-items:center; cursor:pointer"><input type="checkbox" id="symV"> V-Sym</label>
-            <label style="display:flex; gap:3px; align-items:center; cursor:pointer"><input type="checkbox" id="symD"> Diag</label>
-            <label style="display:flex; gap:3px; align-items:center; cursor:pointer"><input type="checkbox" id="symAD"> Anti-D</label>
+            <label style="display:flex; gap:3px; align-items:center; cursor:pointer"><input type="checkbox" id="symH"> <span data-en="H-Sym" data-ru="Г-сим.">H-Sym</span></label>
+            <label style="display:flex; gap:3px; align-items:center; cursor:pointer"><input type="checkbox" id="symV"> <span data-en="V-Sym" data-ru="В-сим.">V-Sym</span></label>
+            <label style="display:flex; gap:3px; align-items:center; cursor:pointer"><input type="checkbox" id="symD"> <span data-en="Diag" data-ru="Диаг.">Diag</span></label>
+            <label style="display:flex; gap:3px; align-items:center; cursor:pointer"><input type="checkbox" id="symAD"> <span data-en="Anti-D" data-ru="Анти-Д">Anti-D</span></label>
           </div>
 
           <div id="guidesList" style="max-height:150px; overflow-y:auto; font-size:11px;"></div>
-          <button id="btnClearGuides" style="width:100%; margin-top:8px; background:#3a1a1a; color:#f88; border:1px solid #833; padding:4px; font-family:inherit; font-size:11px; cursor:pointer; border-radius:3px">Clear All</button>
+          <button id="btnClearGuides" style="width:100%; margin-top:8px; background:#3a1a1a; color:#f88; border:1px solid #833; padding:4px; font-family:inherit; font-size:11px; cursor:pointer; border-radius:3px" data-en="Clear All" data-ru="Очистить всё">Clear All</button>
         </div>
 
         <div id="structuresPanel" style="display:none; margin-top:10px; padding:10px; background:#161616; border:1px solid #333; border-radius:4px">
-          <h3 style="margin:0 0 8px; font-size:10px; color:#888; letter-spacing:2px">STRUCTURES / SELECTION</h3>
+          <h3 style="margin:0 0 8px; font-size:10px; color:#888; letter-spacing:2px" data-en="STRUCTURES / SELECTION" data-ru="СТРУКТУРЫ / ВЫДЕЛЕНИЕ">STRUCTURES / SELECTION</h3>
 
           <div style="display:flex; gap:4px; flex-wrap:wrap; margin-bottom:6px">
-            <button id="btnSelCopy" class="mini-btn" title="Ctrl+C">Копировать</button>
-            <button id="btnSelCut" class="mini-btn" title="Ctrl+X">Вырезать</button>
-            <button id="btnSelPaste" class="mini-btn" title="Ctrl+V">Вставить</button>
-            <button id="btnSelSaveLib" class="mini-btn" title="Добавить выделение в библиотеку открытого проекта">В библиотеку проекта</button>
-            <button id="btnSelClear" class="mini-btn" title="Снять выделение">Сброс</button>
-            <button id="btnSelSelectAll" class="mini-btn" title="Ctrl+A">Всё</button>
+            <button id="btnSelCopy" class="mini-btn" data-en="Copy" data-ru="Копировать" data-en-title="Ctrl+C" data-ru-title="Ctrl+C">Копировать</button>
+            <button id="btnSelCut" class="mini-btn" data-en="Cut" data-ru="Вырезать" data-en-title="Ctrl+X" data-ru-title="Ctrl+X">Вырезать</button>
+            <button id="btnSelPaste" class="mini-btn" data-en="Paste" data-ru="Вставить" data-en-title="Ctrl+V" data-ru-title="Ctrl+V">Вставить</button>
+            <button id="btnSelSaveLib" class="mini-btn" data-en="Save to library" data-ru="В библиотеку проекта" data-en-title="Add selection to the open project library" data-ru-title="Добавить выделение в библиотеку открытого проекта">В библиотеку проекта</button>
+            <button id="btnSelClear" class="mini-btn" data-en="Clear" data-ru="Сброс" data-en-title="Clear selection" data-ru-title="Снять выделение">Сброс</button>
+            <button id="btnSelSelectAll" class="mini-btn" data-en="All" data-ru="Всё" data-en-title="Ctrl+A" data-ru-title="Ctrl+A">Всё</button>
           </div>
 
           <label style="display:flex; gap:5px; align-items:center; font-size:10px; color:#aaa; margin-bottom:8px">
-            Копировать из:
+            <span data-en="Copy from:" data-ru="Копировать из:">Копировать из:</span>
             <select id="chkSelAllLayers" style="flex:1;background:#222;color:#ddd;border:1px solid #444;padding:3px;font:inherit">
-              <option value="visible" selected>видимых слоёв</option>
-              <option value="active">активного слоя</option>
+              <option value="visible" selected data-en="visible layers" data-ru="видимых слоёв">видимых слоёв</option>
+              <option value="active" data-en="active layer" data-ru="активного слоя">активного слоя</option>
             </select>
           </label>
 
           <div id="structuresList" style="display:flex; flex-direction:column; gap:4px; max-height:190px; overflow-y:auto;"></div>
 
-          <div style="margin-top:8px; font-size:9px; line-height:1.4; color:#666">
+          <div style="margin-top:8px; font-size:9px; line-height:1.4; color:#666" data-en="LMB on the map selects. Ctrl+C / Ctrl+V. The library lives in the open project and is included in the Project ZIP." data-ru="ЛКМ по карте — выделить. Ctrl+C / Ctrl+V. Библиотека хранится в открытом проекте и включается в Project ZIP.">
             ЛКМ по карте — выделить. Ctrl+C / Ctrl+V. Библиотека хранится в открытом проекте и включается в Project ZIP.
           </div>
         </div>
@@ -196,17 +207,17 @@
   <div id="bottom" class="atlases-hidden">
     <div id="bottomGrabber" title="Drag to resize"></div>
     <div id="tsTabs">
-      <button id="btnAtlasesTab" class="section-tab" data-i18n="tab.atlases">ATLASES</button>
-      <button id="btnTypesTab" class="section-tab types-tab active" data-i18n="tab.types">TYPES</button>
-      <button id="btnGenTab" class="section-tab gen-tab" data-i18n="tab.gen">GENERATOR</button>
-      <button id="btnV3Tab" class="section-tab v3-tab" data-i18n="tab.v3">3D</button>
+      <button id="btnAtlasesTab" class="section-tab" data-en="ATLASES" data-ru="АТЛАСЫ">ATLASES</button>
+      <button id="btnTypesTab" class="section-tab types-tab active" data-en="TYPES" data-ru="ТИПЫ">TYPES</button>
+      <button id="btnGenTab" class="section-tab gen-tab hidden" data-en="GENERATOR" data-ru="ГЕНЕРАТОР">GENERATOR</button>
+      <button id="btnV3Tab" class="section-tab v3-tab hidden" data-en="3D" data-ru="3D">3D</button>
       <div id="tsTabsList"></div>
       <div class="right">
         <button id="btnToggleBottom" class="toggle">▼</button>
       </div>
     </div>
     <div id="bottomBody">
-      <div id="tsBody"><div class="empty-msg">Load a map to see atlases</div></div>
+      <div id="tsBody"><div class="empty-msg" data-en="Load a map to see atlases" data-ru="Открой карту, чтобы увидеть атласы">Load a map to see atlases</div></div>
       <div id="typesBody"></div>
       <div id="hmGenBody" class="hidden"></div>
       <div id="hmV3Body" class="hidden"></div>
@@ -221,7 +232,7 @@
 <div id="toolPickerModal" class="hidden mobile-only">
   <div class="tool-picker-dialog">
     <div class="tool-picker-header">
-      <span>BRUSH</span>
+      <span data-en="BRUSH" data-ru="ИНСТРУМЕНТЫ">BRUSH</span>
       <button id="toolPickerClose">×</button>
     </div>
     <div id="toolPickerGrid" class="tool-picker-grid"></div>
@@ -231,33 +242,33 @@
 <div id="mapModal" class="hidden mobile-only">
   <div class="mobile-modal-dialog">
     <div class="mobile-modal-header">
-      <span>MAP</span>
+      <span data-en="MAP" data-ru="КАРТА">MAP</span>
       <button id="mapModalClose">×</button>
     </div>
     <div class="mobile-modal-body">
       <button id="mapNewBtn" class="mobile-action-btn primary">
         <span class="ma-ic">📄</span>
-        <span class="ma-lbl" data-i18n="btn.new">New</span>
+        <span class="ma-lbl" data-en="New" data-ru="Новый">New</span>
       </button>
       <button id="mapOpenBtn" class="mobile-action-btn primary">
         <span class="ma-ic">📂</span>
-        <span class="ma-lbl" data-i18n="btn.open">Open</span>
+        <span class="ma-lbl" data-en="Open" data-ru="Открыть">Open</span>
       </button>
       <button id="mapSaveBtn" class="mobile-action-btn save">
         <span class="ma-ic">💾</span>
-        <span class="ma-lbl" data-i18n="btn.save">Save</span>
+        <span class="ma-lbl" data-en="Export" data-ru="Экспорт">Export</span>
       </button>
       <label class="mobile-field">
-        <span class="ma-lbl" data-i18n="field.filename">Filename</span>
+        <span class="ma-lbl" data-en="Filename" data-ru="Имя файла">Filename</span>
         <input type="text" id="mapNameMobile" placeholder="map.tmx">
       </label>
       <button id="mapResizeBtn" class="mobile-action-btn">
         <span class="ma-ic">⤢</span>
-        <span class="ma-lbl" data-i18n="btn.resize">Size</span>
+        <span class="ma-lbl" data-en="Size" data-ru="Размер">Size</span>
       </button>
       <button id="mapMergeBtn" class="mobile-action-btn">
         <span class="ma-ic">⌘</span>
-        <span class="ma-lbl" data-i18n="btn.merge">Merge</span>
+        <span class="ma-lbl" data-en="Merge" data-ru="Склейка">Merge</span>
       </button>
     </div>
   </div>
@@ -266,47 +277,47 @@
 <div id="utilityModal" class="hidden" style="display:flex">
   <div class="mobile-modal-dialog">
     <div class="mobile-modal-header">
-      <span>UTILITY</span>
+      <span data-en="UTILITY" data-ru="УТИЛИТЫ">UTILITY</span>
       <button id="utilityModalClose">×</button>
     </div>
     <div class="mobile-modal-body">
       <button id="utilSavePreview" class="mobile-action-btn">
         <span class="ma-ic">📷</span>
-        <span class="ma-lbl" data-i18n="btn.savePreview">Save Preview</span>
+        <span class="ma-lbl" data-en="Save Preview" data-ru="Скриншот">Save Preview</span>
       </button>
       <button id="utilFit" class="mobile-action-btn">
         <span class="ma-ic">⤢</span>
-        <span class="ma-lbl" data-i18n="btn.fit">Fit</span>
+        <span class="ma-lbl" data-en="Fit" data-ru="Вписать">Fit</span>
       </button>
       <button id="utilReset" class="mobile-action-btn">
         <span class="ma-ic">1:1</span>
-        <span class="ma-lbl" data-i18n="btn.reset">1:1</span>
+        <span class="ma-lbl" data-en="1:1" data-ru="1:1">1:1</span>
       </button>
       <div class="mobile-info-row">
-        <span class="ma-lbl" data-i18n="field.zoom">Zoom</span>
+        <span class="ma-lbl" data-en="Zoom" data-ru="Зум">Zoom</span>
         <b id="utilZoomVal">1.00</b>
       </div>
       <button id="utilFullscreen" class="mobile-action-btn">
         <span class="ma-ic">⛶</span>
-        <span class="ma-lbl" data-i18n="btn.fullscreen">Fullscreen</span>
+        <span class="ma-lbl" data-en="Fullscreen" data-ru="На весь экран">Fullscreen</span>
       </button>
       <button id="utilResize" class="mobile-action-btn">
         <span class="ma-ic">⤢</span>
-        <span class="ma-lbl" data-i18n="btn.resize">Size</span>
+        <span class="ma-lbl" data-en="Size" data-ru="Размер">Size</span>
       </button>
       <button id="utilRef" class="mobile-action-btn">
         <span class="ma-ic">🖼</span>
-        <span class="ma-lbl" data-i18n="btn.ref">Reference</span>
+        <span class="ma-lbl" data-en="Reference" data-ru="Референс">Reference</span>
       </button>
 
       <div class="settings-section" style="margin-bottom:10px">
-        <div class="settings-section-title">MAP MIRROR</div>
+        <div class="settings-section-title" data-en="MAP MIRROR" data-ru="ЗЕРКАЛО КАРТЫ">MAP MIRROR</div>
         <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:5px">
-          <button id="utilMirrorH" class="mobile-action-btn" style="padding:8px" title="Left replaces Right">⬅ Left to Right</button>
-          <button id="utilMirrorHInv" class="mobile-action-btn" style="padding:8px" title="Right replaces Left">Right to Left ➡</button>
-          <button id="utilMirrorV" class="mobile-action-btn" style="padding:8px" title="Top replaces Bottom">⬆ Top to Bottom</button>
-          <button id="utilMirrorVInv" class="mobile-action-btn" style="padding:8px" title="Bottom replaces Top">Bottom to Top ⬇</button>
-          <button id="utilMirrorQuad" class="mobile-action-btn" style="padding:8px; background:#2a1a3a; border-color:#c8f; color:#e8f" title="Top-Left to all 4">Quad (TL)</button>
+          <button id="utilMirrorH" class="mobile-action-btn" style="padding:8px" data-en="⬅ Left to Right" data-ru="⬅ Лево в право" data-en-title="Left replaces Right" data-ru-title="Левое заменяет правое">⬅ Left to Right</button>
+          <button id="utilMirrorHInv" class="mobile-action-btn" style="padding:8px" data-en="Right to Left ➡" data-ru="Право в лево ➡" data-en-title="Right replaces Left" data-ru-title="Правое заменяет левое">Right to Left ➡</button>
+          <button id="utilMirrorV" class="mobile-action-btn" style="padding:8px" data-en="⬆ Top to Bottom" data-ru="⬆ Верх в низ" data-en-title="Top replaces Bottom" data-ru-title="Верхнее заменяет нижнее">⬆ Top to Bottom</button>
+          <button id="utilMirrorVInv" class="mobile-action-btn" style="padding:8px" data-en="Bottom to Top ⬇" data-ru="Низ в верх ⬇" data-en-title="Bottom replaces Top" data-ru-title="Нижнее заменяет верхнее">Bottom to Top ⬇</button>
+          <button id="utilMirrorQuad" class="mobile-action-btn" style="padding:8px; background:#2a1a3a; border-color:#c8f; color:#e8f" data-en="Quad (TL)" data-ru="Квад (ЛВ)" data-en-title="Top-Left to all 4" data-ru-title="Верхний левый во все 4">Quad (TL)</button>
         </div>
         <div id="utilMirrorLayers" style="display:flex; flex-direction:column; gap:4px; margin-top:8px; max-height:120px; overflow-y:auto; font-size:11px; color:#ccc;"></div>
       </div>
@@ -346,16 +357,84 @@
   </div>
 </div>
 
+<!-- [0.7.3] Встроенный редактируемый атлас -->
+<div id="atlasEditorModal" class="hidden" tabindex="-1">
+  <div class="atlas-editor-dialog">
+    <div class="atlas-editor-header">
+      <span data-en="ATLAS BUILDER" data-ru="РЕДАКТОР АТЛАСОВ">ATLAS BUILDER</span>
+      <button id="atlasEditorClose" data-en-title="Close" data-ru-title="Закрыть">×</button>
+    </div>
+    <div class="atlas-editor-body">
+      <div class="atlas-editor-top">
+        <label class="atlas-field">
+          <span data-en="NAME" data-ru="ИМЯ">NAME</span>
+          <input type="text" id="atlasName" value="Atlas">
+        </label>
+        <div class="atlas-tools">
+          <button id="atlasRotate" data-en-title="Rotate 90°" data-ru-title="Повернуть на 90°">⟳ 90°</button>
+          <button id="atlasFlipH" data-en-title="Flip horizontally" data-ru-title="Отразить по горизонтали">⇄ H</button>
+          <button id="atlasFlipV" data-en-title="Flip vertically" data-ru-title="Отразить по вертикали">⇅ V</button>
+          <button id="atlasSelectMode" data-en="↖ Select" data-ru="↖ Выбор" data-en-title="Select cells without placing tiles" data-ru-title="Выбирать ячейки без размещения">↖ Select</button>
+          <button id="atlasNewFromSelection" data-en="＋ New from selection" data-ru="＋ Новый из выделения" data-en-title="Create a new atlas project from the selected cells" data-ru-title="Создать новый проект атласа из выбранных ячеек">＋ New from selection</button>
+          <button id="atlasClearCell" data-en="✕ Cell" data-ru="✕ Ячейка" data-en-title="Clear selected cell" data-ru-title="Очистить выбранную ячейку">✕ Cell</button>
+          <button id="atlasAddCol" data-en="+ Col" data-ru="+ Столб." data-en-title="Add column" data-ru-title="Добавить столбец">+ Col</button>
+          <button id="atlasAddRow" data-en="+ Row" data-ru="+ Строка" data-en-title="Add row" data-ru-title="Добавить строку">+ Row</button>
+        </div>
+      </div>
+
+      <div class="atlas-editor-columns">
+        <div class="atlas-pane atlas-pane-palette">
+          <div class="atlas-pane-title" data-en="SOURCE TILES" data-ru="ИСХОДНЫЕ ТАЙЛЫ">SOURCE TILES</div>
+          <div class="atlas-palette-bar">
+            <select id="atlasPaletteTs"></select>
+            <button id="atlasUploadPng" data-en="📂 PNG" data-ru="📂 PNG" data-en-title="Import PNG into the palette" data-ru-title="Импортировать PNG в палитру">📂 PNG</button>
+            <input type="file" id="atlasPngInput" accept="image/png,image/*" hidden>
+          </div>
+          <div class="atlas-palette-scroll">
+            <canvas id="atlasPalette"></canvas>
+          </div>
+          <div class="atlas-hint" data-en="Drag to select source tiles. Wheel over either atlas zooms at the cursor. Click the grid on the right to place the selection." data-ru="Тяни мышью для выделения исходных тайлов. Колесо над любым атласом масштабирует под курсором. Кликни по сетке справа, чтобы разместить выделение.">Тяни мышью для выделения исходных тайлов. Колесо над любым атласом масштабирует под курсором. Кликни по сетке справа, чтобы разместить выделение.</div>
+        </div>
+
+        <div class="atlas-pane atlas-pane-canvas">
+          <div class="atlas-pane-title"><span data-en="COMPOSED ATLAS" data-ru="СОБРАННЫЙ АТЛАС">COMPOSED ATLAS</span> <span id="atlasInfo"></span></div>
+          <div class="atlas-canvas-scroll">
+            <canvas id="atlasCanvas"></canvas>
+          </div>
+          <div id="atlasHsvControls" class="atlas-hsv-controls hidden">
+            <span data-en="HSV selected:" data-ru="HSV выделения:">HSV selected:</span>
+            <label>H <input id="atlasHue" type="range" min="-180" max="180" value="0"></label>
+            <label>S <input id="atlasSat" type="range" min="0" max="200" value="100"></label>
+            <label>V <input id="atlasVal" type="range" min="0" max="200" value="100"></label>
+            <button id="atlasApplyHsv" data-en="Apply HSV" data-ru="Применить HSV">Apply HSV</button>
+          </div>
+          <div class="atlas-hint" data-en="On save the sheet is cropped to its contents and becomes a new atlas." data-ru="При сохранении лист обрезается по содержимому и становится новым атласом.">При сохранении лист обрезается по содержимому и становится новым атласом.</div>
+        </div>
+      </div>
+
+      <div class="atlas-editor-projects">
+        <div class="atlas-pane-title" data-en="SAVED ATLAS PROJECTS" data-ru="СОХРАНЁННЫЕ ПРОЕКТЫ АТЛАСОВ">SAVED ATLAS PROJECTS</div>
+        <div id="atlasProjectsList" class="atlas-projects-list"></div>
+      </div>
+    </div>
+    <div class="atlas-editor-footer">
+      <button id="atlasNewBtn" data-en="New atlas" data-ru="Новый атлас">New atlas</button>
+      <button id="atlasCancelBtn" data-en="Cancel" data-ru="Отмена">Cancel</button>
+      <button id="atlasSaveBtn" class="save" data-en="Save atlas" data-ru="Сохранить атлас">Save atlas</button>
+    </div>
+  </div>
+</div>
+
 <div id="importTmxTilesetsModal" class="hidden">
   <div class="import-tmx-dialog">
     <div class="import-tmx-header">
-      <span>IMPORT TILESETS FROM .TMX</span>
-      <button id="importTmxClose" title="Close">×</button>
+      <span data-en="IMPORT TILESETS FROM .TMX" data-ru="ИМПОРТ ТАЙЛСЕТОВ ИЗ .TMX">IMPORT TILESETS FROM .TMX</span>
+      <button id="importTmxClose" data-en-title="Close" data-ru-title="Закрыть">×</button>
     </div>
     <div class="import-tmx-body" id="importTmxList"></div>
     <div class="import-tmx-footer">
-      <button id="importTmxCancel">Cancel</button>
-      <button id="importTmxAdd" class="primary">Add Selected</button>
+      <button id="importTmxCancel" data-en="Cancel" data-ru="Отмена">Cancel</button>
+      <button id="importTmxAdd" class="primary" data-en="Add Selected" data-ru="Добавить выбранные">Add Selected</button>
     </div>
   </div>
 </div>
@@ -363,29 +442,29 @@
 <div id="mergeModal" class="hidden">
   <div class="merge-dialog">
     <div class="merge-header">
-      <span>MERGE MAPS</span>
-      <button id="mergeClose" title="Close">×</button>
+      <span data-en="MERGE MAPS" data-ru="СКЛЕЙКА КАРТ">MERGE MAPS</span>
+      <button id="mergeClose" data-en-title="Close" data-ru-title="Закрыть">×</button>
     </div>
     <div class="merge-main">
       <div id="mergeStage"></div>
       <div class="merge-side">
-        <div class="merge-side-title">PRIORITY · top wins overlap</div>
+        <div class="merge-side-title" data-en="PRIORITY · top wins overlap" data-ru="ПРИОРИТЕТ · верхний побеждает при наложении">PRIORITY · top wins overlap</div>
         <div id="mergeList"></div>
         <div class="merge-side-actions">
-          <button id="mergeAdd">+ ADD MAP</button>
+          <button id="mergeAdd" data-en="+ ADD MAP" data-ru="+ ДОБАВИТЬ КАРТУ">+ ADD MAP</button>
         </div>
       </div>
     </div>
     <div class="merge-footer">
-      <span id="mergeInfo">Empty</span>
+      <span id="mergeInfo" data-en="Empty" data-ru="Пусто">Empty</span>
       <label class="merge-snap-label">
         <input type="checkbox" id="mergeSnap" checked>
-        SNAP
+        <span data-en="SNAP" data-ru="ПРИВЯЗКА">SNAP</span>
       </label>
-      <button id="mergeFit">FIT</button>
-      <button id="mergeClear" class="danger">CLEAR</button>
-      <button id="mergeCancel">CANCEL</button>
-      <button id="mergeRun" class="primary">MERGE</button>
+      <button id="mergeFit" data-en="FIT" data-ru="ВПИСАТЬ">FIT</button>
+      <button id="mergeClear" class="danger" data-en="CLEAR" data-ru="ОЧИСТИТЬ">CLEAR</button>
+      <button id="mergeCancel" data-en="CANCEL" data-ru="ОТМЕНА">CANCEL</button>
+      <button id="mergeRun" class="primary" data-en="MERGE" data-ru="СКЛЕИТЬ">MERGE</button>
     </div>
   </div>
 </div>
@@ -458,6 +537,7 @@
 <script src="js/app_tools.js"></script>
 <script src="js/app_paint.js"></script>
 <script src="js/structures.js"></script>
+<script src="js/atlas_builder.js"></script>
 <script src="js/app_input.js"></script>
 <script src="js/app_files.js"></script>
 <script src="js/app_modals.js"></script>

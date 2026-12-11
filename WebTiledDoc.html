@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>WebTiled — Documentation · v0.7.3</title>
+<title>WebTiled — Documentation · v0.8</title>
 <style>
 /* ===== RESET & BASE ===== */
 *{box-sizing:border-box}
@@ -327,6 +327,7 @@ hr.doc-sep{
     <li><a href="#en-s1">Overview</a></li>
     <li><a href="#en-s2">Main screen</a></li>
     <li><a href="#en-s3">Atlases</a></li>
+    <li><a href="#en-atlas-builder">Atlas Builder</a></li>
     <li><a href="#en-s4">Types</a></li>
     <li><a href="#en-s5">Classic autotile</a></li>
     <li><a href="#en-s6">FLOOD</a></li>
@@ -355,6 +356,7 @@ hr.doc-sep{
     <li><a href="#ru-s1">Что это</a></li>
     <li><a href="#ru-s2">Главный экран</a></li>
     <li><a href="#ru-s3">Атласы</a></li>
+    <li><a href="#ru-atlas-builder">Редактор атласов</a></li>
     <li><a href="#ru-s4">Типы</a></li>
     <li><a href="#ru-s5">Classic autotile</a></li>
     <li><a href="#ru-s6">FLOOD</a></li>
@@ -385,7 +387,7 @@ hr.doc-sep{
 <div class="lang-content active" data-lang="en">
 
 <h1>WEBTILED</h1>
-<p class="subtitle">Map editor for <strong>Rusted Warfare</strong> · <code>.tmx</code> format · <b style="color:#8cf">v0.7.3</b></p>
+<p class="subtitle">Map editor for <strong>Rusted Warfare</strong> · <code>.tmx</code> format · <b style="color:#8cf">v0.8</b></p>
 
 <!-- 1 -->
 <section id="en-s1">
@@ -405,8 +407,8 @@ hr.doc-sep{
 <thead><tr><th>Button</th><th>Action</th></tr></thead>
 <tbody>
 <tr><td><b>📂 Open</b></td><td>Open a <code>.tmx</code> file</td></tr>
-<tr><td><b>💾 Save</b></td><td>Save as <code>.tmx</code> (name from the field to the right)</td></tr>
-<tr><td><b>📦 Save (Project)</b></td><td>Download a ZIP with the WebTiled TMX project (editor properties and structure library) plus a PNG preview</td></tr>
+<tr><td><b>💾 Export</b></td><td>Download a clean game <code>.tmx</code> (name from the field to the right) without WebTiled-only properties</td></tr>
+<tr><td><b>📦 Save (Project)</b></td><td>Download a ZIP with the WebTiled TMX project (editor properties, structure library and atlas projects) plus a PNG preview</td></tr>
 <tr><td><b>Utils</b></td><td>Open utilities; the button is beside <b>Merge</b></td></tr>
 <tr><td><b>⤢ Size</b></td><td>Resize the map (W×H)</td></tr>
 <tr><td><b>⌘ Merge</b></td><td>Merge several maps (opens a modal window)</td></tr>
@@ -418,7 +420,7 @@ hr.doc-sep{
 <tr><td><b>?</b></td><td>Help</td></tr>
 </tbody>
 </table>
-<div class="callout ok"><b>New in v0.7.3:</b> Select map regions, copy/cut/paste or delete them with Undo/Redo, and save reusable structures in the opened project. Open gzip-compressed TMX layers; external TSX and atlas images can be fetched for editor display.</div>
+<div class="callout ok"><b>New in v0.8:</b> The interface switches between English and Russian at runtime, including dynamic panels, tooltips, dialogs and status messages. The empty-workspace start screen offers <b>Create new map</b>, <b>Load project</b> and documentation; editor controls stay disabled until a map is open. MiniTNS library imports take their priority from the second column of <code>MiniTNS.ini</code>. Atlas Builder now has a 256×256-tile workspace, rectangular selection, wheel zoom, middle-button pan, right-button move, HSV adjustment and 30-step undo/redo. UI panel state is remembered after reload.</div>
 
 <h3>Left toolbar</h3>
 <table>
@@ -469,7 +471,7 @@ hr.doc-sep{
 <li><b>GENERATOR</b> — procedural generator</li>
 <li><b>3D</b> — isometric view</li>
 </ul>
-<p>The <b>▼</b> button collapses the whole panel. The <b>grabber</b> at the top is used for manual resizing.</p>
+<p>The <b>▼</b> button collapses the whole panel. The <b>grabber</b> at the top is used for manual resizing. The bottom-panel height, collapse state, visible tabs, and tileset view options (zoom, Edit, IDs, Grid and 10×10) are stored in browser <code>localStorage</code> and restored after reload.</p>
 </section>
 
 <!-- 3 -->
@@ -479,6 +481,7 @@ hr.doc-sep{
 <ul>
 <li>A tab with the name + <b>×</b> (delete tileset)</li>
 <li><b>+ Tileset</b> — add a new tileset from a PNG</li>
+<li><b>✦ Atlas</b> — open the built-in atlas builder</li>
 </ul>
 <p>Inside a tileset:</p>
 <ul>
@@ -491,6 +494,11 @@ hr.doc-sep{
 <b>Click on a tile</b> — put it into the brush (replace).<br>
 <b>Shift + click</b> — add to the brush.
 </div>
+
+<h2 id="en-atlas-builder">Atlas Builder</h2>
+<p>The <b>✦ Atlas</b> button opens a modal editor. A new project starts with a <b>256×256 tile</b> workspace; unused space is trimmed when saved. Its palette can use any existing tileset of the map, an imported PNG, or its own source images. Drag with <b>left mouse button</b> in either panel to select a rectangle. The source rectangle becomes a stamp: click the composition grid to place it.</p>
+<ul><li><b>Mouse wheel</b> over either panel — zoom at the cursor.</li><li><b>Middle mouse drag</b> — pan without selecting.</li><li><b>Right mouse drag</b> over a selected composition area — move the whole area; a right click clears selection.</li><li><b>⟳ 90°</b>, <b>⇄ H</b>, <b>⇅ V</b> — transform the selected composition area.</li><li><b>HSV selected</b> appears only while a composition area is selected and applies hue, saturation and value adjustment.</li><li><b>Ctrl+Z</b> / <b>Ctrl+Y</b> or <b>Ctrl+Shift+Z</b> — undo/redo up to 30 Atlas Builder changes.</li></ul>
+<p><b>Save atlas</b> trims the sheet to its used content, bakes it into a PNG tileset and adds that tileset to ATLASES. The atlas project itself is stored in the TMX property <code>webtiled_atlases</code>, so it can be reopened and edited later; saving again updates the existing generated tileset instead of creating a duplicate. The baked tileset is embedded as <code>embedded_png</code> and marked with <code>webtiled_atlas_id</code>; both remain project data and are removed from the clean Export.</p>
 </section>
 
 <!-- 4 -->
@@ -963,7 +971,7 @@ C D 5     SWi SEi ·</code></pre>
 <!-- 19 -->
 <section id="en-s19">
 <h2>19. Saving</h2>
-<p><span class="kbd">Ctrl+S</span> or the <b>💾 Save</b> button. The name is taken from the field to the right of <code>Save</code>. If the extension is not <code>.tmx</code> — it is added automatically.</p>
+<p><span class="kbd">Ctrl+S</span> or the <b>💾 Export</b> button. The name is taken from the field to the right of <code>Export</code>. If the extension is not <code>.tmx</code> — it is added automatically. Export writes a clean game map without <code>types_config</code>, <code>webtiled_library</code>, <code>webtiled_atlases</code> or other <code>webtiled_*</code> properties; use <b>Save (Project)</b> to keep them.</p>
 <p>The file is saved via a browser download. The map contains:</p>
 <ul>
 <li>All layers in <code>layerOrder</code></li>
@@ -988,12 +996,12 @@ C D 5     SWi SEi ·</code></pre>
 <section id="en-s21">
 <h2>21. Project export and TMX compatibility</h2>
 <ul>
-<li><b>Save (Project)</b> creates a ZIP containing the WebTiled TMX project and a 500×500 PNG preview. The TMX retains editor properties, types configuration and the project structure library.</li>
-<li><b>Save</b> downloads the editable TMX file.</li>
+<li><b>Save (Project)</b> creates a ZIP containing the WebTiled TMX project and a 500×500 PNG preview. The TMX retains editor properties, types configuration, the project structure library and atlas projects.</li>
+<li><b>Export</b> downloads a clean game TMX: <code>types_config</code>, <code>webtiled_library</code>, <code>webtiled_atlases</code> and all other <code>webtiled_*</code> properties are removed. Baked atlas PNG tilesets stay in the map as normal <code>embedded_png</code> tilesets.</li>
 <li>Layer data in Base64 with <code>zlib</code> or <code>gzip</code> compression is supported.</li>
 <li>External TSX references and atlas images may be fetched from the configured public asset paths for visual use in the editor. These fetched files are not embedded by this visual fallback.</li>
 </ul>
-<p>The separate clean game-map export is not currently exposed as a top-bar button.</p>
+<p>Use <b>Save (Project)</b> when you need to keep WebTiled-only data; use <b>Export</b> for a map that Rusted Warfare can load without editor metadata.</p>
 </section>
 
 </div><!-- /lang en -->
@@ -1005,7 +1013,7 @@ C D 5     SWi SEi ·</code></pre>
 <div class="lang-content" data-lang="ru">
 
 <h1>WEBTILED</h1>
-<p class="subtitle">Редактор карт для <strong>Rusted Warfare</strong> · формат <code>.tmx</code> · <b style="color:#8cf">v0.7.3</b></p>
+<p class="subtitle">Редактор карт для <strong>Rusted Warfare</strong> · формат <code>.tmx</code> · <b style="color:#8cf">v0.8</b></p>
 
 <!-- 1 -->
 <section id="ru-s1">
@@ -1025,8 +1033,8 @@ C D 5     SWi SEi ·</code></pre>
 <thead><tr><th>Кнопка</th><th>Что делает</th></tr></thead>
 <tbody>
 <tr><td><b>📂 Open</b></td><td>Открыть файл <code>.tmx</code></td></tr>
-<tr><td><b>💾 Save</b></td><td>Сохранить как <code>.tmx</code> (имя из поля правее)</td></tr>
-<tr><td><b>📦 Save (Project)</b></td><td>Скачать ZIP-проект WebTiled (служебные свойства и библиотека структур) вместе с PNG-превью</td></tr>
+<tr><td><b>💾 Export</b></td><td>Скачать чистый игровой <code>.tmx</code> (имя из поля правее) без служебных свойств WebTiled</td></tr>
+<tr><td><b>📦 Save (Project)</b></td><td>Скачать ZIP-проект WebTiled (служебные свойства, библиотека структур и проекты атласов) вместе с PNG-превью</td></tr>
 <tr><td><b>⤢ Size</b></td><td>Изменить размер карты (W×H)</td></tr>
 <tr><td><b>⌘ Merge</b></td><td>Склеить несколько карт (открывает модальное окно)</td></tr>
 <tr><td><b>Utils</b></td><td>Открыть инструменты; кнопка расположена рядом с Merge</td></tr>
@@ -1038,7 +1046,7 @@ C D 5     SWi SEi ·</code></pre>
 <tr><td><b>?</b></td><td>Помощь</td></tr>
 </tbody>
 </table>
-<div class="callout ok"><b>Новое в v0.7.3:</b> Выделение областей карты, копирование/вырезание/вставка/удаление с Undo/Redo, библиотека структур внутри проекта, поддержка gzip-слоёв TMX и визуальная загрузка внешних TSX и PNG-атласов.</div>
+<div class="callout ok"><b>Новое в v0.8:</b> Интерфейс переключается между английским и русским на лету, включая динамические панели, тултипы, диалоги и статусы. При пустой рабочей области стартовый экран предлагает <b>Создать новую карту</b>, <b>Загрузить проект</b> и документацию; редакторские действия заблокированы до открытия карты. При импорте из MiniTNS Library приоритет берётся из второй колонки <code>MiniTNS.ini</code>. Редактор атласов получил поле 256×256 тайлов, выделение области, зум колёсиком, панорамирование СКМ, перенос ПКМ, HSV и историю на 30 действий. Состояние панелей восстанавливается после перезагрузки.</div>
 
 <h3>Левая панель инструментов</h3>
 <table>
@@ -1089,7 +1097,7 @@ C D 5     SWi SEi ·</code></pre>
 <li><b>GENERATOR</b> — процедурный генератор</li>
 <li><b>3D</b> — изометрический вид</li>
 </ul>
-<p>Кнопка <b>▼</b> — свернуть всю панель. <b>Грэббер</b> сверху — ручной ресайз.</p>
+<p>Кнопка <b>▼</b> — свернуть всю панель. <b>Грэббер</b> сверху — ручной ресайз. Высота, состояние сворачивания, открытые вкладки и опции просмотра тайлсета (зум, Edit, IDs, Grid и 10×10) сохраняются в браузерном <code>localStorage</code> и восстанавливаются после перезагрузки.</p>
 </section>
 
 <!-- 3 -->
@@ -1099,6 +1107,7 @@ C D 5     SWi SEi ·</code></pre>
 <ul>
 <li>Вкладка с именем + <b>×</b> (удалить tileset)</li>
 <li><b>+ Tileset</b> — добавить новый tileset из PNG</li>
+<li><b>✦ Atlas</b> — открыть встроенный редактор атласов</li>
 </ul>
 <p>Внутри tileset'а:</p>
 <ul>
@@ -1111,6 +1120,11 @@ C D 5     SWi SEi ·</code></pre>
 <b>Клик по тайлу</b> — положить в brush (заменить).<br>
 <b>Shift + клик</b> — добавить к brush.
 </div>
+
+<h2 id="ru-atlas-builder">Редактор атласов</h2>
+<p>Кнопка <b>✦ Atlas</b> открывает модальный редактор. Новый проект получает рабочее поле <b>256×256 тайлов</b>; при сохранении пустое пространство всё равно обрезается. Палитра берёт тайлы из любого tileset карты, импортированного PNG или собственных изображений проекта. Протяни <b>ЛКМ</b> в любой панели для прямоугольного выделения. Выделение слева становится штампом: клик по правой сетке размещает всю область.</p>
+<ul><li><b>Колесо мыши</b> над любой панелью — зум под курсором.</li><li><b>Зажатая СКМ</b> — панорамирование без выделения.</li><li><b>Зажатая ПКМ</b> над выделенной областью справа — перенос всей области; короткий ПКМ-клик снимает выделение.</li><li><b>⟳ 90°</b>, <b>⇄ H</b>, <b>⇅ V</b> — поворот и отражение выбранной области композиции.</li><li>Блок <b>HSV выделения</b> виден только при выделении справа и меняет оттенок, насыщенность и яркость.</li><li><b>Ctrl+Z</b>, <b>Ctrl+Y</b> или <b>Ctrl+Shift+Z</b> — отмена/повтор до 30 действий редактора атласов.</li></ul>
+<p><b>Save atlas</b> обрезает лист по использованному содержимому, запекает его в PNG-тайлсет и добавляет тайлсет в ATLASES. Проект атласа хранится в TMX-свойстве <code>webtiled_atlases</code>, поэтому его можно снова открыть и отредактировать; повторное сохранение обновляет уже созданный тайлсет, а не создаёт дубликат. Запечённый тайлсет встраивается как <code>embedded_png</code> и помечается <code>webtiled_atlas_id</code>; это данные проекта, и в чистый Export они не попадают.</p>
 </section>
 
 <!-- 4 -->
@@ -1583,7 +1597,7 @@ C D 5     SWi SEi ·</code></pre>
 <!-- 19 -->
 <section id="ru-s19">
 <h2>19. Сохранение</h2>
-<p><span class="kbd">Ctrl+S</span> или кнопка <b>💾 Save</b>. Имя берётся из поля справа от <code>Save</code>. Если расширение не <code>.tmx</code> — добавляется автоматически.</p>
+<p><span class="kbd">Ctrl+S</span> или кнопка <b>💾 Export</b>. Имя берётся из поля справа от <code>Export</code>. Если расширение не <code>.tmx</code> — добавляется автоматически. Export записывает чистую игровую карту без <code>types_config</code>, <code>webtiled_library</code>, <code>webtiled_atlases</code> и остальных свойств <code>webtiled_*</code>; для их сохранения используй <b>Save (Project)</b>.</p>
 <p>Файл сохраняется через браузерный download. Карта содержит:</p>
 <ul>
 <li>Все слои в порядке <code>layerOrder</code></li>
@@ -1608,12 +1622,12 @@ C D 5     SWi SEi ·</code></pre>
 <section id="ru-s21">
 <h2>21. Экспорт проекта и совместимость TMX</h2>
 <ul>
-<li><b>Save (Project)</b> создаёт ZIP с TMX-проектом WebTiled и PNG-превью 500×500. В TMX сохраняются служебные свойства редактора, конфигурация типов и библиотека структур проекта.</li>
-<li><b>Save</b> скачивает редактируемый TMX.</li>
+<li><b>Save (Project)</b> создаёт ZIP с TMX-проектом WebTiled и PNG-превью 500×500. В TMX сохраняются служебные свойства редактора, конфигурация типов, библиотека структур проекта и проекты атласов.</li>
+<li><b>Export</b> скачивает чистый игровой TMX: <code>types_config</code>, <code>webtiled_library</code>, <code>webtiled_atlases</code> и остальные свойства <code>webtiled_*</code> удаляются. Запечённые PNG-тайлсеты атласов остаются в карте как обычные тайлсеты с <code>embedded_png</code>.</li>
 <li>Поддерживаются данные слоёв Base64 со сжатием <code>zlib</code> или <code>gzip</code>.</li>
 <li>Внешние ссылки TSX и PNG-атласы могут загружаться из настроенных публичных путей для визуального отображения в редакторе. Этот fallback не встраивает загруженные файлы в TMX.</li>
 </ul>
-<p>Отдельный экспорт чистой игровой карты сейчас не представлен кнопкой в верхней панели.</p>
+<p>Используй <b>Save (Project)</b>, когда нужно сохранить данные WebTiled, и <b>Export</b> — для карты, которую Rusted Warfare загрузит без служебных метаданных редактора.</p>
 </section>
 
 </div><!-- /lang ru -->

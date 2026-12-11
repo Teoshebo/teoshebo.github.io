@@ -88,8 +88,9 @@ App.applySettings = function() {
     App.renderer.markerScale = App.settings.markerScale;
     App.renderer.render();
   }
+  RW.I18N.set(App.settings.lang);
   if (settingsModalEl) settingsModalEl.classList.add('hidden');
-  if (App.statusEl) App.statusEl.textContent = 'Settings applied';
+  if (App.statusEl) App.statusEl.textContent = App.L('Settings applied', 'Настройки применены');
 };
 
 App.pickLang = function(lang) {

@@ -4,6 +4,12 @@
 
   // STATE
   App.mapModel = null; App.renderer = null; App.layersPanel = null;
+  App.setMapUIState = function(hasMap) {
+    const root = document.getElementById('app');
+    const welcome = document.getElementById('welcomeScreen');
+    if (root) root.classList.toggle('no-map', !hasMap);
+    if (welcome) welcome.classList.toggle('hidden', !!hasMap);
+  };
   App.brushPanel = null; App.tilesetTabs = null;
   App.typesModel = new RW.TypesModel(); App.typesPanel = null;
   App.generator = null; App.activeTypeId = null; App.activeTool = 'pan';
@@ -25,6 +31,7 @@
   App.pasteData = null;
   App.brushStructure = null;
   App.structureLibrary = [];
+  App.atlasProjects = [];
 
   // GUIDES
   App.helpers = []; App.activeGuideType = 'line';
@@ -99,6 +106,9 @@
     set: function(target, prop, value) {
       if (prop === 'textContent') {
         if (!value) return true;
+        // Status output is also part of the interface.  Most old call sites
+        // write literal text directly, so run it through the bilingual bridge.
+        if (typeof localizeLegacyText === 'function') value = localizeLegacyText(value);
         const time = new Date().toLocaleTimeString('ru-RU', {
           hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit'
         });
@@ -140,10 +150,16 @@
     document.documentElement.style.setProperty('--atlas-bg', v || '#0a0a0a');
   };
 
-  // I18N
+  // ═══════════════════════════════════════════════
+  // I18N [v0.8]
+  // An honest two-way language switch. Static markup uses
+  // data-en / data-ru (plus -title / -ph variants). Dynamic UI
+  // uses App.L(en, ru) or App.t(key, vars). Every builder is
+  // re-run on language change through App.refreshLanguageUI().
+  // ═══════════════════════════════════════════════
   const I18N = {
     en: {
-      'title':'WebTiled','btn.new':'New','btn.open':'Open','btn.save':'Save','btn.resize':'Size',
+      'title':'WebTiled','btn.new':'New','btn.open':'Open','btn.save':'Save','btn.export':'Export','btn.resize':'Size',
       'btn.merge':'Merge','btn.exportMap':'_map','btn.savePreview':'Save Preview','btn.fit':'Fit',
       'btn.reset':'1:1','btn.ref':'REF','btn.fullscreen':'Fullscreen','btn.exitFullscreen':'Exit Fullscreen',
       'field.filename':'Filename','field.zoom':'Zoom','status.idle':'Load .tmx file',
@@ -157,9 +173,9 @@
       'ref.hint':'Reference is not saved into .tmx and not included in Save Preview. Chrome/Edge remember the file path between sessions.'
     },
     ru: {
-      'title':'WebTiled','btn.new':'Новый','btn.open':'Открыть','btn.save':'Сохранить','btn.resize':'Размер',
-      'btn.merge':'Склейка','btn.exportMap':'_map','btn.savePreview':'Скриншот','btn.fit':'Fit',
-      'btn.reset':'1:1','btn.ref':'REF','btn.fullscreen':'На весь экран','btn.exitFullscreen':'Выйти',
+      'title':'WebTiled','btn.new':'Новый','btn.open':'Открыть','btn.save':'Сохранить','btn.export':'Экспорт','btn.resize':'Размер',
+      'btn.merge':'Склейка','btn.exportMap':'_map','btn.savePreview':'Скриншот','btn.fit':'Вписать',
+      'btn.reset':'1:1','btn.ref':'Реф','btn.fullscreen':'На весь экран','btn.exitFullscreen':'Выйти',
       'field.filename':'Имя файла','field.zoom':'Зум','status.idle':'Загрузи .tmx файл',
       'tab.atlases':'АТЛАСЫ','tab.types':'ТИПЫ','tab.gen':'ГЕНЕРАТОР','tab.v3':'3D',
       'settings.title':'НАСТРОЙКИ','settings.language':'ЯЗЫК','settings.appearance':'ВНЕШНИЙ ВИД',
@@ -171,28 +187,247 @@
       'ref.hint':'Референс не сохраняется в .tmx и не попадает в Скриншот. Chrome/Edge запоминают путь между сессиями.'
     }
   };
-  let currentLang = App.settings.lang || 'en';
+  let currentLang = App.settings.lang === 'ru' ? 'ru' : 'en';
+
+  function interpolate(text, vars) {
+    if (!vars) return text;
+    return String(text).replace(/\{(\w+)\}/g, (m, k) =>
+      (vars[k] != null ? vars[k] : m));
+  }
 
   App.I18N = {
     get lang() { return currentLang; },
-    t(key) {
+    isRu() { return currentLang === 'ru'; },
+    t(key, vars) {
       const d = I18N[currentLang] || I18N.en;
-      return d[key] != null ? d[key] : (I18N.en[key] != null ? I18N.en[key] : key);
+      const val = (d[key] != null) ? d[key] : (I18N.en[key] != null ? I18N.en[key] : key);
+      return interpolate(val, vars);
     },
     apply() {
+      document.documentElement.lang = currentLang;
+      // Phrase-level static markup: data-en="English" data-ru="Русский"
+      document.querySelectorAll('[data-en]').forEach(e => {
+        const v = e.dataset[currentLang] != null ? e.dataset[currentLang] : e.dataset.en;
+        if (v != null) e.textContent = v;
+      });
+      document.querySelectorAll('[data-en-title]').forEach(e => {
+        const v = e.dataset[currentLang + 'Title'] != null
+          ? e.dataset[currentLang + 'Title'] : e.dataset.enTitle;
+        if (v != null) e.title = v;
+      });
+      document.querySelectorAll('[data-en-ph]').forEach(e => {
+        const v = e.dataset[currentLang + 'Ph'] != null
+          ? e.dataset[currentLang + 'Ph'] : e.dataset.enPh;
+        if (v != null) e.placeholder = v;
+      });
       document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = this.t(e.dataset.i18n); });
-      const t = document.querySelector('title'); if (t) t.textContent = this.t('title');
+      const t = document.querySelector('title');
+      if (t) t.textContent = this.t('title');
+      if (typeof App.localizeLegacyUI === 'function') App.localizeLegacyUI();
     },
     set(lang) {
       if (!I18N[lang]) return;
-      currentLang = lang; App.settings.lang = lang;
+      currentLang = lang;
+      App.settings.lang = lang;
       RW.Storage.saveSettings(App.settings);
       this.apply();
       if (typeof App.updateMobileBrushBtn === 'function') App.updateMobileBrushBtn();
       if (typeof App.updateFullscreenBtn === 'function') App.updateFullscreenBtn();
+      if (typeof App.refreshLanguageUI === 'function') App.refreshLanguageUI();
     }
   };
   RW.I18N = App.I18N;
+
+  // Short helper for dynamic strings: App.L('English', 'Русский')
+  App.L = function(en, ru) {
+    return currentLang === 'ru' ? (ru != null ? ru : en) : en;
+  };
+  // Alias with interpolation support.
+  App.t = function(key, vars) { return App.I18N.t(key, vars); };
+
+  // Fallback localization for legacy panels which still create their labels
+  // directly in JavaScript.  It also observes newly created controls, so a
+  // panel opened after changing language cannot retain stale captions.
+  // New code should prefer App.L(), but this bridge keeps the whole existing
+  // interface bilingual while the old UI is gradually split into components.
+  const LEGACY_PHRASES = [
+    ['Save (Project)', 'Сохранить проект'], ['Save Preview', 'Скриншот'],
+    ['New empty map', 'Новая пустая карта'], ['Open a map first', 'Сначала открой карту'],
+    ['Open TMX map', 'Открыть карту TMX'], ['Export clean game TMX without TNS properties and structure library', 'Экспорт чистого игрового TMX без свойств TNS и библиотеки структур'],
+    ['Filename for saving', 'Имя файла для сохранения'], ['Merge multiple maps', 'Склеить несколько карт'],
+    ['Save preview as PNG 500×500', 'Сохранить превью PNG 500×500'], ['Add EMPTY to brush', 'Добавить ПУСТО в кисть'],
+    ['Flood dominant type (≥3 neighbors)', 'Залить доминирующий тип (≥3 соседей)'],
+    ['Load a map to see atlases', 'Открой карту, чтобы увидеть атласы'],
+    ['Select cells without placing tiles', 'Выбирать ячейки без размещения'], ['Clear selected cell', 'Очистить выбранную ячейку'],
+    ['Import PNG into the palette', 'Импортировать PNG в палитру'], ['Create or edit a composed atlas', 'Создать или редактировать собранный атлас'],
+    ['Edit this atlas in Atlas Builder', 'Редактировать этот атлас в редакторе атласов'],
+    ['Add tileset from PNG or TMX', 'Добавить тайлсет из PNG или TMX'], ['Delete this tileset', 'Удалить этот тайлсет'],
+    ['Edit tile (terrain / properties). Shift+Click selects multiple.', 'Редактировать тайл (террейн / свойства). Shift+клик выбирает несколько.'],
+    ['Show tile IDs', 'Показать ID тайлов'], ['Sub-grid every 10 px', 'Подсетка через каждые 10 px'],
+    ['Solid tile index', 'Индекс солида'], ['Type / Solid (Y)', 'Тип / солид (Y)'],
+    ['Move (M)', 'Перемещение (M)'], ['Brush (B)', 'Кисть (B)'], ['Terrain (T)', 'Террейн (T)'],
+    ['Erase (E)', 'Ластик (E)'], ['Rect (R)', 'Прямоугольник (R)'], ['Select / Copy (C)', 'Выделение / копирование (C)'],
+    ['Fill (F)', 'Заливка (F)'], ['Picker (K)', 'Пипетка (K)'], ['Guides (G)', 'Направляющие (G)'], ['Autotile area', 'Автотайлинг области'],
+    ['Left replaces Right', 'Левое заменяет правое'], ['Right replaces Left', 'Правое заменяет левое'],
+    ['Top replaces Bottom', 'Верхнее заменяет нижнее'], ['Bottom replaces Top', 'Нижнее заменяет верхнее'],
+    ['Top-Left to all 4', 'Верхний левый во все 4'],
+    ['MINI TNS LIBRARY', 'БИБЛИОТЕКА MINI TNS'], ['Search by name...', 'Поиск по имени...'],
+    ['Name ▲', 'Имя ▲'], ['Name ▼', 'Имя ▼'], ['Ready.', 'Готово.'], ['Loading...', 'Загрузка...'],
+    ['Nothing found', 'Ничего не найдено'], ['Library is empty', 'Библиотека пуста'], ['TAGS:', 'ТЕГИ:'], ['clear', 'очистить'],
+    ['IMPORT TILESETS FROM .TMX', 'ИМПОРТ ТАЙЛСЕТОВ ИЗ .TMX'], ['Add Selected', 'Добавить выбранные'],
+    ['MERGE MAPS', 'СКЛЕЙКА КАРТ'], ['PRIORITY · top wins overlap', 'ПРИОРИТЕТ · верхний побеждает при наложении'],
+    ['+ ADD MAP', '+ ДОБАВИТЬ КАРТУ'], ['Empty', 'Пусто'], ['SNAP', 'ПРИВЯЗКА'],
+    ['STRUCTURES / SELECTION', 'СТРУКТУРЫ / ВЫДЕЛЕНИЕ'], ['GUIDES MANAGER', 'МЕНЕДЖЕР НАПРАВЛЯЮЩИХ'],
+    ['CLASSIC TERRAIN', 'КЛАССИЧЕСКИЙ ТЕРРЕЙН'], ['SOURCE TILES', 'ИСХОДНЫЕ ТАЙЛЫ'], ['COMPOSED ATLAS', 'СОБРАННЫЙ АТЛАС'],
+    ['SAVED ATLAS PROJECTS', 'СОХРАНЁННЫЕ ПРОЕКТЫ АТЛАСОВ'], ['ATLAS BUILDER', 'РЕДАКТОР АТЛАСОВ'],
+    ['New atlas', 'Новый атлас'], ['Save atlas', 'Сохранить атлас'], ['New map', 'Новая карта'],
+    ['MOVE', 'ДВИГ'], ['BRUSH', 'КИСТЬ'], ['TYPE', 'ТИП'], ['TERRAIN', 'ТЕРЕН'], ['ERASE', 'ЛАСТИК'],
+    ['RECT', 'ПРЯМ'], ['SELECT', 'ВЫБОР'], ['FILL', 'ЗАЛИВ'], ['PICK', 'ПИПЕТ'], ['GUIDE', 'ГАЙД'], ['AUTO', 'АВТО'],
+    ['New', 'Новый'], ['Open', 'Открыть'], ['Export', 'Экспорт'], ['Undo', 'Отмена'], ['Redo', 'Повтор'],
+    ['Merge', 'Склейка'], ['Utils', 'Утилиты'], ['Settings', 'Настройки'], ['Documentation', 'Документация'],
+    ['Reference', 'Референс'], ['Fullscreen', 'На весь экран'], ['Exit Fullscreen', 'Выйти из полноэкранного режима'],
+    ['Cancel', 'Отмена'], ['Close', 'Закрыть'], ['Remove', 'Удалить'], ['Delete', 'Удалить'], ['Clear', 'Очистить'],
+    ['Apply', 'Применить'], ['Fit', 'Вписать'], ['Size', 'Размер'], ['Zoom', 'Зум'], ['Language', 'Язык'],
+    ['LAYERS', 'СЛОИ'], ['BRUSH', 'КИСТЬ'], ['TYPES', 'ТИПЫ'], ['ATLASES', 'АТЛАСЫ'], ['GENERATOR', 'ГЕНЕРАТОР'],
+    ['APPEARANCE', 'ВНЕШНИЙ ВИД'], ['MARKERS', 'МАРКЕРЫ'], ['MAP MIRROR', 'ЗЕРКАЛО КАРТЫ'],
+    ['Copy', 'Копировать'], ['Cut', 'Вырезать'], ['Paste', 'Вставить'], ['All', 'Всё'], ['Color', 'Цвет'],
+    ['Copy from:', 'Копировать из:'], ['visible layers', 'видимых слоёв'], ['active layer', 'активного слоя'],
+    ['Create', 'Создать'], ['Select', 'Выбор'], ['Line', 'Линия'], ['Rect', 'Прямоуг.'], ['Circle', 'Круг'], ['Point', 'Точка'],
+    ['Clear All', 'Очистить всё'], ['Properties', 'Свойства'], ['Priority', 'Приоритет'], ['Name', 'Имя'],
+    ['Edge Layer', 'Слой краёв'], ['Solids', 'Солиды'], ['Edges', 'Края'], ['Inner', 'Внутренние'],
+    ['Add type', 'Добавить тип'], ['Import MiniTNS', 'Импорт MiniTNS'], ['Library', 'Библиотека'],
+    ['No map', 'Нет карты'], ['No types', 'Нет типов'], ['No tilesets', 'Нет тайлсетов'], ['No image', 'Нет изображения'],
+    ['Error:', 'Ошибка:'], ['Settings applied', 'Настройки применены'], ['Selection cleared', 'Выделение снято'],
+    ['Clipboard empty', 'Буфер пуст'], ['Paste canceled', 'Вставка отменена'], ['Nothing to undo', 'Нечего отменять'],
+    ['Nothing to redo', 'Нечего повторять'], ['Pick cancelled', 'Выбор отменён'], ['Picker: empty', 'Пипетка: пусто'],
+    ['No type selected or no solids', 'Тип не выбран или в нём нет солидов'], ['Brush empty', 'Кисть пуста'],
+    ['Open a map first', 'Сначала открой карту'], ['Parsing...', 'Разбор...'], ['Loading new.tmx...', 'Загрузка new.tmx...'],
+    ['Imported ', 'Импортировано '], ['Tileset added: ', 'Тайлсет добавлен: '], ['Tileset error: ', 'Ошибка тайлсета: '],
+    ['Exported: ', 'Экспортировано: '], ['Export error: ', 'Ошибка экспорта: '], ['Reference cleared', 'Референс удалён']
+    ,['Size', 'Размер'], ['Shape', 'Форма'], ['Square', 'Квадрат'], ['Circle', 'Круг'],
+    ['STRUCTURE', 'СТРУКТУРА'], ['EMPTY', 'ПУСТО'], ['No tiles in atlas. +EMPTY adds one.', 'В атласе нет тайлов. +ПУСТО добавит один.'],
+    ['No terrain types loaded', 'Нет загруженных типов террейна'], ['No terrain types in tilesets. Add them in ATLASES → Terrain.', 'В тайлсетах нет типов террейна. Добавь их в АТЛАСЫ → Террейн.'],
+    ['No types. Open TYPES and create one.', 'Нет типов. Открой ТИПЫ и создай тип.'], ['No tilesets', 'Нет тайлсетов'],
+    ['Zoom: ', 'Зум: '], ['Terrain', 'Террейн'], ['Edit', 'Редактировать'], ['Tile grid', 'Сетка тайлов'],
+    ['Structure: ', 'Структура: '], ['click the map', 'кликни по карте'], ['Multi-tile selection', 'Выбор нескольких тайлов'],
+    ['Left: place · Right: clear', 'ЛКМ: разместить · ПКМ: очистить'], ['Drag: tile to brush · Shift+click: add to brush · Wheel: zoom · MMB: pan', 'Перетащи: тайл в кисть · Shift+клик: добавить в кисть · Колесо: зум · СКМ: панорама'],
+    ['No image', 'Нет изображения'], ['Tile #', 'Тайл #'], ['Multi-Tile Edit', 'Редактирование нескольких тайлов'],
+    ['tiles selected', 'тайлов выбрано'], ['+ property', '+ свойство'], ['Property name:', 'Имя свойства:'], ['value', 'значение'],
+    ['Terrain Types', 'Типы террейна'], ['name', 'имя'], ['+ Terrain', '+ Террейн'], ['No terrain', 'Нет террейна'],
+    ['Delete this terrain', 'Удалить этот террейн'], ['Show in atlas', 'Показать в атласе'], ['Solid', 'Солид'],
+    ['Add Type', 'Добавить тип'], ['Delete Type', 'Удалить тип'], ['No types. Use "Add Type", "Import MiniTNS" or "Library".', 'Нет типов. Используй «Добавить тип», «Импорт MiniTNS» или «Библиотека».'],
+    ['Pick...', 'Выбрать...'], ['+ From atlas', '+ Из атласа'], ['Weight', 'Вес'], ['No solids', 'Нет солидов'],
+    ['Corners + sides', 'Углы + стороны'], ['Inner corners', 'Внутренние углы'],
+    ['Atlas: select mode', 'Атлас: режим выбора'], ['Atlas: add at least one tile', 'Атлас: добавь хотя бы один тайл'],
+    ['Atlas project removed: ', 'Проект атласа удалён: '], ['Atlas saved: ', 'Атлас сохранён: '], ['Project atlases: ', 'Проекты атласов: '],
+    ['Atlas PNG: ', 'PNG атласа: '], ['Atlas PNG error: ', 'Ошибка PNG атласа: '], ['Atlas export error: ', 'Ошибка экспорта атласа: '],
+    ['(no tilesets)', '(нет тайлсетов)'], ['No saved atlases', 'Нет сохранённых атласов'], ['tiles', 'тайлов'],
+    ['Open a map first', 'Сначала открой карту'], ['Atlas editor markup not found', 'Разметка редактора атласов не найдена'],
+    ['Find minitns.ini...', 'Поиск minitns.ini...'], ['Source: ', 'Источник: '], ['loading PNG...', 'загрузка PNG...'],
+    ['Loaded ', 'Загружено '], ['of ', 'из '], ['skipped ', 'пропущено '], ['Found 0 PNG at ', 'Найдено 0 PNG по пути '],
+    ['Load error: ', 'Ошибка загрузки: '], ['priority ', 'приоритет '], ['Delete layer', 'Удалить слой'],
+    ['Add layer', 'Добавить слой'], ['Rename layer', 'Переименовать слой'], ['Move up', 'Выше'], ['Move down', 'Ниже'],
+    ['Clear layer (all tiles)', 'Очистить слой (все тайлы)'], ['Layer name:', 'Имя слоя:'], ['Layer with this name already exists', 'Слой с таким именем уже существует'],
+    ['Delete layer "', 'Удалить слой «'], ['"? All tiles will be removed.', '»? Все тайлы будут удалены.'],
+    ['Rename "', 'Переименовать «'], ['" → "', '» → «'], ['"', '»'],
+    ['Select active layer', 'Выбери активный слой'], ['Classic: choose terrain in BRUSH first', 'Classic: сначала выбери террейн в КИСТИ'],
+    ['Long-tap erase @ ', 'Долгое нажатие — стереть @ '], ['Pick cancelled', 'Выбор отменён'],
+    ['Type Fill: ', 'Заливка типом: '], ['Fill: ', 'Заливка: '], ['Rect: ', 'Прямоугольник: '], ['Picker: ', 'Пипетка: '],
+    ['Autotile: ', 'Автотайлинг: '], ['Mirror: ', 'Зеркало: '], ['Guide added: ', 'Направляющая добавлена: '],
+    ['All guides cleared', 'Все направляющие очищены'], ['Guide mode: ', 'Режим направляющих: '],
+    ['Select at least one layer', 'Выбери хотя бы один слой'], ['Wall Creator: ', 'Создатель стен: '],
+    ['Project library: ', 'Библиотека проекта: '], ['Selection: ', 'Выделение: '], ['Copied ', 'Скопировано '],
+    ['Cut: ', 'Вырезано: '], ['Deleted: ', 'Удалено: '], ['Pasted ', 'Вставлено '], ['Paste: no changes', 'Вставка: нет изменений'],
+    ['Structure brush: ', 'Кисть-структура: '], ['Structure brush cleared', 'Кисть-структура очищена'],
+    ['Saved to library: ', 'Сохранено в библиотеку: '], ['Structure removed', 'Структура удалена'], ['Structure name:', 'Имя структуры:'], ['New name:', 'Новое имя:'],
+    ['Library is empty', 'Библиотека пуста'], ['Insert', 'Вставить'], ['No selection or clipboard', 'Нет выделения или буфера'],
+    ['Game files: ', 'Игровые файлы: '], ['Project ZIP: ', 'Проект ZIP: '], ['ZIP export error: ', 'Ошибка ZIP-экспорта: '],
+    ['New width (', 'Новая ширина ('], ['New height (', 'Новая высота ('], ['Tileset name:', 'Имя тайлсета:'],
+    ['No tilesets found in TMX', 'В TMX не найдено тайлсетов'], ['Found ', 'Найдено '], [' tilesets', ' тайлсетов'], ['TMX Import error: ', 'Ошибка импорта TMX: '],
+    ['Cannot read PNG', 'Не удалось прочитать PNG'], ['PNG must be 3×5 tiles', 'PNG должен содержать сетку 3×5 тайлов'],
+    ['MiniTNS: ', 'MiniTNS: '], ['tileset "', 'тайлсет «'], ['" + type "', '» + тип «'], ['type "', 'тип «'],
+    ['Settings modal not found in HTML', 'Окно настроек не найдено в HTML'], ['Reference: ', 'Референс: '],
+    ['Reference error: ', 'Ошибка референса: '], ['not selected', 'не выбран'], ['Removed', 'Удалён'],
+    ['Choose file again', 'Выбери файл заново'], ['Need access — choose file again', 'Нужен доступ — выбери файл заново'],
+    ['Fullscreen error: ', 'Ошибка полноэкранного режима: '], ['Fullscreen is not supported on this device (iOS Safari)', 'Полноэкранный режим не поддерживается на этом устройстве (iOS Safari)']
+  ];
+
+  function localizeLegacyText(value) {
+    let out = String(value == null ? '' : value);
+    const pairs = currentLang === 'ru'
+      ? LEGACY_PHRASES.map(p => [p[0], p[1]])
+      : LEGACY_PHRASES.map(p => [p[1], p[0]]);
+    // Longer phrases first prevents a broad word such as "Clear" from
+    // changing a more specific caption before it is matched.
+    pairs.sort((a, b) => b[0].length - a[0].length);
+    for (const [from, to] of pairs) {
+      if (from && from !== to && out.includes(from)) out = out.split(from).join(to);
+    }
+    return out;
+  }
+
+  function localizeLegacyElement(el) {
+    // Tool labels encode keyboard shortcuts and Generator/3D terminology is
+    // intentionally English, regardless of the global UI language.
+    if (!el || el.nodeType !== 1 || el.matches('script,style,textarea,code,pre') || el.closest('#tools,#hmGenBody,#hmV3Body')) return;
+    if (el.hasAttribute('title')) {
+      const title = localizeLegacyText(el.title);
+      if (title !== el.title) el.title = title;
+    }
+    if (el.hasAttribute('placeholder')) {
+      const placeholder = localizeLegacyText(el.placeholder);
+      if (placeholder !== el.placeholder) el.placeholder = placeholder;
+    }
+    for (const node of el.childNodes) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        const text = localizeLegacyText(node.nodeValue);
+        if (text !== node.nodeValue) node.nodeValue = text;
+      }
+      else if (node.nodeType === Node.ELEMENT_NODE) localizeLegacyElement(node);
+    }
+  }
+
+  App.localizeLegacyUI = function(root) {
+    if (!document.body) return;
+    localizeLegacyElement(root || document.body);
+  };
+
+  let legacyObserverStarted = false;
+  App.observeLegacyI18N = function() {
+    if (legacyObserverStarted || !document.body) return;
+    legacyObserverStarted = true;
+    const observer = new MutationObserver((records) => {
+      for (const r of records) {
+        if (r.type === 'characterData') {
+          const p = r.target.parentElement;
+          if (p && !p.closest('script,style,textarea,code,pre,#tools,#hmGenBody,#hmV3Body')) {
+            const text = localizeLegacyText(r.target.nodeValue);
+            if (text !== r.target.nodeValue) r.target.nodeValue = text;
+          }
+        } else if (r.type === 'childList') {
+          r.addedNodes.forEach(n => {
+            if (n.nodeType === Node.TEXT_NODE) {
+              const text = localizeLegacyText(n.nodeValue);
+              if (text !== n.nodeValue) n.nodeValue = text;
+            }
+            else if (n.nodeType === Node.ELEMENT_NODE) localizeLegacyElement(n);
+          });
+        } else if (r.type === 'attributes' && (r.attributeName === 'title' || r.attributeName === 'placeholder')) {
+          const el = r.target;
+          if (!el.closest('script,style,textarea,code,pre,#tools,#hmGenBody,#hmV3Body')) {
+            if (r.attributeName === 'title') {
+              const title = localizeLegacyText(el.title);
+              if (title !== el.title) el.title = title;
+            } else {
+              const placeholder = localizeLegacyText(el.placeholder);
+              if (placeholder !== el.placeholder) el.placeholder = placeholder;
+            }
+          }
+        }
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['title', 'placeholder'] });
+  };
 
   // CORE HELPERS
   App.checkTNSLayerWarning = function() {
@@ -246,6 +481,7 @@
   // INIT FROM PARSED
   App.initFromParsed = async function(parsed, filename) {
     App.mapModel = new RW.MapModel(parsed);
+    App.setMapUIState(true);
     App._markersCache = null;
     App.renderer = new RW.Renderer(App.cv, () => App.mapModel);
 
@@ -298,6 +534,12 @@
       catch (err) { console.warn('project library import fail', err); }
     }
 
+    // Встроенные редактируемые атласы — тоже часть проекта.
+    if (typeof App.importAtlasProjects === 'function') {
+      try { App.importAtlasProjects(parsed.atlasProjectsRaw || ''); }
+      catch (err) { console.warn('project atlases import fail', err); }
+    }
+
     App.generator = new RW.Generator(
       () => App.mapModel,
       (tileID) => App.typesModel.findBySolid(tileID)
@@ -341,7 +583,8 @@
       addToBrush: (id, add) => App.addToBrush(id, add),
       applyPick: (id) => App.applyPick(id),
       useTilesetStructure: (ts, c0, r0, cols, rows) => App.createTilesetBrush(ts, c0, r0, cols, rows),
-      onAddTileset: () => { const t = App.el('tilesetInput'); if (t) t.click(); }
+      onAddTileset: () => { const t = App.el('tilesetInput'); if (t) t.click(); },
+      onAtlasEditor: (id) => { if (typeof App.openAtlasEditor === 'function') App.openAtlasEditor(id); }
     });
 
     App.typesPanel = new RW.TypesPanel(App.typesBodyEl, {
@@ -400,7 +643,11 @@
     const blob = new Blob([ab], { type: 'image/png' });
     const file = new File([blob], entry.name + '.png', { type: 'image/png' });
 
-    const newType = await App.importMiniTNS(file, entry.extraProp, entry.properties, entry.name);
+    // v0.8 — priority comes from MiniTNS.ini (second column), not the
+    // current number of types. This is why imported TNS used to lose its
+    // intended priority when resolving terrain neighbours.
+    const newType = await App.importMiniTNS(
+      file, entry.extraProp, entry.properties, entry.name, entry.priority);
 
     RW.MiniTNSLib.close();
   };

@@ -494,8 +494,13 @@ class Renderer {
       ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = Math.max(1, circR * 0.06); ctx.stroke();
       ctx.font = 'bold ' + fontPx + 'px "Arial Black", Arial, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = color;
-      ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = fontPx * 0.15;
+      // A light fill with a team-colour outline stays readable on every tile
+      // background while still identifying the player team correctly.
+      ctx.lineWidth = Math.max(1.5 * scaleInv, fontPx * 0.12);
+      ctx.strokeStyle = color;
+      ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = fontPx * 0.18;
+      ctx.strokeText(String(s.team + 1), cx, cy);
+      ctx.fillStyle = '#fff';
       ctx.fillText(String(s.team + 1), cx, cy);
       ctx.shadowBlur = 0;
     }

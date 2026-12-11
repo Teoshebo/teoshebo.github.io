@@ -2,6 +2,28 @@
 'use strict';
 const App = RW.App;
 
+// Empty workspace actions mirror the approved top-bar actions.
+App.on('welcomeNew', 'click', () => App.el('btnNew')?.click());
+App.on('welcomeOpen', 'click', () => App.el('btnOpen')?.click());
+App.on('welcomeDocs', 'click', () => App.el('btnDocs')?.click());
+App.setMapUIState(false);
+
+const UI_STATE_KEY = 'webtiled.uiState';
+function loadUIState() { try { return JSON.parse(localStorage.getItem(UI_STATE_KEY) || '{}'); } catch (_) { return {}; } }
+function saveUIState() {
+  if (!App.bottomEl) return;
+  try {
+    localStorage.setItem(UI_STATE_KEY, JSON.stringify({
+      height: parseInt(App.bottomEl.dataset.savedHeight || App.bottomEl.style.height || '340', 10) || 340,
+      collapsed: App.bottomEl.classList.contains('collapsed'),
+      atlases: !App.bottomEl.classList.contains('atlases-hidden'),
+      types: !App.bottomEl.classList.contains('types-hidden'),
+      generator: !!App.el('btnGenTab')?.classList.contains('active'),
+      view3d: !!App.el('btnV3Tab')?.classList.contains('active')
+    }));
+  } catch (_) {}
+}
+
 // ═══════════════════════════════════════════════
 // MAP MODAL
 // ═══════════════════════════════════════════════
@@ -315,6 +337,7 @@ App.updateBottomTabs = function(tabId) {
       const v3B = App.el('hmV3Body'); if (v3B) v3B.classList.toggle('hidden', !isActive);
     }
   }
+  saveUIState();
 };
 
 App.on('btnAtlasesTab', 'click', () => App.updateBottomTabs('btnAtlasesTab'));
@@ -340,6 +363,7 @@ App.on('btnToggleBottom', 'click', (e) => {
     e.target.textContent = '▼';
   }
   setTimeout(() => { if (App.renderer) App.renderer.resize(); }, 220);
+  saveUIState();
 });
 
 (function setupBottomResize() {
@@ -370,7 +394,23 @@ App.on('btnToggleBottom', 'click', (e) => {
     App.bottomGrabberEl.classList.remove('dragging');
     document.body.style.cursor = '';
     document.body.style.userSelect = '';
+    App.bottomEl.dataset.savedHeight = String(Math.round(App.bottomEl.getBoundingClientRect().height));
+    saveUIState();
   });
+})();
+
+// Restore panel configuration after all static elements have been bound.
+(() => {
+  const state = loadUIState();
+  if (!App.bottomEl) return;
+  if (state.height > 40) { App.bottomEl.style.height = state.height + 'px'; App.bottomEl.dataset.savedHeight = String(state.height); }
+  if (state.collapsed) { App.bottomEl.classList.add('collapsed'); const b = App.el('btnToggleBottom'); if (b) b.textContent = '▲'; }
+  const pairs = [['btnAtlasesTab', 'atlases', 'atlases-hidden'], ['btnTypesTab', 'types', 'types-hidden']];
+  for (const [id, prop, hidden] of pairs) {
+    const el = App.el(id); if (!el || state[prop] == null) continue;
+    el.classList.toggle('active', !!state[prop]);
+    App.bottomEl.classList.toggle(hidden, !state[prop]);
+  }
 })();
 
 App.doFit = function() {
@@ -588,6 +628,31 @@ App.on('symD',  'change', (e) => { App.guideSymmetry.d  = e.target.checked; });
 App.on('symAD', 'change', (e) => { App.guideSymmetry.ad = e.target.checked; });
 
 // ═══════════════════════════════════════════════
+// LANGUAGE REFRESH [v0.8]
+// Rebuild every dynamically generated surface so the switch is
+// complete and immediate (no stale English/Russian labels).
+// ═══════════════════════════════════════════════
+App.refreshLanguageUI = function() {
+  if (typeof App.buildTools === 'function') App.buildTools();
+  if (typeof App.updateMobileBrushBtn === 'function') App.updateMobileBrushBtn();
+  if (App.layersPanel && typeof App.layersPanel.build === 'function') App.layersPanel.build();
+  if (App.brushPanel && typeof App.brushPanel.build === 'function') App.brushPanel.build();
+  if (App.tilesetTabs && typeof App.tilesetTabs.build === 'function') App.tilesetTabs.build();
+  if (App.typesPanel && typeof App.typesPanel.build === 'function') App.typesPanel.build();
+  if (typeof App.renderStructuresPanel === 'function') App.renderStructuresPanel();
+  if (typeof App.renderGuidesList === 'function') App.renderGuidesList();
+  if (typeof App.updateRefStatus === 'function') App.updateRefStatus();
+  if (typeof App.updateFullscreenBtn === 'function') App.updateFullscreenBtn();
+  if (typeof App.atlasRefreshLanguage === 'function') App.atlasRefreshLanguage();
+  if (typeof App.miniTnsRefreshLanguage === 'function') App.miniTnsRefreshLanguage();
+  if (typeof App.mergeRefreshLanguage === 'function') App.mergeRefreshLanguage();
+  if (typeof App.hmRefreshLanguage === 'function') App.hmRefreshLanguage();
+  // Several legacy builders still create plain text nodes. Apply the
+  // bilingual bridge after all builders have completed their DOM updates.
+  if (typeof App.localizeLegacyUI === 'function') App.localizeLegacyUI();
+};
+
+// ═══════════════════════════════════════════════
 // BOOT
 // ═══════════════════════════════════════════════
 App.boot = function() {
@@ -595,6 +660,7 @@ App.boot = function() {
   if (App.wrap) App.wrap.style.background = App.settings.canvasBg || '#0a0a0a';
   App.applyAtlasBg(App.settings.atlasBg);
   RW.I18N.apply();
+  if (typeof App.observeLegacyI18N === 'function') App.observeLegacyI18N();
   App.buildTools();
   if (typeof App.renderStructuresPanel === 'function') App.renderStructuresPanel();
   if (App.activeTool === 'select' && typeof App.showStructuresPanel === 'function') App.showStructuresPanel();

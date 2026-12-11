@@ -176,7 +176,7 @@ App.paintBrushCells = function(cx, cy, tileFn) {
   if (!App.activeLayer) return;
   const data = map.layers[App.activeLayer];
   const cells = App.brushCells(cx, cy);
-  let touchedGround = false;
+  let changed = false;
   for (const c of cells) {
     const tx = c[0], ty = c[1];
     if (tx < 0 || ty < 0 || tx >= map.W || ty >= map.H) continue;
@@ -185,12 +185,14 @@ App.paintBrushCells = function(cx, cy, tileFn) {
     const before = data[idx];
     if (before === v) continue;
     data[idx] = v;
+    changed = true;
     App.recordChange(App.activeLayer, idx, before, v);
     App.renderer.invalidateCell(tx, ty);
     App.expandStrokeBound(tx, ty);
-    if (App.activeLayer === 'Ground') { touchedGround = true; App.updateTNSEdgesAround(tx, ty); }
+    if (App.activeLayer === 'Ground') App.updateTNSEdgesAround(tx, ty);
   }
-  if (touchedGround) App.invalidateMarkersCache();
+  // Player / respool markers can reside on Units or custom layers too.
+  if (changed) App.invalidateMarkersCache();
 };
 
 App.paintTerrainCells = function(cx, cy) {
@@ -203,7 +205,7 @@ App.paintTerrainCells = function(cx, cy) {
   }
   const data = map.layers[App.activeLayer];
   const cells = App.brushCells(cx, cy);
-  let touchedGround = false;
+  let changed = false;
   for (const c of cells) {
     const tx = c[0], ty = c[1];
     if (tx < 0 || ty < 0 || tx >= map.W || ty >= map.H) continue;
@@ -212,12 +214,13 @@ App.paintTerrainCells = function(cx, cy) {
     const after = App.pickWeightedSolid(type);
     if (before === after) continue;
     data[idx] = after;
+    changed = true;
     App.recordChange(App.activeLayer, idx, before, after);
     App.renderer.invalidateCell(tx, ty);
     App.expandStrokeBound(tx, ty);
-    if (App.activeLayer === 'Ground') { touchedGround = true; App.updateTNSEdgesAround(tx, ty); }
+    if (App.activeLayer === 'Ground') App.updateTNSEdgesAround(tx, ty);
   }
-  if (touchedGround) App.invalidateMarkersCache();
+  if (changed) App.invalidateMarkersCache();
 };
 
 // CLASSIC AUTOTILE
@@ -677,10 +680,13 @@ App.pickerAt = function(tx, ty) {
 
 App.runAutotileDialog = function() {
   if (!App.mapModel || !App.generator) return;
-  const x0 = parseInt(prompt('x0:', '0'), 10); if (isNaN(x0)) return;
-  const y0 = parseInt(prompt('y0:', '0'), 10); if (isNaN(y0)) return;
-  const x1 = parseInt(prompt('x1:', String(App.mapModel.W - 1)), 10); if (isNaN(x1)) return;
-  const y1 = parseInt(prompt('y1:', String(App.mapModel.H - 1)), 10); if (isNaN(y1)) return;
+  // AUTO runs over the whole map by default.  A map selection narrows it
+  // down without four disruptive coordinate prompts.
+  const sel = App.getSelectionRect ? App.getSelectionRect() : null;
+  const x0 = sel ? sel.x0 : 0;
+  const y0 = sel ? sel.y0 : 0;
+  const x1 = sel ? (sel.x0 + sel.w - 1) : (App.mapModel.W - 1);
+  const y1 = sel ? (sel.y0 + sel.h - 1) : (App.mapModel.H - 1);
 
   const changes = App.generator.generateRect(x0, y0, x1, y1);
   if (!changes.length) { if (App.statusEl) App.statusEl.textContent = 'Autotile: no changes'; return; }

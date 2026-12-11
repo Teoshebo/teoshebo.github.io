@@ -47,7 +47,8 @@ App.syncProjectLibrary = function() {
   try {
     App.mapModel.rawXml = RW.TMX.save(App.mapModel, App.typesModel, {
       library: App.structureLibrary,
-      encodeEntry: entry => App.encodeStructure(entry)
+      encodeEntry: entry => App.encodeStructure(entry),
+      atlasProjects: App.atlasProjects
     });
   } catch (err) {
     console.warn('project library sync failed', err);
@@ -537,7 +538,8 @@ App.exportMapZip = async function(plain) {
     const xml = RW.TMX.save(App.mapModel, App.typesModel, {
       plain: !!plain,
       library: plain ? null : App.structureLibrary,
-      encodeEntry: (e) => App.encodeStructure(e)
+      encodeEntry: (e) => App.encodeStructure(e),
+      atlasProjects: plain ? null : App.atlasProjects
     });
     const png = await App.previewPNGBytes(500);
     if (plain) {

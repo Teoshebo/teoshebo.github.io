@@ -6,19 +6,20 @@ const App = RW.App;
 // TOOLS
 // ═══════════════════════════════════════════════
 const TOOLS = [
-  { id: 'pan',     hk: 'KeyM', label: 'MOVE',    hkPos: 0, icon: 'asset/icon/move.png',    emoji: '✋', title: 'Move (M)' },
+  { id: 'pan',     hk: 'KeyM', label: 'MOVE',    ru: 'ДВИГ',   hkPos: 0, icon: 'asset/icon/move.png',    emoji: '✋', title: 'Move (M)', titleRu: 'Двигать (M)' },
   { sep: true },
-  { id: 'brush',   hk: 'KeyB', label: 'BRUSH',   hkPos: 0, icon: 'asset/icon/brush.png',   emoji: '🖌', title: 'Brush (B)' },
-  { id: 'terrain', hk: 'KeyY', label: 'TYPE',    hkPos: 1, icon: 'asset/icon/type.png',    emoji: '🌍', title: 'Type / Solid (Y)' },
-  { id: 'classic', hk: 'KeyT', label: 'TERRAIN', hkPos: 0, icon: 'asset/icon/terrain.png', emoji: '▦',  title: 'Terrain (T)' },
-  { id: 'eraser',  hk: 'KeyE', label: 'ERASE',   hkPos: 0, icon: 'asset/icon/erase.png',   emoji: '🧽', title: 'Erase (E)' },
-  { id: 'rect',    hk: 'KeyR', label: 'RECT',    hkPos: 0, icon: 'asset/icon/rect.png',    emoji: '▭',  title: 'Rect (R)' },
-  { id: 'select',  hk: 'KeyC', label: 'SELECT',  hkPos: -1, emoji: '⬚',  title: 'Select / Copy (C)' },
-  { id: 'fill',    hk: 'KeyF', label: 'FILL',    hkPos: 0, icon: 'asset/icon/fill.png',    emoji: '🪣', title: 'Fill (F)' },
-  { id: 'picker',  hk: 'KeyK', label: 'PICK',    hkPos: 3, icon: 'asset/icon/picker.png',  emoji: '💧', title: 'Picker (K)' },
+  { id: 'brush',   hk: 'KeyB', label: 'BRUSH',   ru: 'КИСТЬ',  hkPos: 0, icon: 'asset/icon/brush.png',   emoji: '🖌', title: 'Brush (B)', titleRu: 'Кисть (B)' },
+  { id: 'terrain', hk: 'KeyY', label: 'TYPE',    ru: 'ТИП',    hkPos: 1, icon: 'asset/icon/type.png',    emoji: '🌍', title: 'Type / Solid (Y)', titleRu: 'Тип / Солид (Y)' },
+  { id: 'classic', hk: 'KeyT', label: 'TERRAIN', ru: 'ТЕРЕН',  hkPos: 0, icon: 'asset/icon/terrain.png', emoji: '▦',  title: 'Terrain (T)', titleRu: 'Террейн (T)' },
+  { id: 'eraser',  hk: 'KeyE', label: 'ERASE',   ru: 'ЛАСТИК', hkPos: 0, icon: 'asset/icon/erase.png',   emoji: '🧽', title: 'Erase (E)', titleRu: 'Ластик (E)' },
+  { id: 'rect',    hk: 'KeyR', label: 'RECT',    ru: 'ПРЯМ',   hkPos: 0, icon: 'asset/icon/rect.png',    emoji: '▭',  title: 'Rect (R)', titleRu: 'Прямоугольник (R)' },
+  // SELECT deliberately highlights C: it is the actual keyboard shortcut.
+  { id: 'select',  hk: 'KeyC', label: 'SELECT',  ru: 'ВЫБОР',  hkPos: 4, emoji: '⬚',  title: 'Select / Copy (C)', titleRu: 'Выделение / копия (C)' },
+  { id: 'fill',    hk: 'KeyF', label: 'FILL',    ru: 'ЗАЛИВ',  hkPos: 0, icon: 'asset/icon/fill.png',    emoji: '🪣', title: 'Fill (F)', titleRu: 'Заливка (F)' },
+  { id: 'picker',  hk: 'KeyK', label: 'PICK',    ru: 'ПИПЕТ',  hkPos: 3, icon: 'asset/icon/picker.png',  emoji: '💧', title: 'Picker (K)', titleRu: 'Пипетка (K)' },
   { sep: true },
-  { id: 'guides',  hk: 'KeyG', label: 'GUIDE',   hkPos: 0, emoji: '📏', title: 'Guides (G)' },
-  { id: 'autotile', label: 'AUTO', hkPos: -1, icon: 'asset/icon/auto.png', emoji: '⚙', title: 'Autotile area' }
+  { id: 'guides',  hk: 'KeyG', label: 'GUIDE',   ru: 'ГАЙД',   hkPos: 0, emoji: '📏', title: 'Guides (G)', titleRu: 'Направляющие (G)' },
+  { id: 'autotile', label: 'AUTO', ru: 'АВТО', hkPos: -1, icon: 'asset/icon/auto.png', emoji: '⚙', title: 'Autotile area', titleRu: 'Автотайл области' }
 ];
 
 const LONG_TAP_TOOLS = new Set(['brush', 'classic', 'terrain']);
@@ -74,6 +75,8 @@ App.makeIconEl = function(t) {
 App.makeLabelEl = function(t) {
   const lbl = document.createElement('span');
   lbl.className = 'lbl';
+  // The narrow desktop tool rail remains English in both languages: labels
+  // visibly encode their hotkeys (TERRAIN → T, TYPE → Y, SELECT → C, etc.).
   const label = t.label || '';
   const pos = (t.hkPos != null) ? t.hkPos : -1;
 
@@ -108,7 +111,7 @@ App.buildTools = function() {
     const e = document.createElement('div');
     e.className = 'tool' + (t.id === App.activeTool ? ' active' : '');
     e.dataset.tool = t.id;
-    e.title = t.title || '';
+    e.title = App.L(t.title || '', t.titleRu || t.title || '');
     e.appendChild(App.makeIconEl(t));
     e.appendChild(App.makeLabelEl(t));
     e.addEventListener('click', () => App.handleToolClick(t.id));
@@ -132,7 +135,7 @@ App.updateMobileBrushBtn = function() {
     }
     icEl.innerHTML = html;
   }
-  if (lblEl) lblEl.textContent = cur.label || cur.id.toUpperCase();
+  if (lblEl) lblEl.textContent = App.L(cur.label || cur.id.toUpperCase(), cur.ru || cur.label || cur.id.toUpperCase());
 };
 
 App.handleToolClick = function(id) {
@@ -205,7 +208,7 @@ App.openToolPicker = function() {
 
     const lbl = document.createElement('div');
     lbl.className = 'tp-lbl';
-    lbl.textContent = t.label || t.id.toUpperCase();
+    lbl.textContent = App.L(t.label || t.id.toUpperCase(), t.ru || t.label || t.id.toUpperCase());
     cell.appendChild(lbl);
 
     cell.addEventListener('click', () => {

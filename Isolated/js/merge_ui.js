@@ -1,6 +1,8 @@
 (function(RW){
 'use strict';
 const M = RW.MergeUI = RW.MergeUI || {};
+const App = RW.App = RW.App || {};
+const L = (en, ru) => (RW.App && RW.App.L ? RW.App.L(en, ru) : en);
 
 const MOBILE_MQ = '(max-width: 820px), ((max-width: 1024px) and (pointer: coarse))';
 function isMobile() {
@@ -64,7 +66,7 @@ function ensureDom() {
 
   document.getElementById('mergeClear').onclick = () => {
     if (!layout.length) return;
-    if (!confirm('Очистить все карты?')) return;
+    if (!confirm(L('Clear all maps?', 'Очистить все карты?'))) return;
     layout = [];
     previewCache.clear();
     activeGuides = [];
@@ -88,7 +90,7 @@ function ensureDom() {
         await RW.TMX.loadImages(parsed);
         addMap(parsed, f.name);
       } catch (err) {
-        alert('Ошибка: ' + f.name + ' — ' + err.message);
+        alert(L('Error: ', 'Ошибка: ') + f.name + ' — ' + err.message);
       }
     }
     fileInputEl.value = '';
@@ -317,7 +319,7 @@ function renderList() {
   if (!layout.length) {
     const empty = document.createElement('div');
     empty.style.cssText = 'color:#555;font-size:11px;padding:20px;text-align:center';
-    empty.textContent = 'Пусто — нажми + ADD MAP';
+    empty.textContent = L('Empty — click + ADD MAP', 'Пусто — нажми + ДОБАВИТЬ КАРТУ');
     listEl.appendChild(empty);
     return;
   }
@@ -342,14 +344,14 @@ function renderList() {
 
     const up = document.createElement('button');
     up.textContent = '▲';
-    up.title = 'Выше (больше приоритета)';
+    up.title = L('Higher (more priority)', 'Выше (больше приоритета)');
     up.disabled = i === 0;
     up.onclick = () => swapPriority(i, i - 1);
     row.appendChild(up);
 
     const dn = document.createElement('button');
     dn.textContent = '▼';
-    dn.title = 'Ниже';
+    dn.title = L('Lower', 'Ниже');
     dn.disabled = i === layout.length - 1;
     dn.onclick = () => swapPriority(i, i + 1);
     row.appendChild(dn);
@@ -357,7 +359,7 @@ function renderList() {
     const del = document.createElement('button');
     del.textContent = '×';
     del.className = 'danger';
-    del.title = 'Удалить';
+    del.title = L('Delete', 'Удалить');
     del.onclick = () => {
       previewCache.delete(layout[i].parsed);
       layout.splice(i, 1);
@@ -375,19 +377,19 @@ function swapPriority(i, j) {
 }
 
 function renderInfoFast() {
-  if (!layout.length) { infoEl.textContent = 'Пусто'; return; }
+  if (!layout.length) { infoEl.textContent = L('Empty', 'Пусто'); return; }
   const b = computeBBox();
-  infoEl.textContent = layout.length + ' карт · ' + b.w + '×' + b.h + ' тайлов' +
-                       ' · zoom ' + (zoom * 100).toFixed(0) + '%';
+  infoEl.textContent = layout.length + ' ' + L('maps', 'карт') + ' · ' + b.w + '×' + b.h + ' ' + L('tiles', 'тайлов') +
+                       ' · ' + L('zoom ', 'зум ') + (zoom * 100).toFixed(0) + '%';
 }
 
 function renderInfoFull() {
-  if (!layout.length) { infoEl.textContent = 'Пусто'; return; }
+  if (!layout.length) { infoEl.textContent = L('Empty', 'Пусто'); return; }
   const b = computeBBox();
   const holes = countCoverageHoles();
-  let msg = layout.length + ' карт · ' + b.w + '×' + b.h + ' тайлов' +
-            ' · zoom ' + (zoom * 100).toFixed(0) + '%';
-  msg += holes > 0 ? ' · дырок в Ground: ' + holes : ' · Ground полный';
+  let msg = layout.length + ' ' + L('maps', 'карт') + ' · ' + b.w + '×' + b.h + ' ' + L('tiles', 'тайлов') +
+             ' · ' + L('zoom ', 'зум ') + (zoom * 100).toFixed(0) + '%';
+  msg += holes > 0 ? L(' · holes in Ground: ', ' · дырок в Ground: ') + holes : L(' · Ground complete', ' · Ground полный');
   infoEl.textContent = msg;
 }
 
@@ -609,16 +611,21 @@ function onPointerUp(e) {
 }
 
 async function doMerge() {
-  if (layout.length < 2) { alert('Нужно минимум 2 карты'); return; }
-  if (!confirm('Заменить текущую карту результатом merge?\n\nНесохранённые правки будут потеряны.')) return;
+  if (layout.length < 2) { alert(L('At least 2 maps are required', 'Нужно минимум 2 карты')); return; }
+  if (!confirm(L('Replace the current map with the merge result?\n\nUnsaved changes will be lost.', 'Заменить текущую карту результатом склейки?\n\nНесохранённые правки будут потеряны.'))) return;
   try {
     const merged = await RW.Merge.run(layout);
     M.close();
     if (onMergeCb) onMergeCb(merged);
   } catch (err) {
     console.error(err);
-    alert('Merge failed: ' + err.message);
+    alert(L('Merge failed: ', 'Ошибка склейки: ') + err.message);
   }
 }
+
+App.mergeRefreshLanguage = function() {
+  if (!modalEl || modalEl.classList.contains('hidden')) return;
+  renderAll();
+};
 
 })(window.RWEditor = window.RWEditor || {});

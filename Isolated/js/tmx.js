@@ -102,6 +102,7 @@ function parse(xmlText) {
   }
   const typesConfigRaw = mapProps.types_config || null;
   const libraryRaw = mapProps.webtiled_library || null;
+  const atlasProjectsRaw = mapProps.webtiled_atlases || null;
 
   const tilesets = [];
   for (const tsEl of mapEl.querySelectorAll(':scope > tileset')) {
@@ -115,11 +116,14 @@ function parse(xmlText) {
 
     let imageDataUrl = null;
     let embeddedPngB64 = null;
+    let atlasId = null;
     const tsProps = tsEl.querySelector(':scope > properties');
-    if (tsProps) for (const p of tsProps.querySelectorAll('property')) {
-      if (p.getAttribute('name') === 'embedded_png') {
+    if (tsProps) for (const p of tsProps.querySelectorAll(':scope > property')) {
+      const pName = p.getAttribute('name');
+      if (pName === 'embedded_png') {
         embeddedPngB64 = readPropertyValue(p).replace(/\s+/g, '');
-        break;
+      } else if (pName === 'webtiled_atlas_id') {
+        atlasId = readPropertyValue(p) || null;
       }
     }
 
@@ -168,6 +172,7 @@ function parse(xmlText) {
       tileW: tsTw, tileH: tsTh,
       image: null, imageDataUrl, embeddedPngB64,
       imageSource, imageW, imageH, externalSource,
+      atlasId,
       terrainTypes, tiles,
       xmlStr,
       _dirty: false
@@ -236,7 +241,7 @@ function parse(xmlText) {
     mapProps, tilesets, layers, layerOrder,
     layerOriginalXml, skipped,
     rawXml: xmlText,
-    typesConfigRaw, libraryRaw
+    typesConfigRaw, libraryRaw, atlasProjectsRaw
   };
 }
 
@@ -374,12 +379,20 @@ function serializeTilesetToDom(doc, ts) {
   el.setAttribute('tileheight', ts.tileH);
   el.setAttribute('tilewidth', ts.tileW);
 
-  if (ts.embeddedPngB64) {
+  if (ts.embeddedPngB64 || ts.atlasId) {
     const propsEl = doc.createElement('properties');
-    const p = doc.createElement('property');
-    p.setAttribute('name', 'embedded_png');
-    p.textContent = '\n' + ts.embeddedPngB64 + '\n';
-    propsEl.appendChild(p);
+    if (ts.embeddedPngB64) {
+      const p = doc.createElement('property');
+      p.setAttribute('name', 'embedded_png');
+      p.textContent = '\n' + ts.embeddedPngB64 + '\n';
+      propsEl.appendChild(p);
+    }
+    if (ts.atlasId) {
+      const p = doc.createElement('property');
+      p.setAttribute('name', 'webtiled_atlas_id');
+      p.setAttribute('value', ts.atlasId);
+      propsEl.appendChild(p);
+    }
     el.appendChild(propsEl);
   }
 
@@ -518,6 +531,15 @@ function save(map, typesModel, opts) {
     }
     const pe = mapEl.querySelector(':scope > properties');
     if (pe && !pe.children.length) pe.remove();
+
+    // Служебные пометки WebTiled на тайлсетах тоже не нужны в игре.
+    for (const p of Array.from(mapEl.querySelectorAll(':scope > tileset > properties > property'))) {
+      const name = p.getAttribute('name') || '';
+      if (name.startsWith('webtiled_')) p.remove();
+    }
+    for (const pe of Array.from(mapEl.querySelectorAll(':scope > tileset > properties'))) {
+      if (!pe.children.length) pe.remove();
+    }
   } else {
     if (typesModel) {
       const json = JSON.stringify(typesModel.toJSON());
@@ -545,6 +567,24 @@ function save(map, typesModel, opts) {
           propsEl.appendChild(propEl);
         }
         propEl.setAttribute('value', b64);
+      } else if (propEl) {
+        propEl.remove();
+      }
+      if (!propsEl.children.length) propsEl.remove();
+    }
+
+    // Проекты встроенных редактируемых атласов.
+    if (opts.atlasProjects) {
+      const atlases = opts.atlasProjects;
+      const propsEl = getMapPropsEl();
+      let propEl = propsEl.querySelector(':scope > property[name="webtiled_atlases"]');
+      if (atlases.length) {
+        if (!propEl) {
+          propEl = doc.createElement('property');
+          propEl.setAttribute('name', 'webtiled_atlases');
+          propsEl.appendChild(propEl);
+        }
+        propEl.setAttribute('value', U.compressJson(atlases));
       } else if (propEl) {
         propEl.remove();
       }

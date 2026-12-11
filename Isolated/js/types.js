@@ -1,6 +1,8 @@
 (function(RW){
 'use strict';
 
+const L = (en, ru) => (RW.App && RW.App.L ? RW.App.L(en, ru) : en);
+
 const EDGE_ROLES = ['N','E','S','W','NWo','NEo','SWo','SEo','NWi','NEi','SWi','SEi'];
 
 class TypesModel {
@@ -116,7 +118,7 @@ class TypesPanel {
 
     const btnAdd = document.createElement('button');
     btnAdd.className = 'types-add-btn';
-    btnAdd.textContent = 'Создать TnS';
+      btnAdd.textContent = L('Create TnS', 'Создать TnS');
     btnAdd.onclick = () => {
       const t = model.add('Type', model.types.length);
       this.ctx.setActiveType(t.id);
@@ -126,7 +128,7 @@ class TypesPanel {
 
     const btnDel = document.createElement('button');
     btnDel.className = 'types-add-btn';
-    btnDel.innerHTML = '🗑 Удалить';
+      btnDel.innerHTML = '🗑 ' + L('Delete', 'Удалить');
     btnDel.style.background = '#3a1a1a';
     btnDel.style.borderColor = '#833';
     btnDel.style.color = '#f88';
@@ -134,7 +136,7 @@ class TypesPanel {
       if (!activeId) return;
       const t = model.get(activeId);
       if (!t) return;
-      if (!confirm('Удалить тип "' + t.name + '"?')) return;
+      if (!confirm(L('Delete type "', 'Удалить тип «') + t.name + L('"?', '»?'))) return;
       model.remove(activeId);
       const next = model.types.length ? model.types[0].id : null;
       this.ctx.setActiveType(next);
@@ -144,13 +146,13 @@ class TypesPanel {
 
     const btnMini = document.createElement('button');
     btnMini.className = 'types-add-btn';
-    btnMini.textContent = '📦 Import MiniTNS';
+      btnMini.textContent = '📦 ' + L('Import MiniTNS', 'Импорт MiniTNS');
     btnMini.onclick = () => { if (this.ctx.onImportMiniTNS) this.ctx.onImportMiniTNS(); };
     listStrip.appendChild(btnMini);
 
     const btnLib = document.createElement('button');
     btnLib.className = 'types-add-btn';
-    btnLib.textContent = '📚 Library';
+      btnLib.textContent = '📚 ' + L('Library', 'Библиотека');
     btnLib.onclick = () => { if (this.ctx.onOpenLibrary) this.ctx.onOpenLibrary(); };
     listStrip.appendChild(btnLib);
 
@@ -160,7 +162,7 @@ class TypesPanel {
     if (!model.types.length) {
       const empty = document.createElement('div');
       empty.className = 'empty-msg';
-      empty.textContent = 'Нет типов. Нажми "Создать TnS", "📦 Import MiniTNS" или "📚 Library".';
+      empty.textContent = L('No types. Use "Create TnS", "Import MiniTNS" or "Library".', 'Нет типов. Используй «Создать TnS», «Импорт MiniTNS» или «Библиотека».');
       this.root.appendChild(empty);
       return;
     }
@@ -199,7 +201,7 @@ class TypesPanel {
     head.className = 'type-head';
 
     const lName = document.createElement('label');
-    lName.textContent = 'Имя';
+    lName.textContent = L('Name', 'Имя');
     const iName = document.createElement('input');
     iName.type = 'text'; iName.value = t.name;
     iName.addEventListener('input', () => { t.name = iName.value; this.updateStrip(); });
@@ -207,7 +209,7 @@ class TypesPanel {
     head.appendChild(lName);
 
     const lPri = document.createElement('label');
-    lPri.textContent = 'Priority';
+    lPri.textContent = L('Priority', 'Приоритет');
     const iPri = document.createElement('input');
     iPri.type = 'number'; iPri.value = t.priority;
     iPri.addEventListener('input', () => {
@@ -219,7 +221,7 @@ class TypesPanel {
     head.appendChild(lPri);
 
     const lCol = document.createElement('label');
-    lCol.textContent = 'Цвет';
+    lCol.textContent = L('Color', 'Цвет');
     const iCol = document.createElement('input');
     iCol.type = 'color'; iCol.value = t.color;
     iCol.addEventListener('input', () => { t.color = iCol.value; this.updateStrip(); });
@@ -227,7 +229,7 @@ class TypesPanel {
     head.appendChild(lCol);
 
     const lLayer = document.createElement('label');
-    lLayer.textContent = 'Edge Layer';
+    lLayer.textContent = L('Edge Layer', 'Слой краёв');
     const sLayer = document.createElement('select');
     sLayer.style.background = '#0e0a14';
     sLayer.style.color = '#eee';
@@ -246,7 +248,7 @@ class TypesPanel {
     if (!layerList.includes(t.edgeLayer || 'Items0')) {
       const o = document.createElement('option');
       o.value = t.edgeLayer || 'Items0';
-      o.textContent = (t.edgeLayer || 'Items0') + ' (missing)';
+      o.textContent = (t.edgeLayer || 'Items0') + ' ' + L('(missing)', '(отсутствует)');
       sLayer.appendChild(o);
     }
     sLayer.value = t.edgeLayer || 'Items0';
@@ -273,11 +275,11 @@ class TypesPanel {
     const title = document.createElement('div');
     title.className = 'col-title';
     const lbl = document.createElement('span');
-    lbl.innerHTML = '<b>Solids</b>';
+    lbl.innerHTML = '<b>' + L('Solids', 'Солиды') + '</b>';
     title.appendChild(lbl);
 
     const addBtn = document.createElement('button');
-    addBtn.textContent = isPickingSolid ? '■ выбор...' : '+ из атласа';
+    addBtn.textContent = isPickingSolid ? '■ ' + L('picking...', 'выбор...') : '+ ' + L('from atlas', 'из атласа');
     addBtn.className = 'mini-btn';
     if (isPickingSolid) { addBtn.style.background = '#c8f'; addBtn.style.color = '#000'; }
     addBtn.addEventListener('click', () => {
@@ -292,7 +294,7 @@ class TypesPanel {
     if (!t.solids.length) {
       const empty = document.createElement('div');
       empty.className = 'empty-inline';
-      empty.textContent = '— нет —';
+      empty.textContent = L('— none —', '— нет —');
       list.appendChild(empty);
     } else {
       t.solids.forEach((s, i) => {
@@ -320,7 +322,7 @@ class TypesPanel {
 
         const wInput = document.createElement('input');
         wInput.type = 'number'; wInput.step = '0.1'; wInput.min = '0';
-        wInput.value = s.weight; wInput.title = 'Вес';
+        wInput.value = s.weight; wInput.title = L('Weight', 'Вес');
         wInput.addEventListener('input', () => {
           const v = parseFloat(wInput.value);
           s.weight = isNaN(v) ? 0 : Math.max(0, v);
@@ -345,7 +347,7 @@ class TypesPanel {
     col.className = 'type-col';
     const title = document.createElement('div');
     title.className = 'col-title';
-    title.innerHTML = '<b>Edges</b> <span>стороны + углы</span>';
+    title.innerHTML = '<b>' + L('Edges', 'Края') + '</b> <span>' + L('sides + corners', 'стороны + углы') + '</span>';
     col.appendChild(title);
 
     const grid = document.createElement('div');
@@ -368,7 +370,7 @@ class TypesPanel {
     col.className = 'type-col';
     const title = document.createElement('div');
     title.className = 'col-title';
-    title.innerHTML = '<b>Inner</b> <span>внутренние углы</span>';
+    title.innerHTML = '<b>' + L('Inner', 'Внутренние') + '</b> <span>' + L('inner corners', 'внутренние углы') + '</span>';
     col.appendChild(title);
 
     const grid = document.createElement('div');

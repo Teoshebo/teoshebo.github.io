@@ -1,6 +1,8 @@
 (function(RW){
 'use strict';
 
+const L = (en, ru) => (RW.App && RW.App.L ? RW.App.L(en, ru) : en);
+
 const LAYER_PALETTE = ['#8cf','#fc8','#8f8','#f8c','#c8f','#f88','#ff8','#8ff','#f8f'];
 const PROTECTED_LAYER_NAMES = new Set(['Ground', 'Units', 'Items']);
 
@@ -41,14 +43,14 @@ class LayersPanel {
 
     const header = document.createElement('h3');
     const titleTxt = document.createElement('span');
-    titleTxt.innerHTML = 'LAYERS';
+    titleTxt.innerHTML = L('LAYERS', 'СЛОИ');
     const activeLbl = document.createElement('span');
     activeLbl.id = 'activeLayerLabel';
     activeLbl.textContent = active || '—';
     const addBtn = document.createElement('button');
     addBtn.className = 'layer-add';
     addBtn.textContent = '+';
-    addBtn.title = 'Добавить слой';
+    addBtn.title = L('Add layer', 'Добавить слой');
     addBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       this.addLayer();
@@ -63,6 +65,11 @@ class LayersPanel {
       const row = document.createElement('div');
       row.className = 'layer' + (active === name ? ' active' : '');
       row.dataset.layerName = name;
+      const layerData = map.layers[name];
+      const isEmpty = !layerData || !layerData.some(id => id !== 0);
+      const isSystem = PROTECTED_LAYER_NAMES.has(name) || /^Items\d*$/.test(name);
+      row.classList.toggle('empty', isEmpty);
+      row.classList.toggle('system', isSystem);
 
       row.addEventListener('click', (e) => {
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') return;
@@ -96,12 +103,12 @@ class LayersPanel {
       const nm = document.createElement('span');
       nm.className = 'nm';
       nm.textContent = name;
-      nm.title = 'Двойной клик — переименовать';
+      nm.title = L('Double-click to rename', 'Двойной клик — переименовать');
 
       const upBtn = document.createElement('button');
       upBtn.className = 'layer-mv';
       upBtn.textContent = '▲';
-      upBtn.title = 'Вверх';
+      upBtn.title = L('Move up', 'Вверх');
       upBtn.disabled = idx === 0;
       upBtn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -111,7 +118,7 @@ class LayersPanel {
       const dnBtn = document.createElement('button');
       dnBtn.className = 'layer-mv';
       dnBtn.textContent = '▼';
-      dnBtn.title = 'Вниз';
+      dnBtn.title = L('Move down', 'Вниз');
       dnBtn.disabled = idx === map.layerOrder.length - 1;
       dnBtn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -121,7 +128,7 @@ class LayersPanel {
       const clrBtn = document.createElement('button');
       clrBtn.className = 'layer-mv layer-clr';
       clrBtn.textContent = 'C';
-      clrBtn.title = 'Очистить слой (стереть все тайлы)';
+      clrBtn.title = L('Clear layer (erase all tiles)', 'Очистить слой (стереть все тайлы)');
       clrBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         this.clearLayer(name);
@@ -130,7 +137,7 @@ class LayersPanel {
       const delBtn = document.createElement('button');
       delBtn.className = 'layer-mv layer-del';
       delBtn.textContent = '×';
-      delBtn.title = 'Удалить слой';
+      delBtn.title = L('Delete layer', 'Удалить слой');
       delBtn.disabled = map.layerOrder.length <= 1;
       delBtn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -216,7 +223,7 @@ class LayersPanel {
     if (!map) return false;
     if (!map.layers[oldName]) return false;
     if (map.layers[newName] && newName !== oldName) {
-      alert('Слой с именем "' + newName + '" уже существует');
+      alert(L('A layer named "', 'Слой с именем «') + newName + L('" already exists', '» уже существует'));
       return false;
     }
     if (PROTECTED_LAYER_NAMES.has(oldName)) {
@@ -291,8 +298,10 @@ class LayersPanel {
     if (!map.layers[name]) return;
     if (!confirm('Очистить слой "' + name + '"? Все тайлы будут стёрты.')) return;
     map.clearLayer(name);
+    if (RW.App && RW.App.invalidateMarkersCache) RW.App.invalidateMarkersCache();
     const r = this.ctx.getRenderer();
     r.invalidate();
+    this.build();
     r.render();
   }
 
@@ -305,6 +314,7 @@ class LayersPanel {
     const r = this.ctx.getRenderer();
 
     map.removeLayer(name);
+    if (RW.App && RW.App.invalidateMarkersCache) RW.App.invalidateMarkersCache();
     delete r.layerVisibility[name];
     if (r.soloLayer === name) r.soloLayer = null;
 
@@ -334,9 +344,12 @@ class BrushPanel {
   build() {
     const tool = this.ctx.getActiveTool ? this.ctx.getActiveTool() : 'brush';
     this.applyMode(tool);
+    // Size and shape affect every paint tool, not only the ordinary brush.
+    // Rebuild them unconditionally so this strip stays visible at all times.
+    this.buildSettings();
     if (tool === 'classic') this.buildClassicList();
     else if (tool === 'terrain') this.buildTNSList();
-    else { this.buildSettings(); this.buildList(); }
+    else this.buildList();
   }
 
   applyMode(tool) {
@@ -359,7 +372,7 @@ class BrushPanel {
     this.settingsEl.innerHTML = '';
 
     const sizeLbl = document.createElement('label');
-    sizeLbl.textContent = 'Size';
+    sizeLbl.textContent = L('Size', 'Размер');
     const sizeInp = document.createElement('input');
     sizeInp.type = 'number';
     sizeInp.min = '0'; sizeInp.max = '30';
@@ -372,7 +385,7 @@ class BrushPanel {
     sizeLbl.appendChild(sizeInp);
 
     const shapeLbl = document.createElement('label');
-    shapeLbl.textContent = 'Shape';
+    shapeLbl.textContent = L('Shape', 'Форма');
     const shapeSel = document.createElement('select');
     for (const opt of [['square','Квадрат'],['circle','Круг'],['diamond','Ромб']]) {
       const o = document.createElement('option');
@@ -432,7 +445,7 @@ class BrushPanel {
       const del = document.createElement('button');
       del.className = 'del';
       del.textContent = '×';
-      del.title = 'Вернуться к обычной кисти';
+      del.title = L('Return to normal brush', 'Вернуться к обычной кисти');
       del.addEventListener('click', () => {
         if (this.ctx.clearBrushStructure) this.ctx.clearBrushStructure();
         else this.buildList();
@@ -440,7 +453,7 @@ class BrushPanel {
 
       card.append(preview, info, del);
       this.listEl.appendChild(card);
-      if (this.totalEl) this.totalEl.textContent = 'STRUCTURE';
+      if (this.totalEl) this.totalEl.textContent = L('STRUCTURE', 'СТРУКТУРА');
       return;
     }
 
@@ -450,7 +463,7 @@ class BrushPanel {
       empty.style.color = '#555';
       empty.style.fontSize = '10px';
       empty.style.padding = '4px';
-      empty.textContent = 'Клик по тайлу в атласе. +EMPTY — пустота.';
+      empty.textContent = L('Click a tile in the atlas. +EMPTY adds an empty tile.', 'Клик по тайлу в атласе. +ПУСТО — пустота.');
       this.listEl.appendChild(empty);
       if (this.totalEl) this.totalEl.textContent = 'Σ 0';
       return;
@@ -533,7 +546,7 @@ class BrushPanel {
     if (!map) {
       const empty = document.createElement('div');
       empty.className = 'empty-inline';
-      empty.textContent = 'Карта не загружена';
+      empty.textContent = L('No map loaded', 'Карта не загружена');
       this.classicListEl.appendChild(empty);
       return;
     }
@@ -601,7 +614,7 @@ class BrushPanel {
     if (!anyItem) {
       const empty = document.createElement('div');
       empty.className = 'empty-inline';
-      empty.textContent = 'Нет terraintypes в tileset\'ах. Зайди в ATLASES → ▶ Terrain.';
+      empty.textContent = L('No terrain types in tilesets. Open ATLASES → ▶ Terrain.', 'Нет типов террейна в тайлсетах. Зайди в АТЛАСЫ → ▶ Террейн.');
       this.classicListEl.appendChild(empty);
       return;
     }
@@ -636,7 +649,7 @@ class BrushPanel {
     if (!model || !model.types.length) {
       const empty = document.createElement('div');
       empty.className = 'empty-inline';
-      empty.textContent = 'Нет типов. Выбери TYPES в нижней панели и добавь.';
+      empty.textContent = L('No types. Open TYPES below and add one.', 'Нет типов. Выбери ТИПЫ в нижней панели и добавь.');
       this.tnsListEl.appendChild(empty);
       return;
     }
@@ -683,7 +696,7 @@ class BrushPanel {
       if (t.color) nmEl.style.color = t.color;
       const metaEl = document.createElement('div');
       metaEl.className = 'tns-meta';
-      metaEl.textContent = 'P' + t.priority + ' · ' + (t.solids ? t.solids.length : 0) + ' solid';
+      metaEl.textContent = 'P' + t.priority + ' · ' + (t.solids ? t.solids.length : 0) + ' ' + L('solid', 'солид');
       info.append(nmEl, metaEl);
       row.appendChild(info);
 
@@ -721,6 +734,21 @@ class TilesetTabs {
     this.dragSel = null;
     this._dragStart = null;
     this._suppressClick = false;
+    try {
+      const saved = JSON.parse(localStorage.getItem('webtiled.tilesetView') || '{}');
+      this.zoom = Number(saved.zoom) || 1;
+      this.editMode = !!saved.editMode;
+      this.showIds = saved.showIds !== false;
+      this.showGrid = !!saved.showGrid;
+      this.showGrid10 = !!saved.showGrid10;
+    } catch (_) {}
+  }
+
+  persistViewSettings() {
+    try { localStorage.setItem('webtiled.tilesetView', JSON.stringify({
+      zoom: this.zoom, editMode: this.editMode, showIds: this.showIds,
+      showGrid: this.showGrid, showGrid10: this.showGrid10
+    })); } catch (_) {}
   }
 
   get quadrantMode() { return this.editMode && this.terrainEditMode; }
@@ -732,7 +760,8 @@ class TilesetTabs {
     this.selectedTileIds.clear();
 
     if (!map || !map.tilesets.length) {
-      this.bodyEl.innerHTML = '<div class="empty-msg">Нет tileset\'ов</div>';
+      this.bodyEl.innerHTML = '<div class="empty-msg">' + L('No tilesets', 'Нет тайлсетов') + '</div>';
+      if (map) this.appendTilesetButtons();
       return;
     }
 
@@ -774,7 +803,7 @@ class TilesetTabs {
     map.tilesets.forEach((ts, i) => {
       const opt = document.createElement('option');
       opt.value = i;
-      opt.textContent = ts.name;
+      opt.textContent = ts.name + (ts.atlasId ? ' ✦' : '');
       sel.appendChild(opt);
     });
     sel.value = this.activeIdx;
@@ -785,6 +814,27 @@ class TilesetTabs {
       this.build();
     };
     navWrap.appendChild(sel);
+
+    // Активный сгенерированный атлас можно сразу открыть в редакторе.
+    const activeTs = map.tilesets[this.activeIdx];
+    if (activeTs && activeTs.atlasId) {
+      const editAtlasBtn = document.createElement('button');
+      editAtlasBtn.textContent = '✦';
+      editAtlasBtn.title = L('Edit this atlas in Atlas Builder', 'Редактировать этот атлас в редакторе');
+      editAtlasBtn.style.background = '#24202f';
+      editAtlasBtn.style.border = '1px solid #66508a';
+      editAtlasBtn.style.color = '#d9c8ff';
+      editAtlasBtn.style.cursor = 'pointer';
+      editAtlasBtn.style.fontSize = '12px';
+      editAtlasBtn.style.padding = '3px 6px';
+      editAtlasBtn.style.borderRadius = '3px';
+      editAtlasBtn.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (this.ctx.onAtlasEditor) this.ctx.onAtlasEditor(activeTs.atlasId);
+      };
+      navWrap.appendChild(editAtlasBtn);
+    }
 
     const nextBtn = document.createElement('button');
     nextBtn.innerHTML = '▶';
@@ -803,12 +853,19 @@ class TilesetTabs {
     navWrap.appendChild(nextBtn);
 
     this.tabsListEl.appendChild(navWrap);
+    this.appendTilesetButtons();
 
+    // 3. Рендер блока активного тайлсета
+    const ts = map.tilesets[this.activeIdx];
+    if (ts) this.bodyEl.appendChild(this.buildBlock(ts));
+  }
+
+  appendTilesetButtons() {
     // 2. Кнопка добавления тайлсета
     const addBtn = document.createElement('button');
     addBtn.className = 'ts-tab-add';
-    addBtn.textContent = '+ Tileset';
-    addBtn.title = 'Add tileset from PNG or TMX';
+    addBtn.textContent = '+ ' + L('Tileset', 'Тайлсет');
+    addBtn.title = L('Add tileset from PNG or TMX', 'Добавить тайлсет из PNG или TMX');
     addBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -816,9 +873,17 @@ class TilesetTabs {
     });
     this.tabsListEl.appendChild(addBtn);
 
-    // 3. Рендер блока активного тайлсета
-    const ts = map.tilesets[this.activeIdx];
-    if (ts) this.bodyEl.appendChild(this.buildBlock(ts));
+    // 2b. Встроенный редактируемый атлас
+    const atlasBtn = document.createElement('button');
+    atlasBtn.className = 'ts-tab-add';
+    atlasBtn.textContent = '✦ ' + L('Atlas', 'Атлас');
+    atlasBtn.title = L('Create or edit a composed atlas', 'Создать или редактировать собранный атлас');
+    atlasBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (this.ctx.onAtlasEditor) this.ctx.onAtlasEditor();
+    });
+    this.tabsListEl.appendChild(atlasBtn);
   }
 
   saveViewState() {
@@ -928,6 +993,10 @@ class TilesetTabs {
         map.tilesets.splice(idx, 1);
       }
 
+      if (typeof RW.App.removeAtlasProjectForTileset === 'function') {
+        RW.App.removeAtlasProjectForTileset(ts);
+      }
+
       if (this.activeIdx >= map.tilesets.length) {
         this.activeIdx = Math.max(0, map.tilesets.length - 1);
       }
@@ -986,18 +1055,19 @@ class TilesetTabs {
 
     const zoomLabel = document.createElement('span');
     zoomLabel.className = 'ts-tool-label';
-    zoomLabel.textContent = 'Zoom: ' + this.zoom + '×';
+    zoomLabel.textContent = L('Zoom: ', 'Зум: ') + this.zoom + '×';
     toolbar.appendChild(zoomLabel);
 
     const editLbl = document.createElement('label');
     editLbl.className = 'ts-check';
-    editLbl.title = 'Edit tile (terrain / properties). Shift+Click selects multiple.';
+    editLbl.title = L('Edit tile (terrain / properties). Shift+Click selects multiple.', 'Редактировать тайл (террейн / свойства). Shift+клик выбирает несколько.');
     const editCb = document.createElement('input');
     editCb.type = 'checkbox';
     editCb.checked = this.editMode;
     editCb.addEventListener('change', () => {
       this.editMode = editCb.checked;
       if (!this.editMode) this.selectedTileIds.clear();
+      this.persistViewSettings();
       this.buildWithRestore(this.build);
     });
     editLbl.append(editCb, document.createTextNode(' Edit'));
@@ -1005,12 +1075,13 @@ class TilesetTabs {
 
     const idsLbl = document.createElement('label');
     idsLbl.className = 'ts-check';
-    idsLbl.title = 'Show tile IDs';
+    idsLbl.title = L('Show tile IDs', 'Показать ID тайлов');
     const idsCb = document.createElement('input');
     idsCb.type = 'checkbox';
     idsCb.checked = this.showIds;
     idsCb.addEventListener('change', () => {
       this.showIds = idsCb.checked;
+      this.persistViewSettings();
       this.refreshCanvasOnly();
     });
     idsLbl.append(idsCb, document.createTextNode(' IDs'));
@@ -1018,12 +1089,13 @@ class TilesetTabs {
 
     const gridLbl = document.createElement('label');
     gridLbl.className = 'ts-check';
-    gridLbl.title = 'Tile grid (' + ts.tileW + '×' + ts.tileH + ' px)';
+    gridLbl.title = L('Tile grid (', 'Сетка тайлов (') + ts.tileW + '×' + ts.tileH + ' px)';
     const gridCb = document.createElement('input');
     gridCb.type = 'checkbox';
     gridCb.checked = this.showGrid;
     gridCb.addEventListener('change', () => {
       this.showGrid = gridCb.checked;
+      this.persistViewSettings();
       this.refreshCanvasOnly();
     });
     gridLbl.append(gridCb, document.createTextNode(' Grid'));
@@ -1031,12 +1103,13 @@ class TilesetTabs {
 
     const grid10Lbl = document.createElement('label');
     grid10Lbl.className = 'ts-check ts-check-cyan';
-    grid10Lbl.title = 'Sub-grid every 10 px';
+    grid10Lbl.title = L('Sub-grid every 10 px', 'Подсетка через 10 px');
     const grid10Cb = document.createElement('input');
     grid10Cb.type = 'checkbox';
     grid10Cb.checked = this.showGrid10;
     grid10Cb.addEventListener('change', () => {
       this.showGrid10 = grid10Cb.checked;
+      this.persistViewSettings();
       this.refreshCanvasOnly();
     });
     grid10Lbl.append(grid10Cb, document.createTextNode(' 10×10'));
@@ -1121,8 +1194,7 @@ class TilesetTabs {
         cnv.style.width = (cnv.width * self.zoom) + 'px';
         cnv.style.height = (cnv.height * self.zoom) + 'px';
         g.clearRect(0, 0, cnv.width, cnv.height);
-        g.drawImage(ts.image, 0, 0);
-
+        // Guides are behind the pixels, never drawn across tiles.
         if (self.showGrid10) {
           g.save();
           g.strokeStyle = 'rgba(80,220,255,0.55)';
@@ -1159,6 +1231,8 @@ class TilesetTabs {
           }
           g.stroke();
         }
+
+        g.drawImage(ts.image, 0, 0);
 
         if (self.showIds && !self.quadrantMode) {
           g.font = 'bold 8px monospace';
@@ -1315,6 +1389,7 @@ class TilesetTabs {
         const oldZoom = self.zoom;
         if (e.deltaY < 0) self.zoom = Math.min(8, self.zoom + 1);
         else self.zoom = Math.max(1, self.zoom - 1);
+        self.persistViewSettings();
         if (oldZoom === self.zoom) return;
         const rect = wrapEl.getBoundingClientRect();
         const cx = e.clientX - rect.left + wrapEl.scrollLeft;

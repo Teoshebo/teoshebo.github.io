@@ -45,24 +45,22 @@ App.on('fileInput', 'change', async (e) => {
   e.target.value = '';
 });
 
+// Экспорт чистой игровой карты: TMX без types_config, библиотеки структур
+// и прочих webtiled_* свойств. Проектные данные остаются в App.mapModel.rawXml.
 App.saveMap = function() {
   if (!App.mapModel) { if (App.statusEl) App.statusEl.textContent = 'No map'; return; }
   try {
     const mob = App.el('mapNameMobile');
     if (mob && App.mapNameEl && mob.value) App.mapNameEl.value = mob.value;
-    const xml = RW.TMX.save(App.mapModel, App.typesModel, {
-      library: App.structureLibrary,
-      encodeEntry: (e) => App.encodeStructure(e)
-    });
+    const xml = RW.TMX.save(App.mapModel, App.typesModel, { plain: true });
     let filename = (App.mapNameEl && App.mapNameEl.value || '').trim() || 'map.tmx';
     if (!filename.toLowerCase().endsWith('.tmx')) filename += '.tmx';
     U.download(filename, xml, 'application/xml');
-    if (App.statusEl) App.statusEl.textContent = 'Saved: ' + filename;
-    App.mapModel.rawXml = xml;
+    if (App.statusEl) App.statusEl.textContent = 'Exported: ' + filename;
     if (typeof App.closeMapModal === 'function') App.closeMapModal();
   } catch (err) {
     console.error(err);
-    if (App.statusEl) App.statusEl.textContent = 'Save error: ' + err.message;
+    if (App.statusEl) App.statusEl.textContent = 'Export error: ' + err.message;
   }
 };
 
@@ -188,7 +186,7 @@ App.on('tilesetInput', 'change', async (e) => {
   const file = e.target.files[0];
   e.target.value = '';
   if (!file) return;
-  if (!App.mapModel) { if (App.statusEl) App.statusEl.textContent = 'Open a map first'; return; }
+  if (!App.mapModel) { if (App.statusEl) App.statusEl.textContent = App.L('Open a map first', 'Сначала открой карту'); return; }
 
   if (file.name.toLowerCase().endsWith('.tmx')) {
     if (App.statusEl) App.statusEl.textContent = 'Parsing .tmx for tilesets...';
@@ -277,7 +275,8 @@ App.startMiniTNSImport = function() {
 };
 
 // [Patch 0.7.0] Убран prompt, добавлен defaultName
-App.importMiniTNS = async function(file, extraProp, properties, defaultName) {
+// [v0.8] priority передаётся из MiniTNS.ini (вторая колонка)
+App.importMiniTNS = async function(file, extraProp, properties, defaultName, priority) {
   const buf = await file.arrayBuffer();
   const bytes = new Uint8Array(buf);
   const b64 = U.bytesToB64(bytes);
@@ -315,7 +314,11 @@ App.importMiniTNS = async function(file, extraProp, properties, defaultName) {
     App.tilesetTabs.build();
   }
   
-  const t = App.typesModel.add(typeName, App.typesModel.types.length);
+  const fallbackPriority = App.typesModel.types.length;
+  const typePriority = Number.isFinite(Number(priority)) && priority !== ''
+    ? Number(priority)
+    : fallbackPriority;
+  const t = App.typesModel.add(typeName, typePriority);
   const g = (local) => Number(firstgid + local);
 
   const isEmpty = (col, row) => {
@@ -366,8 +369,9 @@ App.importMiniTNS = async function(file, extraProp, properties, defaultName) {
   if (App.typesPanel) App.typesPanel.build();
   if (App.brushPanel) App.brushPanel.build();
   App.invalidateMarkersCache();
-  if (App.statusEl) App.statusEl.textContent = 'MiniTNS: tileset "' + name + '" + type "' + typeName + '"' +
-    (extraProp ? ' · edge=' + extraProp + ' → Items' : '');
+  if (App.statusEl) App.statusEl.textContent = 'MiniTNS: ' + App.L('tileset "', 'тайлсет «') + name +
+    App.L('" + type "', '» + тип «') + typeName + App.L('" · priority ', '» · приоритет ') + typePriority +
+    (extraProp ? App.L(' · edge=', ' · край=') + extraProp + ' → Items' : '');
   return t;
 };
 
