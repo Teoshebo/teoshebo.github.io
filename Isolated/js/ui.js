@@ -11,6 +11,23 @@ function terrainColorCss(idx, alpha) {
   return 'hsla(' + terrainHue(idx) + ', 75%, 55%, ' + alpha + ')';
 }
 
+// Placeholder preview for tiles whose image is not loaded. It is purely a
+// UI hint: the tile id (or local id) is drawn on a neutral cell.
+function drawTilePlaceholder(g, w, h, label) {
+  g.fillStyle = '#1b2226';
+  g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#2f4650';
+  g.lineWidth = 1;
+  g.strokeRect(0.5, 0.5, w - 1, h - 1);
+  if (label != null && label !== '') {
+    g.fillStyle = '#6fa8b5';
+    g.font = 'bold ' + Math.max(7, Math.floor(h / 3.2)) + 'px monospace';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(String(label), w / 2, h / 2);
+  }
+}
+
 class LayersPanel {
   constructor(el, ctx) {
     this.el = el;
@@ -425,7 +442,13 @@ class BrushPanel {
         const id = struct.tiles[y * struct.w + x];
         if (!id || !renderer) continue;
         const ts = renderer.findTileset(id);
-        if (!ts || !ts.image) continue;
+        if (!ts || !ts.image) {
+          g.fillStyle = '#1b2226';
+          g.fillRect(x * tw, y * th, tw, th);
+          g.strokeStyle = '#2f4650';
+          g.strokeRect(x * tw + 0.5, y * th + 0.5, tw - 1, th - 1);
+          continue;
+        }
         const local = id - ts.firstgid;
         g.drawImage(ts.image,
           (local % ts.columns) * ts.tileW, Math.floor(local / ts.columns) * ts.tileH,
@@ -497,8 +520,8 @@ class BrushPanel {
             col * ts.tileW, row2 * ts.tileH, ts.tileW, ts.tileH,
             0, 0, 24, 24);
         } else {
-          g.fillStyle = '#333';
-          g.fillRect(0, 0, 24, 24);
+          const localId = ts ? (b.tileID - ts.firstgid) : b.tileID;
+          drawTilePlaceholder(g, 24, 24, localId);
         }
       }
 
@@ -581,8 +604,7 @@ class BrushPanel {
             c * ts.tileW, r * ts.tileH, ts.tileW, ts.tileH,
             0, 0, 32, 32);
         } else {
-          g.fillStyle = '#333';
-          g.fillRect(0, 0, 32, 32);
+          drawTilePlaceholder(g, 32, 32, tt.tile);
         }
         row.appendChild(cnv);
 
@@ -677,14 +699,10 @@ class BrushPanel {
             c * ts.tileW, r * ts.tileH, ts.tileW, ts.tileH,
             0, 0, 32, 32);
         } else {
-          g.fillStyle = '#222';
-          g.fillRect(0, 0, 32, 32);
+          drawTilePlaceholder(g, 32, 32, ts ? (firstSolid - ts.firstgid) : firstSolid);
         }
       } else {
-        g.fillStyle = '#222';
-        g.fillRect(0, 0, 32, 32);
-        g.strokeStyle = '#444';
-        g.strokeRect(0.5, 0.5, 31, 31);
+        drawTilePlaceholder(g, 32, 32, '');
       }
       row.appendChild(cnv);
 
@@ -1124,6 +1142,18 @@ class TilesetTabs {
     });
     toolbar.appendChild(terrainBtn);
 
+    // Явная вставка PNG — рядом с Terrain, создаёт tileset с embedded_png.
+    const pngBtn = document.createElement('button');
+    pngBtn.className = 'ts-insert-btn';
+    pngBtn.textContent = '🖼 ' + L('Insert PNG', 'Вставить PNG');
+    pngBtn.title = L('Embed a PNG file as a new tileset (embedded_png)',
+      'Встроить PNG-файл в новый тайлсет (embedded_png)');
+    pngBtn.addEventListener('click', () => {
+      if (this.ctx.onInsertPng) this.ctx.onInsertPng();
+      else if (this.ctx.onAddTileset) this.ctx.onAddTileset();
+    });
+    toolbar.appendChild(pngBtn);
+
     block.appendChild(toolbar);
 
     const pickMode = this.ctx.getPickMode ? this.ctx.getPickMode() : null;
@@ -1159,11 +1189,17 @@ class TilesetTabs {
     });
     wrapEl.addEventListener('contextmenu', (e) => e.preventDefault());
 
-    if (ts.image) {
+    {
+      // Placeholder-only mode: even when the tileset image is missing
+      // (external TSX not loaded, broken embedded_png, …) every tile stays
+      // visible and clickable. The model is never modified here.
+      const hasImage = !!ts.image;
+      const tileRows = Math.max(1, Math.ceil(ts.tilecount / Math.max(1, ts.columns)));
       const cnv = document.createElement('canvas');
       cnv.className = 'ts-canvas';
-      cnv.width = ts.image.naturalWidth;
-      cnv.height = ts.image.naturalHeight;
+      cnv.width = hasImage ? (ts.image.naturalWidth || ts.columns * ts.tileW) : Math.max(1, ts.columns * ts.tileW);
+      cnv.height = hasImage ? (ts.image.naturalHeight || tileRows * ts.tileH) : Math.max(1, tileRows * ts.tileH);
+      if (!hasImage) cnv.title = L('Image not loaded — placeholder tiles only', 'Изображение не загружено — показана только сетка тайлов');
       cnv.style.width = (cnv.width * this.zoom) + 'px';
       cnv.style.height = (cnv.height * this.zoom) + 'px';
 
@@ -1194,6 +1230,15 @@ class TilesetTabs {
         cnv.style.width = (cnv.width * self.zoom) + 'px';
         cnv.style.height = (cnv.height * self.zoom) + 'px';
         g.clearRect(0, 0, cnv.width, cnv.height);
+        // Missing image → neutral checkerboard so all tiles remain visible.
+        if (!hasImage) {
+          for (let i = 0; i < ts.tilecount; i++) {
+            const col = i % ts.columns;
+            const row = Math.floor(i / ts.columns);
+            g.fillStyle = ((col + row) % 2 === 0) ? '#161d21' : '#1d262b';
+            g.fillRect(col * ts.tileW, row * ts.tileH, ts.tileW, ts.tileH);
+          }
+        }
         // Guides are behind the pixels, never drawn across tiles.
         if (self.showGrid10) {
           g.save();
@@ -1232,7 +1277,7 @@ class TilesetTabs {
           g.stroke();
         }
 
-        g.drawImage(ts.image, 0, 0);
+        if (hasImage) g.drawImage(ts.image, 0, 0);
 
         if (self.showIds && !self.quadrantMode) {
           g.font = 'bold 8px monospace';
@@ -1470,12 +1515,6 @@ class TilesetTabs {
       });
 
       wrapEl.appendChild(cnv);
-    } else {
-      const err = document.createElement('div');
-      err.style.color = '#f88';
-      err.style.fontSize = '11px';
-      err.textContent = 'Нет изображения';
-      wrapEl.appendChild(err);
     }
 
     if (this.terrainEditMode) {
@@ -1503,6 +1542,13 @@ class TilesetTabs {
   }
 
   _renderInfoText(ts, info, pickMode) {
+    if (!ts.image) {
+      info.innerHTML = '<b style="color:#fd4">' +
+        L('No image — placeholder grid', 'Нет изображения — показана сетка') +
+        '</b> · ' +
+        L('tiles can still be selected and edited', 'тайлы всё равно можно выбирать и редактировать');
+      return;
+    }
     if (this.quadrantMode) {
       const tname = ts.terrainTypes[this.activeTerrainIdx]
         ? ts.terrainTypes[this.activeTerrainIdx].name

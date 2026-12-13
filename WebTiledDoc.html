@@ -489,11 +489,13 @@ hr.doc-sep{
 <li><b>Edit</b> — edit a tile (terrain + properties)</li>
 <li><b>Show IDs</b> — show / hide tile numbers</li>
 <li><b>▶ Terrain</b> — terrain types editor</li>
+<li><b>Insert PNG</b> — embed a PNG file as a new <code>embedded_png</code> tileset (button next to Terrain)</li>
 </ul>
 <div class="callout">
 <b>Click on a tile</b> — put it into the brush (replace).<br>
 <b>Shift + click</b> — add to the brush.
 </div>
+<p>If a tileset image cannot be loaded (an external TSX is unavailable or <code>embedded_png</code> is broken), the panel still shows every tile as a placeholder checkerboard with IDs and a grid. Tiles remain selectable and editable; the placeholder exists only in the UI and is never written into the map data.</p>
 
 <h2 id="en-atlas-builder">Atlas Builder</h2>
 <p>The <b>✦ Atlas</b> button opens a modal editor. A new project starts with a <b>256×256 tile</b> workspace; unused space is trimmed when saved. Its palette can use any existing tileset of the map, an imported PNG, or its own source images. Drag with <b>left mouse button</b> in either panel to select a rectangle. The source rectangle becomes a stamp: click the composition grid to place it.</p>
@@ -936,6 +938,7 @@ C D 5     SWi SEi ·</code></pre>
 <h3>Data format</h3>
 <p>base64 → zlib → Uint32Array Little Endian.</p>
 <p>Empty layer = <code>eJxjYA==</code> (16 bytes: 4 zero uint32).</p>
+<p>Saved TMX files are pretty-printed: elements are indented two spaces per level and long base64 payloads are wrapped into 120-character lines. Whitespace inside base64 is ignored when reading, so the data is unchanged.</p>
 
 <h3>Tileset in .tmx</h3>
 <ul>
@@ -1115,11 +1118,13 @@ C D 5     SWi SEi ·</code></pre>
 <li><b>Edit</b> — редактировать tile (terrain + properties)</li>
 <li><b>Show IDs</b> — показывать / скрывать номера тайлов</li>
 <li><b>▶ Terrain</b> — редактор terrain types</li>
+<li><b>Insert PNG / Вставить PNG</b> — встроить PNG-файл в новый тайлсет <code>embedded_png</code> (кнопка справа от Terrain)</li>
 </ul>
 <div class="callout">
 <b>Клик по тайлу</b> — положить в brush (заменить).<br>
 <b>Shift + клик</b> — добавить к brush.
 </div>
+<p>Если изображение тайлсета не загрузилось (внешний TSX недоступен или <code>embedded_png</code> повреждён), панель всё равно показывает каждый тайл в виде плейсхолдер-сетки с ID и рамками. Тайлы остаются доступными для выбора и редактирования; плейсхолдер существует только в интерфейсе и никогда не записывается в данные карты.</p>
 
 <h2 id="ru-atlas-builder">Редактор атласов</h2>
 <p>Кнопка <b>✦ Atlas</b> открывает модальный редактор. Новый проект получает рабочее поле <b>256×256 тайлов</b>; при сохранении пустое пространство всё равно обрезается. Палитра берёт тайлы из любого tileset карты, импортированного PNG или собственных изображений проекта. Протяни <b>ЛКМ</b> в любой панели для прямоугольного выделения. Выделение слева становится штампом: клик по правой сетке размещает всю область.</p>
@@ -1562,6 +1567,7 @@ C D 5     SWi SEi ·</code></pre>
 <h3>Формат данных</h3>
 <p>base64 → zlib → Uint32Array Little Endian.</p>
 <p>Пустой слой = <code>eJxjYA==</code> (16 байт: 4 нулевых uint32).</p>
+<p>Сохранённый TMX форматируется для чтения: элементы получают отступ в два пробела на уровень, а длинные base64-строки переносятся по 120 символов. Пробелы внутри base64 игнорируются при чтении, поэтому данные не меняются.</p>
 
 <h3>Tileset в .tmx</h3>
 <ul>

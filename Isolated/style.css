@@ -397,6 +397,10 @@ canvas#cv.crosshair{cursor:crosshair}
 .ts-terrain-btn{background:#3a2050;color:#e8f;border:1px solid #c8f;
   padding:2px 8px;font-family:inherit;font-size:10px;cursor:pointer;border-radius:3px}
 .ts-terrain-btn:hover{background:#4a2a68}
+.ts-insert-btn{background:#1a2a1a;color:#9f9;border:1px solid #485;
+  padding:2px 8px;font-family:inherit;font-size:10px;cursor:pointer;border-radius:3px;
+  white-space:nowrap}
+.ts-insert-btn:hover{background:#253;color:#cfc;border-color:#6c6}
 
 .ts-editor{margin-top:10px;padding:10px 12px;background:#0e0a14;
   border:1px solid #3a2a4a;border-radius:4px}

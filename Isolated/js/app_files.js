@@ -208,6 +208,14 @@ App.on('tilesetInput', 'change', async (e) => {
     return;
   }
 
+  await App.addEmbeddedPngFile(file);
+});
+
+// [v0.8] Общая логика создания embedded-PNG тайлсета. Используется и кнопкой
+// «+ Tileset» (когда выбран PNG), и отдельной кнопкой «Вставить PNG».
+App.addEmbeddedPngFile = async function(file) {
+  if (!file) return;
+  if (!App.mapModel) { if (App.statusEl) App.statusEl.textContent = App.L('Open a map first', 'Сначала открой карту'); return; }
   try {
     const buf = await file.arrayBuffer();
     const bytes = new Uint8Array(buf);
@@ -224,7 +232,7 @@ App.on('tilesetInput', 'change', async (e) => {
     if (cols < 1 || rows < 1) throw new Error('PNG smaller than one tile ' + tw + '×' + th);
     const tilecount = cols * rows;
     const defName = (file.name || 'tileset').replace(/\.png$/i, '');
-    const name = prompt('Tileset name:', defName);
+    const name = prompt(App.L('Tileset name:', 'Имя тайлсета:'), defName);
     if (!name) return;
     let firstgid = 1;
     for (const ts of App.mapModel.tilesets) {
@@ -252,6 +260,12 @@ App.on('tilesetInput', 'change', async (e) => {
     console.error(err);
     if (App.statusEl) App.statusEl.textContent = 'Tileset error: ' + err.message;
   }
+};
+
+App.on('pngInput', 'change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  await App.addEmbeddedPngFile(file);
 });
 
 // ═══════════════════════════════════════════════

@@ -584,6 +584,7 @@
       applyPick: (id) => App.applyPick(id),
       useTilesetStructure: (ts, c0, r0, cols, rows) => App.createTilesetBrush(ts, c0, r0, cols, rows),
       onAddTileset: () => { const t = App.el('tilesetInput'); if (t) t.click(); },
+      onInsertPng: () => { const p = App.el('pngInput'); if (p) p.click(); },
       onAtlasEditor: (id) => { if (typeof App.openAtlasEditor === 'function') App.openAtlasEditor(id); }
     });
 

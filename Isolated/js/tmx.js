@@ -446,6 +446,78 @@ function serializeTilesetToDom(doc, ts) {
 // ─────────────────────────────────────────────
 // SAVE
 // ─────────────────────────────────────────────
+// ─────────────────────────────────────────────
+// Human-readable XML serialization
+// ─────────────────────────────────────────────
+const XML_TEXT_WRAP = 120;
+
+function escapeXmlText(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function escapeXmlAttr(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// Pretty-print an XML element. Base64 payloads (embedded_png, layer <data>)
+// are wrapped into fixed-width lines — both readers strip whitespace, so the
+// data stays byte-identical after re-parsing.
+function serializeXmlPretty(node, indent) {
+  indent = indent || '';
+  const EOL = '\n';
+  const tag = node.tagName;
+
+  let out = indent + '<' + tag;
+  for (let i = 0; i < node.attributes.length; i++) {
+    const a = node.attributes[i];
+    out += ' ' + a.name + '="' + escapeXmlAttr(a.value) + '"';
+  }
+
+  const kids = [];
+  for (let i = 0; i < node.childNodes.length; i++) {
+    const c = node.childNodes[i];
+    if (c.nodeType === 1) kids.push(c);
+    else if ((c.nodeType === 3 || c.nodeType === 4) && c.nodeValue.trim()) kids.push(c);
+  }
+  if (!kids.length) return out + '/>';
+
+  if (kids.some(c => c.nodeType === 1)) {
+    out += '>';
+    for (const c of kids) {
+      if (c.nodeType === 1) out += EOL + serializeXmlPretty(c, indent + '  ');
+      else out += EOL + indent + '  ' + escapeXmlText(c.nodeValue.trim());
+    }
+    return out + EOL + indent + '</' + tag + '>';
+  }
+
+  // Text-only element.
+  const text = kids.map(c => c.nodeValue).join('').trim();
+  if (!text) return out + '/>';
+
+  const singleLine = !text.includes('\n') && text.length <= XML_TEXT_WRAP;
+  if (singleLine) return out + '>' + escapeXmlText(text) + '</' + tag + '>';
+
+  const base64ish = /^[A-Za-z0-9+/=\s]+$/.test(text);
+  const lines = [];
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    if (base64ish && line.length > XML_TEXT_WRAP) {
+      for (let i = 0; i < line.length; i += XML_TEXT_WRAP) {
+        lines.push(line.slice(i, i + XML_TEXT_WRAP));
+      }
+    } else {
+      lines.push(line);
+    }
+  }
+  if (!lines.length) return out + '/>';
+
+  let inner = '';
+  for (const line of lines) inner += EOL + indent + '  ' + escapeXmlText(line);
+  return out + '>' + inner + EOL + indent + '</' + tag + '>';
+}
+
 function save(map, typesModel, opts) {
   opts = opts || {};
   const plain = !!opts.plain;
@@ -592,10 +664,9 @@ function save(map, typesModel, opts) {
     }
   }
 
-  // 4. Сериализация
-  let xml = new XMLSerializer().serializeToString(doc);
-  xml = xml.replace(/<\?xml[^?]*\?>\s*/gi, '');
-  return "<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>\n" + xml;
+  // 4. Сериализация — с отступами и переносами строк.
+  const xml = serializeXmlPretty(mapEl);
+  return "<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>\n" + xml + '\n';
 }
 
 RW.TMX = { parse, loadImages, loadExternalTilesets, save, serializeTilesetToDom, getVisualImageSources, getVisualTsxUrl };
