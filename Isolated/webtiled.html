@@ -13,7 +13,7 @@
 <div id="app">
   <div id="topbar">
     <span class="logo">WebTiled</span>
-    <input type="file" id="fileInput" accept=".tmx,application/xml,text/xml" hidden>
+    <input type="file" id="fileInput" accept=".tmx,.rwmod,.zip,application/xml,text/xml,application/zip" hidden>
     <input type="file" id="tilesetInput" accept="image/png,image/*,.tmx,application/xml,text/xml" hidden>
     <input type="file" id="pngInput" accept="image/png,image/*" hidden>
 
@@ -21,7 +21,7 @@
       <img class="btn-ic" src="asset/icon/new.png" data-emoji="📄" alt="">
       <span data-en="New" data-ru="Новый">New</span>
     </button>
-    <button id="btnOpen" class="primary desktop-only" data-en-title="Open TMX map" data-ru-title="Открыть карту TMX">
+    <button id="btnOpen" class="primary desktop-only" data-en-title="Open TMX map or RWmod project" data-ru-title="Открыть карту TMX или проект RWmod">
       <img class="btn-ic" src="asset/icon/open.png" data-emoji="📂" alt="">
       <span data-en="Open" data-ru="Открыть">Open</span>
     </button>
@@ -29,7 +29,7 @@
       <img class="btn-ic" src="asset/icon/save.png" data-emoji="💾" alt="">
       <span data-en="Export" data-ru="Экспорт">Export</span>
     </button>
-    <button id="btnSaveProject" class="save desktop-only" data-en-title="Download WebTiled project: TMX, properties, library, atlases and PNG preview" data-ru-title="Скачать проект WebTiled: TMX, свойства, библиотеку, атласы и PNG-превью">
+    <button id="btnSaveProject" class="save desktop-only" data-en-title="Download WebTiled project as .rwmod: TMX, properties, library, atlases and PNG preview" data-ru-title="Скачать проект WebTiled как .rwmod: TMX, свойства, библиотеку, атласы и PNG-превью">
       <img class="btn-ic" src="asset/icon/save.png" data-emoji="📦" alt="">
       <span data-en="Save (Project)" data-ru="Проект">Save (Project)</span>
     </button>
@@ -77,7 +77,7 @@
       <img class="btn-ic" src="asset/icon/docs.png" data-emoji="📖" alt="">
     </button>
 
-    <span id="appVersion" style="color:#fd4; font-size:11px; margin-left:auto; font-weight:bold">v0.8</span>
+    <span id="appVersion" style="color:#fd4; font-size:11px; margin-left:auto; font-weight:bold">v0.9</span>
 
     <button id="btnMobileBrush" class="mobile-only" data-en-title="Brush tool" data-ru-title="Инструмент кисти">
       <span class="mtool-icon">🖌</span>
@@ -104,7 +104,7 @@
       <canvas id="cv"></canvas>
       <section id="welcomeScreen" aria-label="Start screen">
         <div class="welcome-card">
-          <div class="welcome-logo">WebTiled <small>v0.8</small></div>
+          <div class="welcome-logo">WebTiled <small>v0.9</small></div>
           <p data-en="Create a map or open an existing WebTiled project to begin." data-ru="Создай карту или открой существующий проект WebTiled, чтобы начать.">Create a map or open an existing WebTiled project to begin.</p>
           <div class="welcome-actions">
             <button id="welcomeNew" class="welcome-primary" data-en="Create new map" data-ru="Создать новую карту">Create new map</button>
@@ -196,8 +196,8 @@
 
           <div id="structuresList" style="display:flex; flex-direction:column; gap:4px; max-height:190px; overflow-y:auto;"></div>
 
-          <div style="margin-top:8px; font-size:9px; line-height:1.4; color:#666" data-en="LMB on the map selects. Ctrl+C / Ctrl+V. The library lives in the open project and is included in the Project ZIP." data-ru="ЛКМ по карте — выделить. Ctrl+C / Ctrl+V. Библиотека хранится в открытом проекте и включается в Project ZIP.">
-            ЛКМ по карте — выделить. Ctrl+C / Ctrl+V. Библиотека хранится в открытом проекте и включается в Project ZIP.
+          <div style="margin-top:8px; font-size:9px; line-height:1.4; color:#666" data-en="LMB on the map selects. Ctrl+C / Ctrl+V. The library lives in the open project and is included in the RWmod project." data-ru="ЛКМ по карте — выделить. Ctrl+C / Ctrl+V. Библиотека хранится в открытом проекте и включается в проект RWmod.">
+            ЛКМ по карте — выделить. Ctrl+C / Ctrl+V. Библиотека хранится в открытом проекте и включается в проект RWmod.
           </div>
         </div>
       </div>
@@ -210,7 +210,7 @@
     <div id="tsTabs">
       <button id="btnAtlasesTab" class="section-tab" data-en="ATLASES" data-ru="АТЛАСЫ">ATLASES</button>
       <button id="btnTypesTab" class="section-tab types-tab active" data-en="TYPES" data-ru="ТИПЫ">TYPES</button>
-      <button id="btnGenTab" class="section-tab gen-tab hidden" data-en="GENERATOR" data-ru="ГЕНЕРАТОР">GENERATOR</button>
+      <button id="btnGenTab" class="section-tab gen-tab" data-en="GENERATOR" data-ru="ГЕНЕРАТОР">GENERATOR</button>
       <button id="btnV3Tab" class="section-tab v3-tab hidden" data-en="3D" data-ru="3D">3D</button>
       <div id="tsTabsList"></div>
       <div class="right">
@@ -529,6 +529,7 @@
 <script src="js/hm_png.js"></script>
 <script src="js/hm_apply.js"></script>
 <script src="js/view3d.js"></script>
+<script src="js/reference_generator.js"></script>
 <script src="js/hm_panel.js"></script>
 <script src="js/hm_app.js"></script>
 <script src="js/merge.js"></script>

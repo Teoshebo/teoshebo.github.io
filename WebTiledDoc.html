@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>WebTiled — Documentation · v0.8</title>
+<title>WebTiled — Documentation · v0.9</title>
 <style>
 /* ===== RESET & BASE ===== */
 *{box-sizing:border-box}
@@ -387,7 +387,7 @@ hr.doc-sep{
 <div class="lang-content active" data-lang="en">
 
 <h1>WEBTILED</h1>
-<p class="subtitle">Map editor for <strong>Rusted Warfare</strong> · <code>.tmx</code> format · <b style="color:#8cf">v0.8</b></p>
+<p class="subtitle">Map editor for <strong>Rusted Warfare</strong> · <code>.tmx</code> format · <b style="color:#8cf">v0.9</b></p>
 
 <!-- 1 -->
 <section id="en-s1">
@@ -406,9 +406,9 @@ hr.doc-sep{
 <table>
 <thead><tr><th>Button</th><th>Action</th></tr></thead>
 <tbody>
-<tr><td><b>📂 Open</b></td><td>Open a <code>.tmx</code> file</td></tr>
+<tr><td><b>📂 Open</b></td><td>Open a <code>.tmx</code> map or an <code>.rwmod</code> project (a ZIP container). If the project contains several maps, a list appears and you choose which one to open</td></tr>
 <tr><td><b>💾 Export</b></td><td>Download a clean game <code>.tmx</code> (name from the field to the right) without WebTiled-only properties</td></tr>
-<tr><td><b>📦 Save (Project)</b></td><td>Download a ZIP with the WebTiled TMX project (editor properties, structure library and atlas projects) plus a PNG preview</td></tr>
+<tr><td><b>📦 Save (Project)</b></td><td>Download an <code>.rwmod</code> project (a ZIP container with the WebTiled TMX, editor properties, structure library and atlas projects) plus a PNG preview</td></tr>
 <tr><td><b>Utils</b></td><td>Open utilities; the button is beside <b>Merge</b></td></tr>
 <tr><td><b>⤢ Size</b></td><td>Resize the map (W×H)</td></tr>
 <tr><td><b>⌘ Merge</b></td><td>Merge several maps (opens a modal window)</td></tr>
@@ -420,6 +420,7 @@ hr.doc-sep{
 <tr><td><b>?</b></td><td>Help</td></tr>
 </tbody>
 </table>
+<div class="callout ok"><b>New in v0.9:</b> The <b>Insert PNG</b> button next to <b>▶ Terrain</b> embeds a PNG as a new <code>embedded_png</code> tileset. Tilesets without a loaded image show a placeholder grid instead of disappearing, and their dropdown entry is marked with a red <code>⚠</code>. Saved TMX files are pretty-printed with indentation and wrapped base64. The UI now uses dark scrollbars everywhere, the left toolbar switches to two columns when it does not fit vertically, and the bottom-panel grabber is wider.</div>
 <div class="callout ok"><b>New in v0.8:</b> The interface switches between English and Russian at runtime, including dynamic panels, tooltips, dialogs and status messages. The empty-workspace start screen offers <b>Create new map</b>, <b>Load project</b> and documentation; editor controls stay disabled until a map is open. MiniTNS library imports take their priority from the second column of <code>MiniTNS.ini</code>. Atlas Builder now has a 256×256-tile workspace, rectangular selection, wheel zoom, middle-button pan, right-button move, HSV adjustment and 30-step undo/redo. UI panel state is remembered after reload.</div>
 
 <h3>Left toolbar</h3>
@@ -457,11 +458,13 @@ hr.doc-sep{
 <li><b>+EMPTY</b> — add emptiness to the group</li>
 <li><b>FLOOD</b> — fill with the dominant type (≥3 orthogonal neighbours)</li>
 <li><b>CLEAR</b> — clear the group</li>
-<li>Size — brush radius</li>
+<li>Size — brush radius (mouse wheel over the field: +1 / −1, without zooming the map)</li>
 <li>Shape — square / circle / diamond</li>
 <li>List of tiles with weights</li>
 <li><b>CLASSIC TERRAIN</b> — terrain selection for the CLS tool</li>
 </ul>
+<p>When the brush group contains several tiles, every painted cell picks its own tile — the same applies to <b>RECT</b> and <b>FILL</b>. <b>TYPE fill</b> (<span class="kbd">Shift</span>+<span class="kbd">F</span>) also picks a solid per cell, so filling an area with a multi-solid TNS does not stamp one tile everywhere.</p>
+<p>If the tool column does not fit the available height, it automatically switches to two columns instead of showing a scrollbar, and returns to one column when there is enough room.</p>
 
 <h3>Bottom panel</h3>
 <p>Four tabs (each can be toggled independently):</p>
@@ -471,7 +474,7 @@ hr.doc-sep{
 <li><b>GENERATOR</b> — procedural generator</li>
 <li><b>3D</b> — isometric view</li>
 </ul>
-<p>The <b>▼</b> button collapses the whole panel. The <b>grabber</b> at the top is used for manual resizing. The bottom-panel height, collapse state, visible tabs, and tileset view options (zoom, Edit, IDs, Grid and 10×10) are stored in browser <code>localStorage</code> and restored after reload.</p>
+<p>The <b>▼</b> button collapses the whole panel. The <b>grabber</b> at the top is used for manual resizing. The bottom-panel height, collapse state, visible tabs, and tileset view options (zoom, Edit, IDs, Grid and 10×10) are stored in browser <code>localStorage</code> and restored after reload. All scrollable areas use compact dark scrollbars that match the rest of the interface.</p>
 </section>
 
 <!-- 3 -->
@@ -495,7 +498,7 @@ hr.doc-sep{
 <b>Click on a tile</b> — put it into the brush (replace).<br>
 <b>Shift + click</b> — add to the brush.
 </div>
-<p>If a tileset image cannot be loaded (an external TSX is unavailable or <code>embedded_png</code> is broken), the panel still shows every tile as a placeholder checkerboard with IDs and a grid. Tiles remain selectable and editable; the placeholder exists only in the UI and is never written into the map data.</p>
+<p>If a tileset image cannot be loaded (an external TSX is unavailable or <code>embedded_png</code> is broken), the panel still shows every tile as a placeholder checkerboard with IDs and a grid, and the tileset entry in the dropdown is marked with a red <code>⚠</code>. Tiles remain selectable and editable; the placeholder exists only in the UI and is never written into the map data.</p>
 
 <h2 id="en-atlas-builder">Atlas Builder</h2>
 <p>The <b>✦ Atlas</b> button opens a modal editor. A new project starts with a <b>256×256 tile</b> workspace; unused space is trimmed when saved. Its palette can use any existing tileset of the map, an imported PNG, or its own source images. Drag with <b>left mouse button</b> in either panel to select a rectangle. The source rectangle becomes a stamp: click the composition grid to place it.</p>
@@ -535,6 +538,7 @@ hr.doc-sep{
 <ul>
 <li><b>+ type</b> — create a new one</li>
 <li><b>📦 Import MiniTNS</b> — import a 3×5 tile PNG → a new tileset + a new type (all 12 edges + 3 solids are filled automatically)</li>
+<li><b>◐ Duplicator</b> — duplicate the selected TNS tileset and type. The dialog has a live PNG preview, a custom brightness value and a new name. <b>Light Preset</b> uses +5% and priority +0.05; <b>Dark Preset</b> uses −5% and priority −0.05. Their priority difference is 0.1.</li>
 <li><b>× on the type card</b> — delete</li>
 </ul>
 
@@ -588,6 +592,20 @@ BR = E.BL  &amp;&amp; SE.TL &amp;&amp; S.TR</code></pre>
 <section id="en-s7">
 <h2>7. Generator</h2>
 <p>A procedural heightmap generator.</p>
+
+<h3>Reference → TNS / Landscape</h3>
+<p>Load a color PNG in the <b>REFERENCE → TNS / LANDSCAPE</b> block. Colors are grouped with a configurable tolerance (default <b>5%</b>) and shown as a list. A color is matched automatically to the closest TNS by the average color of its <b>5th tile</b> (the <code>solid</code>), compared in Lab space. The match pool combines TNS already on the map, MiniTNS library entries and hypothetical ±5% brightness duplicates of both, and each TNS is used for at most one color. A library TNS or a duplicate selected for a color is imported or created automatically during generation. Assign a TNS to every color for the <code>Ground</code> layer, or enable <b>Mountain + collision</b>.</p>
+<ul>
+<li><b>≈ Auto-match TNS</b> — applies the best solid-color match to every color, overwriting manual choices. On PNG load, only confident matches are preselected; low-confidence colors stay on <i>skip</i> and show a hint. Every dropdown can be changed manually; library TNS and their ±5% duplicates are listed there as well.</li>
+<li><b>Unique assignment</b> — the same TNS is never assigned to two colors. If two colors are close, the nearer pair wins; the other color gets the next free TNS, and a hint marks remaining variants as <i>taken</i>.</li>
+<li><b>Ground TNS</b> — TNS used for this color on <code>Ground</code>.</li>
+<li><b>Collision tileset</b> — the list contains only tilesets with tile properties <code>cliff</code> or <code>rock</code> and a matching TNS edge scheme. Mountain contours use only that TNS’s semantic edge tiles (sides and corners), placed on <code>Items</code>; its solids are ignored.</li>
+<li><b>Terrace width</b> — distance between concentric collision terraces. Equal collision tilesets join adjacent and diagonally touching color areas into one mountain mass.</li>
+<li><b>Random variation</b> — deterministic deviation of the terrace width for every cell. <code>0</code> keeps contours even; small values make them winding and high values make them more chaotic.</li>
+<li>Map borders are treated as a continuation of the mountain mask, not as empty space: mountains may reach a map border and have their peak there. Inner-corner edge roles are also used.</li>
+<li><b>Resize map to PNG size</b> — changes the map dimensions automatically before generation.</li>
+</ul>
+<p><b>GENERATE MAP</b> can clear <code>Ground</code>, <code>Items0</code> and <code>Items</code> first. This operation is undoable.</p>
 
 <h3>Procedural generation</h3>
 <table>
@@ -754,7 +772,7 @@ BR = E.BL  &amp;&amp; SE.TL &amp;&amp; S.TR</code></pre>
 
 <h3>Appearance</h3>
 <ul>
-<li><b>Start</b>: a black semi-transparent circle (alpha 50%) with the team number inside. The digit is the player's color. Font — <b>Arial Black</b>.</li>
+<li><b>Start</b>: a dark gray circle with the team number inside. Only the digit is painted in the player's color; the circle stays gray. Font — <b>Arial Black</b>. Player <b>7</b> (black) gets a black digit with a thin white contour so it stays readable.</li>
 <li><b>Respool</b>: a yellow dot with a black outline.</li>
 </ul>
 
@@ -764,12 +782,12 @@ BR = E.BL  &amp;&amp; SE.TL &amp;&amp; S.TR</code></pre>
 1,11,21,31 → red
 2,12,22,32 → blue
 3,13,23,33 → yellow
-4,14,24,34 → purple
-5,15,25,35 → cyan
-6,16,26,36 → orange
-7,17,27,37 → pink
-8,18,28,38 → lime
-9,19,29,39 → violet</code></pre>
+4,14,24,34 → cyan
+5,15,25,35 → pale blue
+6,16,26,36 → black
+7,17,27,37 → magenta
+8,18,28,38 → orange
+9,19,29,39 → purple</code></pre>
 
 <h3>Sizes</h3>
 <ul>
@@ -999,7 +1017,7 @@ C D 5     SWi SEi ·</code></pre>
 <section id="en-s21">
 <h2>21. Project export and TMX compatibility</h2>
 <ul>
-<li><b>Save (Project)</b> creates a ZIP containing the WebTiled TMX project and a 500×500 PNG preview. The TMX retains editor properties, types configuration, the project structure library and atlas projects.</li>
+<li><b>Save (Project)</b> creates an <code>.rwmod</code> file — a ZIP container with the WebTiled TMX project and a 500×500 PNG preview. The TMX retains editor properties, types configuration, the project structure library and atlas projects. <b>Open</b> also accepts <code>.rwmod</code> and <code>.zip</code>: the editor reads the TMX inside, and when the archive holds several maps it shows a list to pick the one to open.</li>
 <li><b>Export</b> downloads a clean game TMX: <code>types_config</code>, <code>webtiled_library</code>, <code>webtiled_atlases</code> and all other <code>webtiled_*</code> properties are removed. Baked atlas PNG tilesets stay in the map as normal <code>embedded_png</code> tilesets.</li>
 <li>Layer data in Base64 with <code>zlib</code> or <code>gzip</code> compression is supported.</li>
 <li>External TSX references and atlas images may be fetched from the configured public asset paths for visual use in the editor. These fetched files are not embedded by this visual fallback.</li>
@@ -1016,7 +1034,7 @@ C D 5     SWi SEi ·</code></pre>
 <div class="lang-content" data-lang="ru">
 
 <h1>WEBTILED</h1>
-<p class="subtitle">Редактор карт для <strong>Rusted Warfare</strong> · формат <code>.tmx</code> · <b style="color:#8cf">v0.8</b></p>
+<p class="subtitle">Редактор карт для <strong>Rusted Warfare</strong> · формат <code>.tmx</code> · <b style="color:#8cf">v0.9</b></p>
 
 <!-- 1 -->
 <section id="ru-s1">
@@ -1035,9 +1053,9 @@ C D 5     SWi SEi ·</code></pre>
 <table>
 <thead><tr><th>Кнопка</th><th>Что делает</th></tr></thead>
 <tbody>
-<tr><td><b>📂 Open</b></td><td>Открыть файл <code>.tmx</code></td></tr>
+<tr><td><b>📂 Open</b></td><td>Открыть карту <code>.tmx</code> или проект <code>.rwmod</code> (ZIP-контейнер). Если внутри несколько карт, появляется список и открывается выбранная</td></tr>
 <tr><td><b>💾 Export</b></td><td>Скачать чистый игровой <code>.tmx</code> (имя из поля правее) без служебных свойств WebTiled</td></tr>
-<tr><td><b>📦 Save (Project)</b></td><td>Скачать ZIP-проект WebTiled (служебные свойства, библиотека структур и проекты атласов) вместе с PNG-превью</td></tr>
+<tr><td><b>📦 Save (Project)</b></td><td>Скачать проект <code>.rwmod</code> (ZIP-контейнер с TMX, служебными свойствами, библиотекой структур и проектами атласов) вместе с PNG-превью</td></tr>
 <tr><td><b>⤢ Size</b></td><td>Изменить размер карты (W×H)</td></tr>
 <tr><td><b>⌘ Merge</b></td><td>Склеить несколько карт (открывает модальное окно)</td></tr>
 <tr><td><b>Utils</b></td><td>Открыть инструменты; кнопка расположена рядом с Merge</td></tr>
@@ -1049,6 +1067,7 @@ C D 5     SWi SEi ·</code></pre>
 <tr><td><b>?</b></td><td>Помощь</td></tr>
 </tbody>
 </table>
+<div class="callout ok"><b>Новое в v0.9:</b> Кнопка <b>Insert PNG</b> рядом с <b>▶ Terrain</b> встраивает PNG как новый тайлсет <code>embedded_png</code>. Тайлсеты без загруженного изображения показывают плейсхолдер-сетку вместо пустоты, а их пункт в списке помечается красным <code>⚠</code>. Сохранённый TMX форматируется с отступами и переносами base64. Все скроллбары интерфейса стали тёмными, левая панель инструментов при нехватке высоты переходит на два столбца, а грэббер нижней панели стал шире.</div>
 <div class="callout ok"><b>Новое в v0.8:</b> Интерфейс переключается между английским и русским на лету, включая динамические панели, тултипы, диалоги и статусы. При пустой рабочей области стартовый экран предлагает <b>Создать новую карту</b>, <b>Загрузить проект</b> и документацию; редакторские действия заблокированы до открытия карты. При импорте из MiniTNS Library приоритет берётся из второй колонки <code>MiniTNS.ini</code>. Редактор атласов получил поле 256×256 тайлов, выделение области, зум колёсиком, панорамирование СКМ, перенос ПКМ, HSV и историю на 30 действий. Состояние панелей восстанавливается после перезагрузки.</div>
 
 <h3>Левая панель инструментов</h3>
@@ -1086,11 +1105,13 @@ C D 5     SWi SEi ·</code></pre>
 <li><b>+EMPTY</b> — добавить пустоту в группу</li>
 <li><b>FLOOD</b> — залить доминирующим типом (≥3 ортогональных соседа)</li>
 <li><b>CLEAR</b> — очистить группу</li>
-<li>Size — радиус кисти</li>
+<li>Size — радиус кисти (колесо мыши над полем: +1 / −1, без зума карты)</li>
 <li>Shape — square / circle / diamond</li>
 <li>Список тайлов с весами</li>
 <li><b>CLASSIC TERRAIN</b> — выбор terrain для CLS-инструмента</li>
 </ul>
+<p>Если в brush-группе несколько тайлов, каждая закрашенная клетка выбирает свой тайл — то же самое для <b>RECT</b> и <b>FILL</b>. <b>TYPE-заливка</b> (<span class="kbd">Shift</span>+<span class="kbd">F</span>) также выбирает solid для каждой клетки, поэтому область с многосолидным TNS не штампуется одним тайлом.</p>
+<p>Если колонка инструментов не помещается по высоте, она автоматически раскладывается в два столбца вместо появления скролла; когда места достаточно, возвращается к одному столбцу.</p>
 
 <h3>Нижняя панель</h3>
 <p>Четыре вкладки (можно включать / выключать независимо):</p>
@@ -1100,7 +1121,7 @@ C D 5     SWi SEi ·</code></pre>
 <li><b>GENERATOR</b> — процедурный генератор</li>
 <li><b>3D</b> — изометрический вид</li>
 </ul>
-<p>Кнопка <b>▼</b> — свернуть всю панель. <b>Грэббер</b> сверху — ручной ресайз. Высота, состояние сворачивания, открытые вкладки и опции просмотра тайлсета (зум, Edit, IDs, Grid и 10×10) сохраняются в браузерном <code>localStorage</code> и восстанавливаются после перезагрузки.</p>
+<p>Кнопка <b>▼</b> — свернуть всю панель. <b>Грэббер</b> сверху — ручной ресайз. Высота, состояние сворачивания, открытые вкладки и опции просмотра тайлсета (зум, Edit, IDs, Grid и 10×10) сохраняются в браузерном <code>localStorage</code> и восстанавливаются после перезагрузки. Все прокручиваемые области используют компактные тёмные скроллбары в стиле остального интерфейса.</p>
 </section>
 
 <!-- 3 -->
@@ -1124,7 +1145,7 @@ C D 5     SWi SEi ·</code></pre>
 <b>Клик по тайлу</b> — положить в brush (заменить).<br>
 <b>Shift + клик</b> — добавить к brush.
 </div>
-<p>Если изображение тайлсета не загрузилось (внешний TSX недоступен или <code>embedded_png</code> повреждён), панель всё равно показывает каждый тайл в виде плейсхолдер-сетки с ID и рамками. Тайлы остаются доступными для выбора и редактирования; плейсхолдер существует только в интерфейсе и никогда не записывается в данные карты.</p>
+<p>Если изображение тайлсета не загрузилось (внешний TSX недоступен или <code>embedded_png</code> повреждён), панель всё равно показывает каждый тайл в виде плейсхолдер-сетки с ID и рамками, а в выпадающем списке тайлсетов такой набор помечается красным <code>⚠</code>. Тайлы остаются доступными для выбора и редактирования; плейсхолдер существует только в интерфейсе и никогда не записывается в данные карты.</p>
 
 <h2 id="ru-atlas-builder">Редактор атласов</h2>
 <p>Кнопка <b>✦ Atlas</b> открывает модальный редактор. Новый проект получает рабочее поле <b>256×256 тайлов</b>; при сохранении пустое пространство всё равно обрезается. Палитра берёт тайлы из любого tileset карты, импортированного PNG или собственных изображений проекта. Протяни <b>ЛКМ</b> в любой панели для прямоугольного выделения. Выделение слева становится штампом: клик по правой сетке размещает всю область.</p>
@@ -1164,6 +1185,7 @@ C D 5     SWi SEi ·</code></pre>
 <ul>
 <li><b>+ тип</b> — создать новый</li>
 <li><b>📦 Import MiniTNS</b> — импорт PNG 3×5 тайлов → новый tileset + новый тип (все 12 edges + 3 solids заполняются автоматически)</li>
+<li><b>◐ Дублёр</b> — создать копию выбранного TNS-тайлсета и типа. В окне есть живой предпросмотр PNG, произвольная яркость и имя новой копии. <b>Light Preset</b> использует +5% и приоритет +0.05; <b>Dark Preset</b> — −5% и приоритет −0.05. Разница между их приоритетами — 0.1.</li>
 <li><b>× на карточке типа</b> — удалить</li>
 </ul>
 
@@ -1217,6 +1239,20 @@ BR = E.BL &amp;&amp; SE.TL &amp;&amp; S.TR</code></pre>
 <section id="ru-s7">
 <h2>7. Generator (Генератор)</h2>
 <p>Процедурный генератор heightmap'а.</p>
+
+<h3>Reference → TNS / Landscape</h3>
+<p>В блоке <b>REFERENCE → TNS / LANDSCAPE</b> загружается цветной PNG-референс. Цвета объединяются по настраиваемому допуску (по умолчанию <b>5%</b>) и выводятся списком. Каждому цвету автоматически подбирается ближайший TNS по среднему цвету его <b>5-го тайла</b> (<code>solid</code>) со сравнением в пространстве Lab. Пул совпадений объединяет TNS карты, записи библиотеки MiniTNS и гипотетические дублёры обоих с яркостью ±5%; каждый TNS используется не более чем для одного цвета. Выбранные библиотечный TNS или дублёр импортируются и создаются автоматически при генерации. Назначить TNS вручную для слоя <code>Ground</code> или включить режим <b>Горы + коллизия</b> можно в любой момент.</p>
+<ul>
+<li><b>≈ Подобрать TNS</b> — применяет лучший solid-цвет ко всем цветам, перезаписывая ручной выбор. При загрузке PNG автоматически подставляются только уверенные совпадения; цвета с низкой уверенностью остаются на <i>пропустить</i> и показывают подсказку. Любой список можно изменить вручную; библиотечные TNS и их дублёры ±5% также присутствуют в списке.</li>
+<li><b>Уникальное назначение</b> — один и тот же TNS не назначается двум цветам. Если цвета близки, побеждает более близкая пара; второй цвет получает следующий свободный TNS, а оставшиеся занятые варианты помечаются в подсказке как <i>занят</i>.</li>
+<li><b>TNS основы</b> — TNS для этого цвета на слое <code>Ground</code>.</li>
+<li><b>Тайлсет коллизии</b> — в списке остаются только наборы с tile-свойствами <code>cliff</code> или <code>rock</code> и подходящей TNS-схемой краёв. Для контуров горы на <code>Items</code> используются только семантические edge-тайлы этого TNS (стороны и углы); его solids игнорируются.</li>
+<li><b>Ширина террасы</b> — расстояние между кольцами коллизии. Соседние и диагонально касающиеся области с одинаковым тайлсетом коллизии считаются одним горным массивом.</li>
+<li><b>Случайное отклонение</b> — детерминированное отклонение ширины террасы для каждой клетки. При <code>0</code> контуры ровные; небольшие значения делают их извилистыми, большие — более хаотичными.</li>
+<li>Граница карты считается продолжением горной маски, а не пустотой: гора и её пик могут доходить до края карты. Также используются роли внутренних углов.</li>
+<li><b>Изменить размер карты под PNG</b> — до генерации автоматически меняет размеры карты под референс.</li>
+</ul>
+<p><b>СГЕНЕРИРОВАТЬ КАРТУ</b> может сначала очистить <code>Ground</code>, <code>Items0</code> и <code>Items</code>. Операция поддерживает Undo.</p>
 
 <h3>Процедурная генерация</h3>
 <table>
@@ -1383,7 +1419,7 @@ BR = E.BL &amp;&amp; SE.TL &amp;&amp; S.TR</code></pre>
 
 <h3>Внешний вид</h3>
 <ul>
-<li><b>Старт</b>: чёрный полупрозрачный круг (alpha 50%) с цифрой команды внутри. Цифра — цвет игрока. Шрифт — <b>Arial Black</b>.</li>
+<li><b>Старт</b>: тёмно-серый круг с цифрой команды внутри. Цветная только цифра — сам круг всегда серый. Шрифт — <b>Arial Black</b>. У игрока <b>7</b> (чёрный) цифра чёрная с тонкой белой обводкой, чтобы оставаться читаемой.</li>
 <li><b>Respool</b>: жёлтая точка с чёрной обводкой.</li>
 </ul>
 
@@ -1393,12 +1429,12 @@ BR = E.BL &amp;&amp; SE.TL &amp;&amp; S.TR</code></pre>
 1,11,21,31 → red
 2,12,22,32 → blue
 3,13,23,33 → yellow
-4,14,24,34 → purple
-5,15,25,35 → cyan
-6,16,26,36 → orange
-7,17,27,37 → pink
-8,18,28,38 → lime
-9,19,29,39 → violet</code></pre>
+4,14,24,34 → cyan
+5,15,25,35 → pale blue
+6,16,26,36 → black
+7,17,27,37 → magenta
+8,18,28,38 → orange
+9,19,29,39 → purple</code></pre>
 
 <h3>Размеры</h3>
 <ul>
@@ -1628,7 +1664,7 @@ C D 5     SWi SEi ·</code></pre>
 <section id="ru-s21">
 <h2>21. Экспорт проекта и совместимость TMX</h2>
 <ul>
-<li><b>Save (Project)</b> создаёт ZIP с TMX-проектом WebTiled и PNG-превью 500×500. В TMX сохраняются служебные свойства редактора, конфигурация типов, библиотека структур проекта и проекты атласов.</li>
+<li><b>Save (Project)</b> создаёт файл <code>.rwmod</code> — ZIP-контейнер с TMX-проектом WebTiled и PNG-превью 500×500. В TMX сохраняются служебные свойства редактора, конфигурация типов, библиотека структур проекта и проекты атласов. <b>Open</b> также принимает <code>.rwmod</code> и <code>.zip</code>: редактор читает TMX внутри, а если карт несколько — показывает список для выбора.</li>
 <li><b>Export</b> скачивает чистый игровой TMX: <code>types_config</code>, <code>webtiled_library</code>, <code>webtiled_atlases</code> и остальные свойства <code>webtiled_*</code> удаляются. Запечённые PNG-тайлсеты атласов остаются в карте как обычные тайлсеты с <code>embedded_png</code>.</li>
 <li>Поддерживаются данные слоёв Base64 со сжатием <code>zlib</code> или <code>gzip</code>.</li>
 <li>Внешние ссылки TSX и PNG-атласы могут загружаться из настроенных публичных путей для визуального отображения в редакторе. Этот fallback не встраивает загруженные файлы в TMX.</li>

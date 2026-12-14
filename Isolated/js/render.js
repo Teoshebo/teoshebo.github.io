@@ -488,21 +488,7 @@ class Renderer {
     const fontPx = circR * 2 * M.FONT_RATIO;
     for (const s of markers.starts) {
       const cx = s.x * tw + tw / 2, cy = s.y * th + th / 2;
-      const color = M.colorFor(s.team);
-      ctx.beginPath(); ctx.arc(cx, cy, circR, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fill();
-      ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = Math.max(1, circR * 0.06); ctx.stroke();
-      ctx.font = 'bold ' + fontPx + 'px "Arial Black", Arial, sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      // A light fill with a team-colour outline stays readable on every tile
-      // background while still identifying the player team correctly.
-      ctx.lineWidth = Math.max(1.5 * scaleInv, fontPx * 0.12);
-      ctx.strokeStyle = color;
-      ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = fontPx * 0.18;
-      ctx.strokeText(String(s.team + 1), cx, cy);
-      ctx.fillStyle = '#fff';
-      ctx.fillText(String(s.team + 1), cx, cy);
-      ctx.shadowBlur = 0;
+      M.drawStart(ctx, cx, cy, circR, s.team, fontPx);
     }
   }
 

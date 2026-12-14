@@ -31,19 +31,95 @@ App.on('fileInput', 'change', async (e) => {
   if (!file) return;
   if (App.statusEl) App.statusEl.textContent = 'Parsing...';
   try {
-    const text = await file.text();
-    const parsed = RW.TMX.parse(text);
-    await RW.TMX.loadImages(parsed);
-    await App.initFromParsed(parsed, file.name);
-    if (App.statusEl) App.statusEl.textContent = 'OK ' + App.mapModel.W + '×' + App.mapModel.H +
-      ' · tilesets: ' + App.mapModel.tilesets.length +
-      ' · layers: ' + App.mapModel.layerOrder.length;
+    const buf = new Uint8Array(await file.arrayBuffer());
+    const isZip = buf.length >= 4 && buf[0] === 0x50 && buf[1] === 0x4b && buf[2] === 0x03 && buf[3] === 0x04;
+    if (isZip || /\.(rwmod|zip)$/i.test(file.name)) {
+      await App.openProjectArchive(file, buf);
+    } else {
+      const text = new TextDecoder().decode(buf);
+      const parsed = RW.TMX.parse(text);
+      await RW.TMX.loadImages(parsed);
+      await App.initFromParsed(parsed, file.name);
+      if (App.statusEl) App.statusEl.textContent = 'OK ' + App.mapModel.W + '×' + App.mapModel.H +
+        ' · tilesets: ' + App.mapModel.tilesets.length +
+        ' · layers: ' + App.mapModel.layerOrder.length;
+    }
   } catch (err) {
     console.error(err);
     if (App.statusEl) App.statusEl.textContent = 'Error: ' + err.message;
   }
   e.target.value = '';
 });
+
+// ─── Открытие проекта RWmod/ZIP ───
+// Контейнер — обычный ZIP: внутри TMX и PNG-превью. Если TMX несколько,
+// показываем список и открываем выбранную карту.
+App.openProjectArchive = async function(file, preloadedBytes) {
+  const bytes = preloadedBytes || new Uint8Array(await file.arrayBuffer());
+  let entries;
+  try { entries = U.readZip(bytes); }
+  catch (err) { throw new Error(App.L('Cannot read archive: ', 'Не удалось прочитать архив: ') + err.message); }
+  const maps = entries.filter(e => /\.tmx$/i.test(e.name) && e.data && e.data.length);
+  if (!maps.length) throw new Error(App.L('No TMX map inside the archive', 'В архиве нет TMX-карты'));
+  const picked = maps.length === 1 ? maps[0] : await App.pickArchiveMap(maps, file.name);
+  if (!picked) {
+    if (App.statusEl) App.statusEl.textContent = App.L('Open cancelled', 'Открытие отменено');
+    return false;
+  }
+  const text = new TextDecoder().decode(picked.data);
+  const parsed = RW.TMX.parse(text);
+  await RW.TMX.loadImages(parsed);
+  await App.initFromParsed(parsed, picked.name.split('/').pop());
+  if (App.statusEl) App.statusEl.textContent = 'OK ' + App.mapModel.W + '×' + App.mapModel.H +
+    ' · tilesets: ' + App.mapModel.tilesets.length +
+    ' · layers: ' + App.mapModel.layerOrder.length +
+    ' · map: ' + picked.name;
+  return true;
+};
+
+App.pickArchiveMap = function(entries, archiveName) {
+  return new Promise((resolve) => {
+    const old = document.getElementById('archiveMapModal');
+    if (old) old.remove();
+    const modal = document.createElement('div');
+    modal.id = 'archiveMapModal';
+    modal.className = 'archive-map-modal';
+    modal.innerHTML = '<div class="archive-map-dialog">' +
+      '<div class="archive-map-head"><b>' + App.L('SELECT MAP FROM PROJECT', 'ВЫБЕРИ КАРТУ ИЗ ПРОЕКТА') + '</b>' +
+      '<button type="button" data-close>×</button></div>' +
+      '<div class="archive-map-sub"></div>' +
+      '<div class="archive-map-list"></div>' +
+      '</div>';
+    const sub = modal.querySelector('.archive-map-sub');
+    sub.textContent = archiveName + ' · ' + App.L('maps inside: ', 'карт внутри: ') + entries.length;
+    const list = modal.querySelector('.archive-map-list');
+    let done;
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); done(null); } };
+    done = (entry) => {
+      document.removeEventListener('keydown', onKey);
+      modal.remove();
+      resolve(entry);
+    };
+    entries.forEach((entry) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'archive-map-item';
+      const nm = document.createElement('span');
+      nm.className = 'archive-map-name';
+      nm.textContent = entry.name;
+      const sz = document.createElement('span');
+      sz.className = 'archive-map-size';
+      sz.textContent = Math.max(1, Math.round(entry.data.length / 1024)) + ' KB';
+      b.append(nm, sz);
+      b.onclick = () => done(entry);
+      b.ondblclick = () => done(entry);
+      list.append(b);
+    });
+    modal.querySelector('[data-close]').onclick = () => done(null);
+    document.addEventListener('keydown', onKey);
+    document.body.append(modal);
+  });
+};
 
 // Экспорт чистой игровой карты: TMX без types_config, библиотеки структур
 // и прочих webtiled_* свойств. Проектные данные остаются в App.mapModel.rawXml.
@@ -211,7 +287,7 @@ App.on('tilesetInput', 'change', async (e) => {
   await App.addEmbeddedPngFile(file);
 });
 
-// [v0.8] Общая логика создания embedded-PNG тайлсета. Используется и кнопкой
+// [v0.9] Общая логика создания embedded-PNG тайлсета. Используется и кнопкой
 // «+ Tileset» (когда выбран PNG), и отдельной кнопкой «Вставить PNG».
 App.addEmbeddedPngFile = async function(file) {
   if (!file) return;
@@ -267,6 +343,150 @@ App.on('pngInput', 'change', async (e) => {
   e.target.value = '';
   await App.addEmbeddedPngFile(file);
 });
+
+// ═══════════════════════════════════════════════════════════════════════════
+// TNS DUPLICATOR — creates an embedded brighter/darker copy and a matching type
+// ═══════════════════════════════════════════════════════════════════════════
+// Programmatic duplicate used by both the TNS Duplicator dialog and the
+// reference generator for hypothetical brightness variants. Returns the new
+// type object; the caller owns status messages and modal lifecycle.
+App.createTnsDuplicate = async function(sourceType, sourceTs, brightness, requestedName) {
+  if (!App.mapModel || !sourceType || !sourceTs || !sourceTs.image) {
+    throw new Error(App.L('The source TNS PNG is not loaded.', 'PNG исходного TNS не загружен.'));
+  }
+  let name = (requestedName || 'TNS').trim();
+  let suffix = 2;
+  while (App.mapModel.tilesets.some(t => t.name === name) || App.typesModel.types.some(t => t.name === name)) {
+    name = requestedName + '_' + suffix++;
+  }
+
+  const cv = document.createElement('canvas');
+  cv.width = sourceTs.image.naturalWidth;
+  cv.height = sourceTs.image.naturalHeight;
+  const g = cv.getContext('2d', { willReadFrequently: true });
+  g.imageSmoothingEnabled = false;
+  g.drawImage(sourceTs.image, 0, 0);
+  const data = g.getImageData(0, 0, cv.width, cv.height);
+  const factor = 1 + (Number(brightness) || 0) / 100;
+  for (let i = 0; i < data.data.length; i += 4) {
+    if (!data.data[i + 3]) continue;
+    data.data[i] = Math.max(0, Math.min(255, Math.round(data.data[i] * factor)));
+    data.data[i + 1] = Math.max(0, Math.min(255, Math.round(data.data[i + 1] * factor)));
+    data.data[i + 2] = Math.max(0, Math.min(255, Math.round(data.data[i + 2] * factor)));
+  }
+  g.putImageData(data, 0, 0);
+
+  const dataUrl = cv.toDataURL('image/png');
+  const b64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
+  const img = new Image();
+  await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = dataUrl; });
+  let firstgid = 1;
+  for (const ts of App.mapModel.tilesets) firstgid = Math.max(firstgid, ts.firstgid + ts.tilecount);
+  const newTs = {
+    firstgid, name, columns: sourceTs.columns, tilecount: sourceTs.tilecount,
+    tileW: sourceTs.tileW, tileH: sourceTs.tileH, image: img, imageDataUrl: dataUrl,
+    embeddedPngB64: b64, imageSource: null, imageW: img.naturalWidth, imageH: img.naturalHeight,
+    terrainTypes: JSON.parse(JSON.stringify(sourceTs.terrainTypes || [])),
+    tiles: JSON.parse(JSON.stringify(sourceTs.tiles || {})), xmlStr: null, _dirty: true
+  };
+  App.mapModel.tilesets.push(newTs);
+  App.mapModel.tilesets.sort((a, b) => a.firstgid - b.firstgid);
+  // Оба варианта отличаются от исходного, а разница между светлым и тёмным
+  // составляет ровно 0.1: Generator сохраняет предсказуемый порядок слоёв.
+  const value = Number(brightness) || 0;
+  const priority = Number(sourceType.priority) + (value > 0 ? 0.05 : value < 0 ? -0.05 : 0);
+  const nt = App.typesModel.add(name, priority);
+  nt.color = sourceType.color;
+  nt.edgeLayer = sourceType.edgeLayer || 'Items0';
+  const remap = id => {
+    const n = Number(id);
+    return n >= sourceTs.firstgid && n < sourceTs.firstgid + sourceTs.tilecount
+      ? firstgid + (n - sourceTs.firstgid) : n;
+  };
+  nt.solids = sourceType.solids.map(s => ({ tileID: remap(s.tileID), weight: s.weight }));
+  for (const role in sourceType.edges) nt.edges[role] = sourceType.edges[role] ? remap(sourceType.edges[role]) : 0;
+  App.activeTypeId = nt.id;
+  if (App.tilesetTabs) { App.tilesetTabs.activeIdx = App.mapModel.tilesets.indexOf(newTs); App.tilesetTabs.build(); }
+  if (App.typesPanel) App.typesPanel.build();
+  if (App.brushPanel) App.brushPanel.build();
+  App.invalidateMarkersCache();
+  return nt;
+};
+
+App.openTnsDuplicateDialog = function(typeId) {
+  const sourceType = App.typesModel && App.typesModel.get(typeId);
+  if (!App.mapModel || !sourceType || !sourceType.solids.length) {
+    alert(App.L('Select a TNS with at least one solid tile first.', 'Сначала выбери TNS хотя бы с одним солидным тайлом.'));
+    return;
+  }
+  const sourceTs = App.renderer && App.renderer.findTileset(sourceType.solids[0].tileID);
+  if (!sourceTs || !sourceTs.image) {
+    alert(App.L('The source TNS PNG is not loaded.', 'PNG исходного TNS не загружен.'));
+    return;
+  }
+
+  const old = document.getElementById('tnsDuplicateModal');
+  if (old) old.remove();
+  const modal = document.createElement('div');
+  modal.id = 'tnsDuplicateModal';
+  modal.className = 'tns-duplicate-modal';
+  modal.innerHTML = '<div class="tns-duplicate-dialog">' +
+    '<div class="tns-duplicate-head"><b>' + App.L('TNS DUPLICATOR', 'ДУБЛЁР TNS') + '</b><button type="button" data-close>×</button></div>' +
+    '<div class="tns-duplicate-body">' +
+      '<div class="tns-duplicate-source">' + App.L('Source:', 'Источник:') + ' <b></b></div>' +
+      '<canvas class="tns-duplicate-preview" width="1" height="1"></canvas>' +
+      '<label>' + App.L('Brightness', 'Яркость') + ' <output>+5%</output><input type="range" min="-100" max="100" step="1" value="5"></label>' +
+      '<label>' + App.L('New tileset and TNS name', 'Имя нового тайлсета и TNS') + '<input class="tns-duplicate-name" type="text"></label>' +
+      '<div class="tns-duplicate-presets"><button type="button" data-preset="light">Light Preset (+5%)</button><button type="button" data-preset="dark">Dark Preset (−5%)</button></div>' +
+      '<div class="tns-duplicate-actions"><button type="button" data-close>' + App.L('Cancel', 'Отмена') + '</button><button type="button" class="primary" data-create>' + App.L('Create duplicate', 'Создать копию') + '</button></div>' +
+    '</div></div>';
+  document.body.appendChild(modal);
+  modal.querySelector('.tns-duplicate-source b').textContent = sourceTs.name + ' · ' + sourceType.name;
+  const range = modal.querySelector('input[type=range]');
+  const output = modal.querySelector('output');
+  const nameInput = modal.querySelector('.tns-duplicate-name');
+  const preview = modal.querySelector('canvas');
+  const baseName = sourceTs.name || sourceType.name || 'TNS';
+  nameInput.value = 'Light_' + baseName;
+
+  const update = () => {
+    const value = Number(range.value) || 0;
+    output.textContent = (value > 0 ? '+' : '') + value + '%';
+    preview.width = sourceTs.image.naturalWidth;
+    preview.height = sourceTs.image.naturalHeight;
+    const g = preview.getContext('2d', { willReadFrequently: true });
+    g.imageSmoothingEnabled = false;
+    g.clearRect(0, 0, preview.width, preview.height);
+    g.drawImage(sourceTs.image, 0, 0);
+    const data = g.getImageData(0, 0, preview.width, preview.height);
+    const factor = 1 + value / 100;
+    for (let i = 0; i < data.data.length; i += 4) {
+      if (!data.data[i + 3]) continue;
+      data.data[i] = Math.max(0, Math.min(255, Math.round(data.data[i] * factor)));
+      data.data[i + 1] = Math.max(0, Math.min(255, Math.round(data.data[i + 1] * factor)));
+      data.data[i + 2] = Math.max(0, Math.min(255, Math.round(data.data[i + 2] * factor)));
+    }
+    g.putImageData(data, 0, 0);
+  };
+  range.addEventListener('input', update);
+  modal.querySelector('[data-preset="light"]').onclick = () => { range.value = '5'; nameInput.value = 'Light_' + baseName; update(); };
+  modal.querySelector('[data-preset="dark"]').onclick = () => { range.value = '-5'; nameInput.value = 'Dark_' + baseName; update(); };
+  modal.querySelectorAll('[data-close]').forEach(b => b.onclick = () => modal.remove());
+  modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+  modal.querySelector('[data-create]').onclick = async () => {
+    const requestedName = nameInput.value.trim();
+    if (!requestedName) return;
+    try {
+      const nt = await App.createTnsDuplicate(sourceType, sourceTs, Number(range.value) || 0, requestedName);
+      modal.remove();
+      if (App.statusEl) App.statusEl.textContent = 'TNS duplicate created: ' + nt.name;
+    } catch (err) {
+      console.error(err);
+      alert(App.L('Cannot create duplicate: ', 'Не удалось создать копию: ') + err.message);
+    }
+  };
+  update();
+};
 
 // ═══════════════════════════════════════════════
 // MINI TNS IMPORT
@@ -435,18 +655,7 @@ App.renderMapToNative = function(mapModel, markers) {
     }
     for (const s of markers.starts) {
       const cx = s.x * tw + tw/2, cy = s.y * th + th/2;
-      const color = M.colorFor(s.team);
-      o.beginPath(); o.arc(cx, cy, circR, 0, Math.PI*2);
-      o.fillStyle = 'rgba(0,0,0,0.5)'; o.fill();
-      o.strokeStyle = 'rgba(0,0,0,0.7)';
-      o.lineWidth = Math.max(1, circR * 0.06); o.stroke();
-      o.font = 'bold ' + fontPx + 'px "Arial Black", Arial, sans-serif';
-      o.textAlign = 'center'; o.textBaseline = 'middle';
-      o.fillStyle = color;
-      o.shadowColor = 'rgba(0,0,0,0.9)';
-      o.shadowBlur = fontPx * 0.15;
-      o.fillText(String(s.team + 1), cx, cy);
-      o.shadowBlur = 0;
+      M.drawStart(o, cx, cy, circR, s.team, fontPx);
     }
   }
   return { off, nativeW: nW, nativeH: nH };

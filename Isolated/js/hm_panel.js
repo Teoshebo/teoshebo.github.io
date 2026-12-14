@@ -22,6 +22,13 @@ class HMGeneratorPanel {
     const wrap = document.createElement('div');
     wrap.className = 'hm-panel';
 
+    // v0.9: color-reference map generator. Kept separate from the legacy
+    // heightmap generator below so both workflows remain available.
+    if (RW.ReferenceGeneratorPanel) {
+      if (!this.referencePanel) this.referencePanel = new RW.ReferenceGeneratorPanel(this.ctx);
+      wrap.appendChild(this.referencePanel.build());
+    }
+
     wrap.appendChild(this.section('PROCEDURAL GENERATION', () => {
       const g = this.grid();
       g.appendChild(this.field('WIDTH', 'hm_w', 'number', 256, { min: 32, max: 2048 }));

@@ -117,7 +117,23 @@ App.buildTools = function() {
     e.addEventListener('click', () => App.handleToolClick(t.id));
     App.toolsEl.appendChild(e);
   }
+  App.updateToolsColumns();
 };
+
+// Если инструменты не помещаются по высоте — раскладываем их в два
+// столбца вместо вертикального скролла.
+App.updateToolsColumns = function() {
+  const el = App.toolsEl;
+  if (!el) return;
+  el.classList.remove('cols2');
+  if (el.scrollHeight > el.clientHeight + 1) el.classList.add('cols2');
+};
+
+if (typeof ResizeObserver !== 'undefined') {
+  const host = document.getElementById('main');
+  if (host) new ResizeObserver(() => App.updateToolsColumns()).observe(host);
+}
+window.addEventListener('resize', () => App.updateToolsColumns());
 
 App.updateMobileBrushBtn = function() {
   const btn = App.el('btnMobileBrush');

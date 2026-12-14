@@ -151,6 +151,48 @@ RW.Utils = {
     for (const part of centralParts) { out.set(part, p); p += part.length; }
     out.set(eocd, p);
     return out;
+  },
+
+  // Чтение ZIP/RWmod (store и deflate). Возвращает [{ name, data: Uint8Array }].
+  readZip(bytes) {
+    const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    let eocd = -1;
+    const min = Math.max(0, u8.length - 65557);
+    for (let i = u8.length - 22; i >= min; i--) {
+      if (dv.getUint32(i, true) === 0x06054B50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error('ZIP: end of central directory not found');
+    const count = dv.getUint16(eocd + 10, true);
+    let p = dv.getUint32(eocd + 16, true);
+    const out = [];
+    for (let n = 0; n < count; n++) {
+      if (p + 46 > u8.length || dv.getUint32(p, true) !== 0x02014B50) {
+        throw new Error('ZIP: bad central directory entry');
+      }
+      const method = dv.getUint16(p + 10, true);
+      const compSize = dv.getUint32(p + 20, true);
+      const nameLen = dv.getUint16(p + 28, true);
+      const extraLen = dv.getUint16(p + 30, true);
+      const commentLen = dv.getUint16(p + 32, true);
+      const localOffset = dv.getUint32(p + 42, true);
+      const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nameLen));
+      p += 46 + nameLen + extraLen + commentLen;
+
+      if (!name || name.endsWith('/')) continue;
+      if (localOffset + 30 > u8.length || dv.getUint32(localOffset, true) !== 0x04034B50) {
+        throw new Error('ZIP: bad local header for ' + name);
+      }
+      const dataStart = localOffset + 30 +
+        dv.getUint16(localOffset + 26, true) + dv.getUint16(localOffset + 28, true);
+      const raw = u8.subarray(dataStart, Math.min(u8.length, dataStart + compSize));
+      let data;
+      if (method === 0) data = raw;
+      else if (method === 8) data = pako.inflateRaw(raw);
+      else throw new Error('ZIP: unsupported compression method ' + method + ' in ' + name);
+      out.push({ name, data });
+    }
+    return out;
   }
 };
 
@@ -159,17 +201,19 @@ RW.Utils = {
 // ═══════════════════════════════════════════════
 RW.Markers = {
   // 10 базовых цветов RW, циклично: team 0,10,20 → green; 1,11,21 → red; ...
+  // Порядок как у игровых маркеров: 1 green, 2 red, 3 blue, 4 yellow, 5 cyan,
+  // 6 pale blue, 7 black, 8 magenta, 9 orange, 10 purple.
   TEAM_COLORS: [
-    '#4ade80', // 0 green
-    '#ef4444', // 1 red
-    '#3b82f6', // 2 blue
-    '#eab308', // 3 yellow
-    '#a855f7', // 4 purple
-    '#06b6d4', // 5 cyan
-    '#f97316', // 6 orange
-    '#ec4899', // 7 pink
-    '#84cc16', // 8 lime
-    '#8b5cf6'  // 9 violet
+    '#2ecc40', // 0 green
+    '#e21b1b', // 1 red
+    '#2a3cff', // 2 blue
+    '#ffe100', // 3 yellow
+    '#3fe0e0', // 4 cyan
+    '#cfe8f2', // 5 pale blue
+    '#000000', // 6 black
+    '#f21fe0', // 7 magenta
+    '#ff8a1e', // 8 orange
+    '#7e3f9e'  // 9 purple
   ],
 
   // Размеры в ТАЙЛАХ. userScale — из настроек.
@@ -179,6 +223,44 @@ RW.Markers = {
 
   colorFor(team) {
     return this.TEAM_COLORS[((team % 10) + 10) % 10] || '#ffffff';
+  },
+
+  // Маркер старта: тёмно-серый круг + цифра цвета игрока.
+  // Цветной остаётся только цифра — сам круг всегда серый.
+  // 7-й игрок (team 6) чёрный: цифра чёрная с тонкой белой обводкой.
+  drawStart(ctx, cx, cy, circR, team, fontPx) {
+    ctx.save();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, circR, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(42,42,42,0.88)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(150,150,150,0.45)';
+    ctx.lineWidth = Math.max(1, circR * 0.05);
+    ctx.stroke();
+
+    const txt = String(team + 1);
+    ctx.font = 'bold ' + fontPx + 'px "Arial Black", Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    if (((team % 10) + 10) % 10 === 6) {
+      // Чёрную цифру видно только благодаря белому контуру.
+      ctx.lineWidth = Math.max(1, fontPx * 0.07);
+      ctx.strokeStyle = '#ffffff';
+      ctx.strokeText(txt, cx, cy);
+      ctx.fillStyle = '#000000';
+      ctx.fillText(txt, cx, cy);
+    } else {
+      // Тонкий тёмный контур держит цветную цифру читаемой на любом фоне.
+      ctx.lineWidth = Math.max(1, fontPx * 0.06);
+      ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+      ctx.strokeText(txt, cx, cy);
+      ctx.fillStyle = this.colorFor(team);
+      ctx.fillText(txt, cx, cy);
+    }
+
+    ctx.restore();
   },
 
   // Возвращает { starts:[{x,y,team}], respools:[{x,y}] }

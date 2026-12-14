@@ -20,4 +20,13 @@ HMApp.onMapReady = function(mapCtx) {
   v3Panel.build();
 };
 
+// Rebuild localized captions after a language switch. Only the reference
+// panel is re-created, so procedural-generator values stay untouched and the
+// loaded image plus color assignments remain on the instance.
+HMApp.refreshLanguage = function() {
+  if (genPanel && genPanel.referencePanel && typeof genPanel.referencePanel.relocalize === 'function') {
+    genPanel.referencePanel.relocalize();
+  }
+};
+
 })(window.RWEditor = window.RWEditor || {});

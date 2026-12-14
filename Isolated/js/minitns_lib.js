@@ -25,7 +25,7 @@ const L = (en, ru) => (RW.App && RW.App.L ? RW.App.L(en, ru) : en);
 
 let modalEl = null, gridEl = null, statusEl = null;
 let searchInputEl = null, sortBtnEl = null, tagsBarEl = null;
-let onPickCb = null, entries = [], loaded = false, loading = false;
+let onPickCb = null, entries = [], loaded = false, loading = false, loadPromise = null;
 let activePath = CANDIDATE_PATHS[0];
 let searchQuery = '', sortAsc = true;
 let activeTags = new Set();
@@ -131,52 +131,58 @@ async function resolvePath() {
 }
 
 async function loadLibrary() {
-  if (loading) return;
+  if (loaded) return entries;
+  if (loadPromise) return loadPromise;
   loading = true;
-  try {
-    setStatus(L('Searching minitns.ini...', 'Поиск minitns.ini...'), 'warn');
-    const resolved = await resolvePath();
-    if (!resolved) {
-      throw new Error(L('minitns.ini was not found in: ', 'minitns.ini не найден ни по одному пути: ') + CANDIDATE_PATHS.join(' · '));
-    }
-    activePath = resolved.base;
-    setStatus(L('Source: ', 'Источник: ') + activePath + L(' — loading PNG...', ' — загрузка PNG...'), 'warn');
-
-    entries = [];
-    let skipped = 0;
-    for (const e of resolved.list) {
-      try {
-        const pngUrl = joinPath(activePath, e.name + '.png');
-        const b64 = await fetchB64(pngUrl);
-        const dataUrl = 'data:image/png;base64,' + b64;
-        const img = await new Promise((resolve, reject) => {
-          const i = new Image();
-          i.onload = () => resolve(i);
-          i.onerror = () => reject(new Error('img decode'));
-          i.src = dataUrl;
-        });
-        entries.push({
-          name: e.name,
-          priority: e.priority,
-          tags: e.tags,
-          properties: e.properties,
-          extraProp: e.extraProp,
-          img, dataUrl, b64,
-          _solidCanvas: null
-        });
-      } catch (err) {
-        skipped++;
-        console.warn('MiniTNS skip:', e.name, err);
+  loadPromise = (async () => {
+    try {
+      setStatus(L('Searching minitns.ini...', 'Поиск minitns.ini...'), 'warn');
+      const resolved = await resolvePath();
+      if (!resolved) {
+        throw new Error(L('minitns.ini was not found in: ', 'minitns.ini не найден ни по одному пути: ') + CANDIDATE_PATHS.join(' · '));
       }
-    }
+      activePath = resolved.base;
+      setStatus(L('Source: ', 'Источник: ') + activePath + L(' — loading PNG...', ' — загрузка PNG...'), 'warn');
 
-    loaded = true;
-    if (!entries.length) setStatus(L('Found 0 PNG at ', 'Найдено 0 PNG по пути ') + activePath, 'err');
-    else setStatus(L('Loaded ', 'Загружено ') + entries.length + L(' of ', ' из ') + resolved.list.length +
-      (skipped ? L(' (skipped ', ' (пропущено ') + skipped + ')' : '') + ' · ' + activePath, 'ok');
-  } finally {
-    loading = false;
-  }
+      entries = [];
+      let skipped = 0;
+      for (const e of resolved.list) {
+        try {
+          const pngUrl = joinPath(activePath, e.name + '.png');
+          const b64 = await fetchB64(pngUrl);
+          const dataUrl = 'data:image/png;base64,' + b64;
+          const img = await new Promise((resolve, reject) => {
+            const i = new Image();
+            i.onload = () => resolve(i);
+            i.onerror = () => reject(new Error('img decode'));
+            i.src = dataUrl;
+          });
+          entries.push({
+            name: e.name,
+            priority: e.priority,
+            tags: e.tags,
+            properties: e.properties,
+            extraProp: e.extraProp,
+            img, dataUrl, b64,
+            _solidCanvas: null
+          });
+        } catch (err) {
+          skipped++;
+          console.warn('MiniTNS skip:', e.name, err);
+        }
+      }
+
+      loaded = true;
+      if (!entries.length) setStatus(L('Found 0 PNG at ', 'Найдено 0 PNG по пути ') + activePath, 'err');
+      else setStatus(L('Loaded ', 'Загружено ') + entries.length + L(' of ', ' из ') + resolved.list.length +
+        (skipped ? L(' (skipped ', ' (пропущено ') + skipped + ')' : '') + ' · ' + activePath, 'ok');
+      return entries;
+    } finally {
+      loading = false;
+      loadPromise = null;
+    }
+  })();
+  return loadPromise;
 }
 
 function getSolidCanvas(entry) {
@@ -431,7 +437,8 @@ RW.MiniTNSLib = {
   open, close,
   isLoaded: () => loaded,
   entries: () => entries,
-  reload: () => { loaded = false; entries = []; },
+  ensureLoaded: () => loadLibrary(),
+  reload: () => { loaded = false; entries = []; loadPromise = null; },
   currentPath: () => activePath,
   isTileEmpty,
   ALLOWED_PROPS,

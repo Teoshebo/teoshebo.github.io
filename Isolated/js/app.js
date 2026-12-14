@@ -162,7 +162,7 @@
       'title':'WebTiled','btn.new':'New','btn.open':'Open','btn.save':'Save','btn.export':'Export','btn.resize':'Size',
       'btn.merge':'Merge','btn.exportMap':'_map','btn.savePreview':'Save Preview','btn.fit':'Fit',
       'btn.reset':'1:1','btn.ref':'REF','btn.fullscreen':'Fullscreen','btn.exitFullscreen':'Exit Fullscreen',
-      'field.filename':'Filename','field.zoom':'Zoom','status.idle':'Load .tmx file',
+      'field.filename':'Filename','field.zoom':'Zoom','status.idle':'Load .tmx or .rwmod file',
       'tab.atlases':'ATLASES','tab.types':'TYPES','tab.gen':'GENERATOR','tab.v3':'3D',
       'settings.title':'SETTINGS','settings.language':'LANGUAGE','settings.appearance':'APPEARANCE',
       'settings.canvasBg':'Editor background','settings.atlasBg':'Atlas / tiles background',
@@ -176,7 +176,7 @@
       'title':'WebTiled','btn.new':'Новый','btn.open':'Открыть','btn.save':'Сохранить','btn.export':'Экспорт','btn.resize':'Размер',
       'btn.merge':'Склейка','btn.exportMap':'_map','btn.savePreview':'Скриншот','btn.fit':'Вписать',
       'btn.reset':'1:1','btn.ref':'Реф','btn.fullscreen':'На весь экран','btn.exitFullscreen':'Выйти',
-      'field.filename':'Имя файла','field.zoom':'Зум','status.idle':'Загрузи .tmx файл',
+      'field.filename':'Имя файла','field.zoom':'Зум','status.idle':'Загрузи .tmx или .rwmod файл',
       'tab.atlases':'АТЛАСЫ','tab.types':'ТИПЫ','tab.gen':'ГЕНЕРАТОР','tab.v3':'3D',
       'settings.title':'НАСТРОЙКИ','settings.language':'ЯЗЫК','settings.appearance':'ВНЕШНИЙ ВИД',
       'settings.canvasBg':'Фон редактора','settings.atlasBg':'Фон атласов',
@@ -341,7 +341,7 @@
     ['Structure brush: ', 'Кисть-структура: '], ['Structure brush cleared', 'Кисть-структура очищена'],
     ['Saved to library: ', 'Сохранено в библиотеку: '], ['Structure removed', 'Структура удалена'], ['Structure name:', 'Имя структуры:'], ['New name:', 'Новое имя:'],
     ['Library is empty', 'Библиотека пуста'], ['Insert', 'Вставить'], ['No selection or clipboard', 'Нет выделения или буфера'],
-    ['Game files: ', 'Игровые файлы: '], ['Project ZIP: ', 'Проект ZIP: '], ['ZIP export error: ', 'Ошибка ZIP-экспорта: '],
+    ['Game files: ', 'Игровые файлы: '], ['Project RWmod: ', 'Проект RWmod: '], ['RWmod export error: ', 'Ошибка экспорта RWmod: '],
     ['New width (', 'Новая ширина ('], ['New height (', 'Новая высота ('], ['Tileset name:', 'Имя тайлсета:'],
     ['No tilesets found in TMX', 'В TMX не найдено тайлсетов'], ['Found ', 'Найдено '], [' tilesets', ' тайлсетов'], ['TMX Import error: ', 'Ошибка импорта TMX: '],
     ['Cannot read PNG', 'Не удалось прочитать PNG'], ['PNG must be 3×5 tiles', 'PNG должен содержать сетку 3×5 тайлов'],
@@ -594,10 +594,11 @@
       getPickMode: () => App.pickMode,
       startPick: (mode) => App.startPick(mode), endPick: () => App.endPick(),
       findTileset: (id) => App.renderer.findTileset(id),
-      onChanged: () => { App.typesPanel.build(); if (App.brushPanel) App.brushPanel.build(); },
-      onImportMiniTNS: () => App.startMiniTNSImport(),
-      onOpenLibrary: () => App.openMiniTNSLibrary()
-    });
+       onChanged: () => { App.typesPanel.build(); if (App.brushPanel) App.brushPanel.build(); },
+       onImportMiniTNS: () => App.startMiniTNSImport(),
+       onOpenLibrary: () => App.openMiniTNSLibrary(),
+       onDuplicateTNS: (typeId) => App.openTnsDuplicateDialog(typeId)
+     });
 
     App.layersPanel.build();
     App.brushPanel.build();
@@ -632,10 +633,10 @@
     });
   };
 
-  App.importMiniTNSFromEntry = async function(entry) {
+  App.importMiniTNSEntry = async function(entry) {
     if (!App.mapModel) {
       if (App.statusEl) App.statusEl.textContent = 'Сначала открой карту';
-      return;
+      return null;
     }
     const byteString = atob(entry.b64);
     const ab = new ArrayBuffer(byteString.length);
@@ -647,10 +648,14 @@
     // v0.8 — priority comes from MiniTNS.ini (second column), not the
     // current number of types. This is why imported TNS used to lose its
     // intended priority when resolving terrain neighbours.
-    const newType = await App.importMiniTNS(
+    return App.importMiniTNS(
       file, entry.extraProp, entry.properties, entry.name, entry.priority);
+  };
 
+  App.importMiniTNSFromEntry = async function(entry) {
+    const newType = await App.importMiniTNSEntry(entry);
     RW.MiniTNSLib.close();
+    return newType;
   };
 
 })(window.RWEditor = window.RWEditor || {});

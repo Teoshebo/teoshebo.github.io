@@ -149,24 +149,7 @@ V3.render = function(opts) {
 
     for (const s of m.starts) {
       const [sx, sy] = px(s.x + 0.5, s.y + 0.5, zOf(s.x, s.y));
-      const color = M.colorFor(s.team);
-
-      ctx.beginPath();
-      ctx.arc(sx, sy, circR, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(0,0,0,0.5)';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(0,0,0,0.7)';
-      ctx.lineWidth = Math.max(1, circR * 0.06);
-      ctx.stroke();
-
-      ctx.font = 'bold ' + fontPx + 'px "Arial Black", Arial, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = color;
-      ctx.shadowColor = 'rgba(0,0,0,0.9)';
-      ctx.shadowBlur = fontPx * 0.15;
-      ctx.fillText(String(s.team + 1), sx, sy);
-      ctx.shadowBlur = 0;
+      M.drawStart(ctx, sx, sy, circR, s.team, fontPx);
     }
   }
 };

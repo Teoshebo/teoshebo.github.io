@@ -548,7 +548,6 @@ App.floodFill = function(tx, ty, newTile) {
     if (targetType.id === activeType.id) { if (App.statusEl) App.statusEl.textContent = 'Type Fill: target and active types match'; return; }
 
     const solidIds = new Set(targetType.solids.map(s => Number(s.tileID)));
-    const newTileId = App.pickWeightedSolid(activeType);
 
     const stack = [[tx, ty]], seen = new Set(), changes = [];
     while (stack.length) {
@@ -558,7 +557,10 @@ App.floodFill = function(tx, ty, newTile) {
       const i = y * map.W + x;
       if (seen.has(i) || !solidIds.has(data[i])) continue;
       seen.add(i);
-      changes.push({ idx: i, before: data[i], after: newTileId });
+      // У TNS может быть несколько solid-тайлов: каждая клетка получает
+      // собственный случайный solid, а не один тайл на всю заливку.
+      const after = App.pickWeightedSolid(activeType);
+      if (after !== data[i]) changes.push({ idx: i, before: data[i], after });
       stack.push([x+1,y],[x-1,y],[x,y+1],[x,y-1]);
     }
     if (!changes.length) return;
@@ -585,8 +587,11 @@ App.floodFill = function(tx, ty, newTile) {
   if (!App.activeLayer) return;
   const data = map.layers[App.activeLayer];
   const target = data[ty * map.W + tx];
-  if (target === newTile) return;
-  const stack = [[tx, ty]], seen = new Set(), changes = [];
+  // newTile может быть функцией: тогда каждая клетка получает собственный
+  // случайный тайл из набора кисти, а не один тайл на всю область.
+  const pick = typeof newTile === 'function' ? newTile : () => newTile;
+  if (typeof newTile !== 'function' && target === newTile) return;
+  const stack = [[tx, ty]], seen = new Set(), region = [];
   while (stack.length) {
     const p = stack.pop();
     const x = p[0], y = p[1];
@@ -594,8 +599,13 @@ App.floodFill = function(tx, ty, newTile) {
     const i = y * map.W + x;
     if (seen.has(i) || data[i] !== target) continue;
     seen.add(i);
-    changes.push({ idx: i, before: target, after: newTile });
+    region.push(i);
     stack.push([x+1,y],[x-1,y],[x,y+1],[x,y-1]);
+  }
+  const changes = [];
+  for (const idx of region) {
+    const after = pick();
+    if (after !== target) changes.push({ idx, before: target, after });
   }
   if (!changes.length) return;
   for (const c of changes) data[c.idx] = c.after;

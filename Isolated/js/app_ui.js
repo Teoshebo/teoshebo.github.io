@@ -285,7 +285,11 @@ App.updateBottomTabs = function(tabId) {
   const bottomEl = App.bottomEl;
   if (!bottomEl) return;
 
-  const allTabs = ['btnAtlasesTab', 'btnTypesTab', 'btnGenTab', 'btnV3Tab'];
+  // Generator — самостоятельное рабочее окно; он не делит нижнюю панель
+  // с ATLASES и TYPES.
+  if (tabId === 'btnGenTab') { App.openGeneratorWindow(); return; }
+
+  const allTabs = ['btnAtlasesTab', 'btnTypesTab', 'btnV3Tab'];
   const tabEl = App.el(tabId);
   if (!tabEl) return;
 
@@ -344,6 +348,33 @@ App.on('btnAtlasesTab', 'click', () => App.updateBottomTabs('btnAtlasesTab'));
 App.on('btnTypesTab', 'click', () => App.updateBottomTabs('btnTypesTab'));
 App.on('btnGenTab', 'click', () => App.updateBottomTabs('btnGenTab'));
 App.on('btnV3Tab', 'click', () => App.updateBottomTabs('btnV3Tab'));
+
+App.openGeneratorWindow = function() {
+  const body = App.el('hmGenBody');
+  if (!body) return;
+  let modal = App.el('generatorModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'generatorModal';
+    modal.className = 'generator-modal hidden';
+    modal.innerHTML = '<div class="generator-dialog"><div class="generator-header"><b>GENERATOR</b><button type="button" title="Закрыть">×</button></div><div class="generator-content"></div></div>';
+    document.body.appendChild(modal);
+    const close = () => {
+      modal.classList.add('hidden');
+      body.classList.add('hidden');
+      const home = App.el('bottomBody');
+      if (home && body.parentElement !== home) home.appendChild(body);
+      const tab = App.el('btnGenTab'); if (tab) tab.classList.remove('active');
+    };
+    modal.querySelector('button').onclick = close;
+    modal.addEventListener('click', e => { if (e.target === modal) close(); });
+  }
+  const content = modal.querySelector('.generator-content');
+  if (body.parentElement !== content) content.appendChild(body);
+  body.classList.remove('hidden');
+  modal.classList.remove('hidden');
+  const tab = App.el('btnGenTab'); if (tab) tab.classList.add('active');
+};
 
 // ─── Collapse / expand bottom ───
 App.on('btnToggleBottom', 'click', (e) => {
@@ -647,6 +678,7 @@ App.refreshLanguageUI = function() {
   if (typeof App.miniTnsRefreshLanguage === 'function') App.miniTnsRefreshLanguage();
   if (typeof App.mergeRefreshLanguage === 'function') App.mergeRefreshLanguage();
   if (typeof App.hmRefreshLanguage === 'function') App.hmRefreshLanguage();
+  if (RW.HMApp && typeof RW.HMApp.refreshLanguage === 'function') RW.HMApp.refreshLanguage();
   // Several legacy builders still create plain text nodes. Apply the
   // bilingual bridge after all builders have completed their DOM updates.
   if (typeof App.localizeLegacyUI === 'function') App.localizeLegacyUI();

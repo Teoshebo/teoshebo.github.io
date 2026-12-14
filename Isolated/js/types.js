@@ -156,6 +156,17 @@ class TypesPanel {
     btnLib.onclick = () => { if (this.ctx.onOpenLibrary) this.ctx.onOpenLibrary(); };
     listStrip.appendChild(btnLib);
 
+    const btnDuplicate = document.createElement('button');
+    btnDuplicate.className = 'types-add-btn';
+    btnDuplicate.textContent = '◐ ' + L('Duplicator', 'Дублёр');
+    btnDuplicate.title = L('Create a brighter or darker duplicate of this TNS tileset',
+      'Создать светлую или тёмную копию этого TNS-тайлсета');
+    btnDuplicate.disabled = !activeId;
+    btnDuplicate.onclick = () => {
+      if (activeId && this.ctx.onDuplicateTNS) this.ctx.onDuplicateTNS(activeId);
+    };
+    listStrip.appendChild(btnDuplicate);
+
     topbar.appendChild(listStrip);
     this.root.appendChild(topbar);
 
@@ -211,9 +222,9 @@ class TypesPanel {
     const lPri = document.createElement('label');
     lPri.textContent = L('Priority', 'Приоритет');
     const iPri = document.createElement('input');
-    iPri.type = 'number'; iPri.value = t.priority;
+    iPri.type = 'number'; iPri.step = '0.1'; iPri.value = t.priority;
     iPri.addEventListener('input', () => {
-      const v = parseInt(iPri.value, 10);
+      const v = parseFloat(iPri.value);
       t.priority = isNaN(v) ? 0 : v;
       this.updateStrip();
     });

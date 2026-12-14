@@ -210,7 +210,7 @@ if (App.cv) App.cv.addEventListener('pointerdown', (e) => {
     App.renderer.render();
   } else if (App.activeTool === 'fill') {
     if (!App.tempTypeFill && !App.brushGroup.length) { if (App.statusEl) App.statusEl.textContent = 'Brush empty'; return; }
-    App.floodFill(tx, ty, App.tempTypeFill ? 0 : App.pickWeightedTile());
+    App.floodFill(tx, ty, App.tempTypeFill ? null : App.pickWeightedTile);
     App.renderer.render();
     App.cancelLongTap();
   } else if (App.activeTool === 'picker') {

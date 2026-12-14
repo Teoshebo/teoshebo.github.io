@@ -551,16 +551,16 @@ App.exportMapZip = async function(plain) {
         { name: base + '.tmx', data: xml },
         { name: base + '_preview.png', data: png }
       ]);
-      U.download(base + '_project.zip', new Blob([zip], { type: 'application/zip' }));
+      U.download(base + '_project.rwmod', new Blob([zip], { type: 'application/zip' }));
     }
     if (App.statusEl) {
       App.statusEl.textContent = plain
         ? 'Игровые файлы: ' + base + '.tmx + ' + base + '_preview.png'
-        : 'Проект ZIP: ' + base + '.tmx + ' + base + '_preview.png';
+        : 'Проект RWmod: ' + base + '_project.rwmod';
     }
   } catch (err) {
     console.error(err);
-    if (App.statusEl) App.statusEl.textContent = 'ZIP export error: ' + err.message;
+    if (App.statusEl) App.statusEl.textContent = 'RWmod export error: ' + err.message;
   }
 };
 

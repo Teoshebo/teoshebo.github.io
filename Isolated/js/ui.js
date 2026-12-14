@@ -394,11 +394,26 @@ class BrushPanel {
     sizeInp.type = 'number';
     sizeInp.min = '0'; sizeInp.max = '30';
     sizeInp.value = st.size;
+    sizeInp.title = L('Mouse wheel over the size field changes the brush size', 'Колесо мыши над полем размера меняет размер кисти');
     sizeInp.addEventListener('input', () => {
       const v = parseInt(sizeInp.value, 10);
       st.size = isNaN(v) ? 0 : Math.max(0, Math.min(30, v));
       this.ctx.onBrushSettingsChanged();
     });
+    // Колесо над подписью/полем «Размер»: +1 вверх, −1 вниз, без прокрутки панели.
+    sizeLbl.addEventListener('wheel', (e) => {
+      if (!e.deltaY) return;
+      // Не даём колесу всплыть до #wrap, иначе вместе с размером кисти
+      // меняется зум карты.
+      e.preventDefault();
+      e.stopPropagation();
+      const cur = parseInt(sizeInp.value, 10);
+      const next = Math.max(0, Math.min(30, (isNaN(cur) ? 0 : cur) + (e.deltaY < 0 ? 1 : -1)));
+      if (next === cur) return;
+      sizeInp.value = next;
+      st.size = next;
+      this.ctx.onBrushSettingsChanged();
+    }, { passive: false });
     sizeLbl.appendChild(sizeInp);
 
     const shapeLbl = document.createElement('label');
@@ -821,7 +836,12 @@ class TilesetTabs {
     map.tilesets.forEach((ts, i) => {
       const opt = document.createElement('option');
       opt.value = i;
-      opt.textContent = ts.name + (ts.atlasId ? ' ✦' : '');
+      const noImage = !ts.image;
+      opt.textContent = (noImage ? '⚠ ' : '') + ts.name + (ts.atlasId ? ' ✦' : '');
+      if (noImage) {
+        opt.style.color = '#f66';
+        opt.title = L('No PNG image loaded', 'PNG-изображение не загружено');
+      }
       sel.appendChild(opt);
     });
     sel.value = this.activeIdx;
