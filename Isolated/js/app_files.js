@@ -650,21 +650,24 @@ App.importMiniTNS = async function(file, extraProp, properties, defaultName, pri
 // В чистом TMX нет types_config, но остаются тайлсеты MiniTNS 3×5 с именами
 // из библиотеки. Для каждого такого тайлсета возвращаем тип с тем же
 // раскладом solids/edges, приоритетом и свойствами из minitns.ini.
-App.restoreTnsFromTilesets = async function() {
+App.restoreTnsFromTilesets = async function(info) {
+  const stat = info || {};
+  stat.candidates = 0; stat.existing = 0; stat.matched = 0; stat.metaFailed = false;
   const map = App.mapModel;
   const model = App.typesModel;
   if (!map || !model) return 0;
-  if (!RW.MiniTNSLib || typeof RW.MiniTNSLib.loadMeta !== 'function') return 0;
+  if (!RW.MiniTNSLib || typeof RW.MiniTNSLib.loadMeta !== 'function') { stat.metaFailed = true; return 0; }
 
   // Атлас ровно 3×5 тайлов (15 тайлов, 3 колонки).
   const candidates = (map.tilesets || []).filter(ts =>
     ts && ts.columns === 3 && ts.tilecount === 15);
+  stat.candidates = candidates.length;
   if (!candidates.length) return 0;
 
   let meta = [];
   try { meta = await RW.MiniTNSLib.loadMeta(); }
-  catch (err) { console.warn('MiniTNS metadata load failed', err); return 0; }
-  if (!meta || !meta.length) return 0;
+  catch (err) { console.warn('MiniTNS metadata load failed', err); stat.metaFailed = true; return 0; }
+  if (!meta || !meta.length) { stat.metaFailed = true; return 0; }
 
   const byName = new Map();
   for (const e of meta) byName.set(String(e.name || '').toLowerCase(), e);
@@ -689,9 +692,11 @@ App.restoreTnsFromTilesets = async function() {
 
   for (const ts of candidates) {
     const key = String(ts.name || '').toLowerCase();
-    if (!key || usedNames.has(key)) continue;
+    if (!key) continue;
     const entry = byName.get(key);
     if (!entry) continue;
+    if (usedNames.has(key)) { stat.existing++; continue; }
+    stat.matched++;
 
     const t = model.add(ts.name, entry.priority);
     const g = (local) => Number(ts.firstgid + local);
@@ -733,6 +738,39 @@ App.restoreTnsFromTilesets = async function() {
   }
   if (restored) App.invalidateMarkersCache();
   return restored;
+};
+
+// Ручное восстановление TNS по кнопке «Восстановить TNS» в TYPES:
+// работает и для карт, где types_config уже есть, но нужных типов в нём нет.
+App.restoreTnsManual = async function() {
+  const status = App.statusEl;
+  const say = (s) => { if (status) status.textContent = s; };
+  if (!App.mapModel || !App.typesModel) { say(App.L('Open a map first', 'Сначала открой карту')); return 0; }
+  const info = {};
+  let n = 0;
+  try { n = await App.restoreTnsFromTilesets(info); }
+  catch (err) {
+    console.warn('TNS restore fail', err);
+    say(App.L('TNS restore failed: ', 'Ошибка восстановления TNS: ') + (err && err.message ? err.message : err));
+    return 0;
+  }
+  if (n && !App.activeTypeId && App.typesModel.types.length) App.activeTypeId = App.typesModel.types[0].id;
+  if (n) App.invalidateMarkersCache();
+  if (App.typesPanel) App.typesPanel.build();
+  if (App.brushPanel) App.brushPanel.build();
+  if (App.renderer && App.renderer.render) App.renderer.render();
+  if (n) {
+    App.lastRestoredTns = n;
+    say(App.L('TNS restored: ', 'Восстановлено TNS: ') + n);
+    return n;
+  }
+  let reason;
+  if (info.metaFailed) reason = App.L('minitns.ini is unavailable', 'minitns.ini недоступен');
+  else if (!info.candidates) reason = App.L('no 3×5 tilesets', 'нет тайлсетов 3×5');
+  else if (info.existing && !info.matched) reason = App.L('TNS already exists', 'TNS уже существует');
+  else reason = App.L('no matching names in minitns.ini', 'имена не совпали с minitns.ini');
+  say(App.L('TNS restore: 0 (', 'Восстановление TNS: 0 (') + reason + ')');
+  return 0;
 };
 
 // ═══════════════════════════════════════════════

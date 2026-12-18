@@ -167,13 +167,21 @@ class TypesPanel {
     };
     listStrip.appendChild(btnDuplicate);
 
+    const btnRestore = document.createElement('button');
+    btnRestore.className = 'types-add-btn';
+    btnRestore.textContent = '↺ ' + L('Restore TNS', 'Восстановить TNS');
+    btnRestore.title = L('Restore TNS types for 3×5 tilesets whose names are listed in minitns.ini',
+      'Восстановить TNS-типы для тайлсетов 3×5, имена которых есть в minitns.ini');
+    btnRestore.onclick = () => { if (this.ctx.onRestoreTNS) this.ctx.onRestoreTNS(); };
+    listStrip.appendChild(btnRestore);
+
     topbar.appendChild(listStrip);
     this.root.appendChild(topbar);
 
     if (!model.types.length) {
       const empty = document.createElement('div');
       empty.className = 'empty-msg';
-      empty.textContent = L('No types. Use "Create TnS", "Import MiniTNS" or "Library".', 'Нет типов. Используй «Создать TnS», «Импорт MiniTNS» или «Библиотека».');
+      empty.textContent = L('No types. Use "Create TnS", "Import MiniTNS", "Library" or "Restore TNS".', 'Нет типов. Используй «Создать TnS», «Импорт MiniTNS», «Библиотека» или «Восстановить TNS».');
       this.root.appendChild(empty);
       return;
     }
