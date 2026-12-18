@@ -502,6 +502,10 @@ window.addEventListener('keydown', (e) => {
   if (App.pressedKeys) App.pressedKeys.add(e.code);
 
   if (e.key === 'Escape') {
+    const ecm = document.getElementById('exportConfirmModal');
+    if (ecm && !ecm.classList.contains('hidden')) { App.closeExportConfirm(); return; }
+    const sdm = document.getElementById('saveDialogModal');
+    if (sdm && !sdm.classList.contains('hidden')) { App.closeSaveDialog(); return; }
     if (App.cancelPaste && App.cancelPaste()) return;
     if (App.pickMode) { App.endPick(); return; }
     if (App.activeTool === 'select' && App.selection) { App.clearSelection(); return; }

@@ -25,13 +25,13 @@
       <img class="btn-ic" src="asset/icon/open.png" data-emoji="📂" alt="">
       <span data-en="Open" data-ru="Открыть">Open</span>
     </button>
-    <button id="btnSave" class="save desktop-only" data-en-title="Export clean game TMX without TNS properties and structure library" data-ru-title="Экспорт чистой игровой карты TMX без свойств TNS и библиотеки структур">
-      <img class="btn-ic" src="asset/icon/save.png" data-emoji="💾" alt="">
-      <span data-en="Export" data-ru="Экспорт">Export</span>
+    <button id="btnMerge" class="primary desktop-only" data-en-title="Merge multiple maps" data-ru-title="Склеить несколько карт">
+      <img class="btn-ic" src="asset/icon/merge.png" data-emoji="⌘" alt="">
+      <span data-en="Merge" data-ru="Склейка">Merge</span>
     </button>
-    <button id="btnSaveProject" class="save desktop-only" data-en-title="Download WebTiled project as .rwmod: TMX, properties, library, atlases and PNG preview" data-ru-title="Скачать проект WebTiled как .rwmod: TMX, свойства, библиотеку, атласы и PNG-превью">
+    <button id="btnSaveProject" class="save desktop-only" data-en-title="Save: rwmod project, TMX map or PNG screenshot" data-ru-title="Сохранить: проект rwmod, карту TMX или скриншот PNG">
       <img class="btn-ic" src="asset/icon/save.png" data-emoji="📦" alt="">
-      <span data-en="Save (Project)" data-ru="Проект">Save (Project)</span>
+      <span data-en="Save" data-ru="Сохранить">Save</span>
     </button>
 
     <div class="sep desktop-only"></div>
@@ -47,10 +47,6 @@
 
     <div class="sep desktop-only"></div>
 
-    <button id="btnMerge" data-en-title="Merge multiple maps" data-ru-title="Склеить несколько карт" class="desktop-only">
-      <img class="btn-ic" src="asset/icon/merge.png" data-emoji="⌘" alt="">
-      <span data-en="Merge" data-ru="Склейка">Merge</span>
-    </button>
     <button id="btnUtilsTop" data-en-title="Utilities" data-ru-title="Утилиты" class="desktop-only">
       <img class="btn-ic" src="asset/icon/settings.png" data-emoji="🛠" alt="">
       <span data-en="Utils" data-ru="Утилиты">Utils</span>
@@ -77,7 +73,7 @@
       <img class="btn-ic" src="asset/icon/docs.png" data-emoji="📖" alt="">
     </button>
 
-    <span id="appVersion" style="color:#fd4; font-size:11px; margin-left:auto; font-weight:bold">v0.9</span>
+    <span id="appVersion" style="color:#fd4; font-size:11px; margin-left:auto; font-weight:bold">v0.9.1</span>
 
     <button id="btnMobileBrush" class="mobile-only" data-en-title="Brush tool" data-ru-title="Инструмент кисти">
       <span class="mtool-icon">🖌</span>
@@ -104,11 +100,12 @@
       <canvas id="cv"></canvas>
       <section id="welcomeScreen" aria-label="Start screen">
         <div class="welcome-card">
-          <div class="welcome-logo">WebTiled <small>v0.9</small></div>
+          <div class="welcome-logo">WebTiled <small>v0.9.1</small></div>
           <p data-en="Create a map or open an existing WebTiled project to begin." data-ru="Создай карту или открой существующий проект WebTiled, чтобы начать.">Create a map or open an existing WebTiled project to begin.</p>
           <div class="welcome-actions">
             <button id="welcomeNew" class="welcome-primary" data-en="Create new map" data-ru="Создать новую карту">Create new map</button>
             <button id="welcomeOpen" class="welcome-primary" data-en="Load project" data-ru="Загрузить проект">Load project</button>
+            <button id="welcomeMerge" class="welcome-primary" data-en="Merge maps" data-ru="Склеить карты">Merge maps</button>
           </div>
           <button id="welcomeDocs" class="welcome-docs" data-en="Open documentation" data-ru="Открыть документацию">Open documentation</button>
         </div>
@@ -257,7 +254,7 @@
       </button>
       <button id="mapSaveBtn" class="mobile-action-btn save">
         <span class="ma-ic">💾</span>
-        <span class="ma-lbl" data-en="Export" data-ru="Экспорт">Export</span>
+        <span class="ma-lbl" data-en="Save" data-ru="Сохранить">Save</span>
       </button>
       <label class="mobile-field">
         <span class="ma-lbl" data-en="Filename" data-ru="Имя файла">Filename</span>
@@ -285,6 +282,10 @@
       <button id="utilSavePreview" class="mobile-action-btn">
         <span class="ma-ic">📷</span>
         <span class="ma-lbl" data-en="Save Preview" data-ru="Скриншот">Save Preview</span>
+      </button>
+      <button id="utilExportClean" class="mobile-action-btn" style="border-color:#8a3a3a;color:#ffb4b4" data-en-title="Export clean game TMX without TNS properties and structure library" data-ru-title="Экспорт чистой игровой карты TMX без свойств TNS и библиотеки структур">
+        <span class="ma-ic">💾</span>
+        <span class="ma-lbl" data-en="Export (clean TMX)" data-ru="Экспорт (чистый TMX)">Export (clean TMX)</span>
       </button>
       <button id="utilFit" class="mobile-action-btn">
         <span class="ma-ic">⤢</span>
@@ -323,6 +324,59 @@
         <div id="utilMirrorLayers" style="display:flex; flex-direction:column; gap:4px; margin-top:8px; max-height:120px; overflow-y:auto; font-size:11px; color:#ccc;"></div>
       </div>
 
+    </div>
+  </div>
+</div>
+
+<div id="exportConfirmModal" class="hidden" style="display:flex">
+  <div class="mobile-modal-dialog" style="max-width:462px">
+    <div class="mobile-modal-header">
+      <span data-en="EXPORT WARNING" data-ru="ВНИМАНИЕ: ЭКСПОРТ">EXPORT WARNING</span>
+      <button id="exportConfirmClose" type="button">×</button>
+    </div>
+    <div class="mobile-modal-body">
+      <p class="export-confirm-text" data-en="Make sure you have a saved copy of the map. Export may lead to irreversible consequences." data-ru="Убедитесь что у вас есть сохраненная версия карты, экспорт может привести к необратимым последствиям">Make sure you have a saved copy of the map. Export may lead to irreversible consequences.</p>
+      <div class="confirm-actions">
+        <button id="exportConfirmCancel" type="button" class="mobile-action-btn primary">
+          <span class="ma-lbl" data-en="Cancel" data-ru="Отмена">Cancel</span>
+        </button>
+        <button id="exportConfirmOk" type="button" class="mobile-action-btn" style="border-color:#8a3a3a;color:#ffb4b4">
+          <span class="ma-ic">💾</span>
+          <span class="ma-lbl" data-en="Export" data-ru="Экспортировать">Export</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="saveDialogModal" class="hidden" style="display:flex">
+  <div class="mobile-modal-dialog" style="max-width:440px">
+    <div class="mobile-modal-header">
+      <span data-en="SAVE" data-ru="СОХРАНИТЬ">SAVE</span>
+      <button id="saveDialogClose" type="button">×</button>
+    </div>
+    <div class="mobile-modal-body">
+      <button id="saveAsRwmodBtn" type="button" class="mobile-action-btn save save-choice-btn">
+        <span class="ma-ic">📦</span>
+        <span class="save-choice-text">
+          <span class="save-choice-title" data-en="Save as rwmod" data-ru="Сохранить как rwmod">Save as rwmod</span>
+          <span class="save-choice-sub" data-en="WebTiled project (.rwmod)" data-ru="Проект WebTiled (.rwmod)">WebTiled project (.rwmod)</span>
+        </span>
+      </button>
+      <button id="saveAsTmxBtn" type="button" class="mobile-action-btn save-choice-btn">
+        <span class="ma-ic">💾</span>
+        <span class="save-choice-text">
+          <span class="save-choice-title" data-en="Save TMX" data-ru="Сохранить TMX">Save TMX</span>
+          <span class="save-choice-sub" data-en="Map only" data-ru="Просто карта">Map only</span>
+        </span>
+      </button>
+      <button id="saveAsPngBtn" type="button" class="mobile-action-btn save-choice-btn">
+        <span class="ma-ic">📷</span>
+        <span class="save-choice-text">
+          <span class="save-choice-title" data-en="Save _map.png" data-ru="Сохранить _map.png">Save _map.png</span>
+          <span class="save-choice-sub" data-en="Screenshot" data-ru="Скриншот">Screenshot</span>
+        </span>
+      </button>
     </div>
   </div>
 </div>

@@ -19,7 +19,8 @@ App.loadNewMap = async function() {
     await RW.TMX.loadImages(parsed);
     await App.initFromParsed(parsed, 'new.tmx');
     if (App.statusEl) App.statusEl.textContent = 'New map: ' + App.mapModel.W + '×' + App.mapModel.H +
-      ' · layers: ' + App.mapModel.layerOrder.length;
+      ' · layers: ' + App.mapModel.layerOrder.length +
+      (App.lastRestoredTns ? ' · TNS restored: ' + App.lastRestoredTns : '');
   } catch (err) {
     console.error(err);
     if (App.statusEl) App.statusEl.textContent = 'New error: ' + err.message;
@@ -42,7 +43,8 @@ App.on('fileInput', 'change', async (e) => {
       await App.initFromParsed(parsed, file.name);
       if (App.statusEl) App.statusEl.textContent = 'OK ' + App.mapModel.W + '×' + App.mapModel.H +
         ' · tilesets: ' + App.mapModel.tilesets.length +
-        ' · layers: ' + App.mapModel.layerOrder.length;
+        ' · layers: ' + App.mapModel.layerOrder.length +
+        (App.lastRestoredTns ? ' · TNS restored: ' + App.lastRestoredTns : '');
     }
   } catch (err) {
     console.error(err);
@@ -73,6 +75,7 @@ App.openProjectArchive = async function(file, preloadedBytes) {
   if (App.statusEl) App.statusEl.textContent = 'OK ' + App.mapModel.W + '×' + App.mapModel.H +
     ' · tilesets: ' + App.mapModel.tilesets.length +
     ' · layers: ' + App.mapModel.layerOrder.length +
+    (App.lastRestoredTns ? ' · TNS restored: ' + App.lastRestoredTns : '') +
     ' · map: ' + picked.name;
   return true;
 };
@@ -121,9 +124,40 @@ App.pickArchiveMap = function(entries, archiveName) {
   });
 };
 
+// Кнопка Save открывает небольшое окно выбора: проект .rwmod, чистый TMX
+// («просто карта») или PNG-скриншот _map.png.
+App.openSaveDialog = function() {
+  if (!App.mapModel) { if (App.statusEl) App.statusEl.textContent = 'No map'; return; }
+  const mob = App.el('mapNameMobile');
+  if (mob && App.mapNameEl && mob.value) App.mapNameEl.value = mob.value;
+  const m = App.el('saveDialogModal');
+  if (!m) { App.exportMapProject(); return; }
+  m.classList.remove('hidden');
+};
+App.closeSaveDialog = function() {
+  const m = App.el('saveDialogModal');
+  if (m) m.classList.add('hidden');
+};
+
+// Чистый экспорт удаляет из TMX свойства TNS и библиотеку структур, поэтому
+// требует подтверждения.
+App.openExportConfirm = function() {
+  if (!App.mapModel) { if (App.statusEl) App.statusEl.textContent = 'No map'; return; }
+  const m = App.el('exportConfirmModal');
+  if (!m) { App.saveMapNow(); return; }
+  m.classList.remove('hidden');
+};
+App.closeExportConfirm = function() {
+  const m = App.el('exportConfirmModal');
+  if (m) m.classList.add('hidden');
+};
+App.requestExportClean = function() { App.openExportConfirm(); };
+// Save (кнопка, Ctrl+S, мобильное меню) — выбор способа сохранения.
+App.saveMap = function() { App.openSaveDialog(); };
+
 // Экспорт чистой игровой карты: TMX без types_config, библиотеки структур
 // и прочих webtiled_* свойств. Проектные данные остаются в App.mapModel.rawXml.
-App.saveMap = function() {
+App.saveMapNow = function() {
   if (!App.mapModel) { if (App.statusEl) App.statusEl.textContent = 'No map'; return; }
   try {
     const mob = App.el('mapNameMobile');
@@ -164,7 +198,8 @@ App.doMerge = function() {
       await App.initFromParsed(merged, 'merged.tmx');
       if (App.statusEl) App.statusEl.textContent = 'Merged: ' + merged.W + '×' + merged.H +
         ' · tilesets: ' + merged.tilesets.length +
-        ' · layers: ' + merged.layerOrder.length;
+        ' · layers: ' + merged.layerOrder.length +
+        (App.lastRestoredTns ? ' · TNS restored: ' + App.lastRestoredTns : '');
     }
   });
 };
@@ -607,6 +642,97 @@ App.importMiniTNS = async function(file, extraProp, properties, defaultName, pri
     App.L('" + type "', '» + тип «') + typeName + App.L('" · priority ', '» · приоритет ') + typePriority +
     (extraProp ? App.L(' · edge=', ' · край=') + extraProp + ' → Items' : '');
   return t;
+};
+
+// ═══════════════════════════════════════════════
+// TNS RESTORE (для экспортированных чистых карт)
+// ═══════════════════════════════════════════════
+// В чистом TMX нет types_config, но остаются тайлсеты MiniTNS 3×5 с именами
+// из библиотеки. Для каждого такого тайлсета возвращаем тип с тем же
+// раскладом solids/edges, приоритетом и свойствами из minitns.ini.
+App.restoreTnsFromTilesets = async function() {
+  const map = App.mapModel;
+  const model = App.typesModel;
+  if (!map || !model) return 0;
+  if (!RW.MiniTNSLib || typeof RW.MiniTNSLib.loadMeta !== 'function') return 0;
+
+  // Атлас ровно 3×5 тайлов (15 тайлов, 3 колонки).
+  const candidates = (map.tilesets || []).filter(ts =>
+    ts && ts.columns === 3 && ts.tilecount === 15);
+  if (!candidates.length) return 0;
+
+  let meta = [];
+  try { meta = await RW.MiniTNSLib.loadMeta(); }
+  catch (err) { console.warn('MiniTNS metadata load failed', err); return 0; }
+  if (!meta || !meta.length) return 0;
+
+  const byName = new Map();
+  for (const e of meta) byName.set(String(e.name || '').toLowerCase(), e);
+  const usedNames = new Set(model.types.map(t => String(t.name || '').toLowerCase()));
+  let restored = 0;
+
+  const tileIsEmpty = (ts, local) => {
+    const img = ts.image;
+    // Без картинки не можем отличить вариативный solid от пустоты —
+    // считаем пустым, чтобы не добавлять лишние solids.
+    if (!img || !img.naturalWidth) return true;
+    const w = ts.tileW || map.tw, h = ts.tileH || map.th;
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const g = cv.getContext('2d', { willReadFrequently: true });
+    g.clearRect(0, 0, w, h);
+    g.drawImage(img, (local % 3) * w, Math.floor(local / 3) * h, w, h, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h).data;
+    for (let i = 3; i < d.length; i += 4) if (d[i] !== 0) return false;
+    return true;
+  };
+
+  for (const ts of candidates) {
+    const key = String(ts.name || '').toLowerCase();
+    if (!key || usedNames.has(key)) continue;
+    const entry = byName.get(key);
+    if (!entry) continue;
+
+    const t = model.add(ts.name, entry.priority);
+    const g = (local) => Number(ts.firstgid + local);
+
+    const solidLocals = [4];
+    if (!tileIsEmpty(ts, 11)) solidLocals.push(11);
+    if (!tileIsEmpty(ts, 14)) solidLocals.push(14);
+
+    t.solids = [];
+    for (const local of solidLocals) {
+      t.solids.push({ tileID: g(local), weight: 1 });
+      if (entry.properties && Object.keys(entry.properties).length > 0) {
+        if (!ts.tiles[local]) ts.tiles[local] = { terrain: null, props: {} };
+        if (!ts.tiles[local].props) ts.tiles[local].props = {};
+        Object.assign(ts.tiles[local].props, entry.properties);
+      }
+    }
+
+    t.edges.NWo = g(0); t.edges.N = g(1); t.edges.NEo = g(2);
+    t.edges.W = g(3); t.edges.E = g(5);
+    t.edges.SWo = g(6); t.edges.S = g(7); t.edges.SEo = g(8);
+    t.edges.NWi = g(9); t.edges.NEi = g(10);
+    t.edges.SWi = g(12); t.edges.SEi = g(13);
+
+    if (entry.extraProp) {
+      t.edgeLayer = 'Items';
+      const solidSet = new Set(solidLocals);
+      for (let local = 0; local < 15; local++) {
+        if (solidSet.has(local)) continue;
+        if (tileIsEmpty(ts, local)) continue;
+        if (!ts.tiles[local]) ts.tiles[local] = { terrain: null, props: {} };
+        if (!ts.tiles[local].props) ts.tiles[local].props = {};
+        ts.tiles[local].props[entry.extraProp] = '';
+      }
+    }
+    ts._dirty = true;
+    usedNames.add(key);
+    restored++;
+  }
+  if (restored) App.invalidateMarkersCache();
+  return restored;
 };
 
 // ═══════════════════════════════════════════════

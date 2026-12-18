@@ -871,6 +871,31 @@ App.invalidateEntry = function(entry) {
 };
 
 // MIRROR MAP
+// Роли краёв TNS и куда они превращаются при отражении по X, Y или обоим осям.
+// Нужно для large-rock / large-cliff и прочих edge-тайлов, у которых может не
+// быть solid-тайла: генератор их не пересчитывает, поэтому заменяем сами.
+const MIRROR_EDGE_ROLE = {
+  x:  { N:'N', S:'S', E:'W', W:'E', NWo:'NEo', NEo:'NWo', SWo:'SEo', SEo:'SWo', NWi:'NEi', NEi:'NWi', SWi:'SEi', SEi:'SWi' },
+  y:  { N:'S', S:'N', E:'E', W:'W', NWo:'SWo', SWo:'NWo', NEo:'SEo', SEo:'NEo', NWi:'SWi', SWi:'NWi', NEi:'SEi', SEi:'NEi' },
+  xy: { N:'S', S:'N', E:'W', W:'E', NWo:'SEo', SEo:'NWo', NEo:'SWo', SWo:'NEo', NWi:'SEi', SEi:'NWi', NEi:'SWi', SWi:'NEi' }
+};
+
+// Карта tileID → tileID противоположной роли по всем типам с TNS.
+App.buildTnsMirrorMap = function(axis) {
+  const table = MIRROR_EDGE_ROLE[axis] || MIRROR_EDGE_ROLE.x;
+  const out = new Map();
+  const types = (App.typesModel && App.typesModel.types) || [];
+  for (const t of types) {
+    const e = t.edges || {};
+    for (const role in table) {
+      const from = Number(e[role]) || 0;
+      const to = Number(e[table[role]]) || 0;
+      if (from > 0 && to > 0 && from !== to && !out.has(from)) out.set(from, to);
+    }
+  }
+  return out;
+};
+
 App.mirrorMap = function(mode, layersToMirror) {
   const map = App.mapModel;
   if (!map) return;
@@ -878,35 +903,45 @@ App.mirrorMap = function(mode, layersToMirror) {
   const halfW = Math.floor(W / 2), halfH = Math.floor(H / 2);
   const undoData = [];
 
+  // Направленные edge-тайлы TNS при отражении меняются на противоположные:
+  // E→W, NWo→NEo и т.д. Для quad каждый угол получает свой тип отражения.
+  const edgeMirrors = {
+    x: App.buildTnsMirrorMap('x'),
+    y: App.buildTnsMirrorMap('y'),
+    xy: App.buildTnsMirrorMap('xy')
+  };
+
   for (const layerName of layersToMirror) {
     const data = map.layers[layerName];
     if (!data) continue;
     const changes = [];
     const orig = new Uint32Array(data);
-    // Важно: копируем ТОЧНЫЙ tile id, а не случайный solid того же типа.
-    // Иначе после зеркала края (autotile) строятся по разным id и карта
-    // перестаёт быть симметричной.
-    const getNewTile = (id) => id;
-    const apply = (tx, ty, sx, sy) => {
+    // Точный tile id сохраняется; меняются только направленные края TNS на
+    // противоположные роли. Обычные solid-тайлы и декор остаются как есть.
+    const getNewTile = (id, axis) => {
+      const m = edgeMirrors[axis];
+      return (m && m.get(id)) || id;
+    };
+    const apply = (tx, ty, sx, sy, axis) => {
       const idx = ty * W + tx;
       const srcIdx = sy * W + sx;
       const before = data[idx];
-      const after = getNewTile(orig[srcIdx]);
+      const after = getNewTile(orig[srcIdx], axis || 'x');
       if (before !== after) { data[idx] = after; changes.push({ idx, before, after }); }
     };
     if (mode === 'h') {
-      for (let y = 0; y < H; y++) for (let x = 0; x < halfW; x++) apply(W - 1 - x, y, x, y);
+      for (let y = 0; y < H; y++) for (let x = 0; x < halfW; x++) apply(W - 1 - x, y, x, y, 'x');
     } else if (mode === 'h_inv') {
-      for (let y = 0; y < H; y++) for (let x = 0; x < halfW; x++) apply(x, y, W - 1 - x, y);
+      for (let y = 0; y < H; y++) for (let x = 0; x < halfW; x++) apply(x, y, W - 1 - x, y, 'x');
     } else if (mode === 'v') {
-      for (let y = 0; y < halfH; y++) for (let x = 0; x < W; x++) apply(x, H - 1 - y, x, y);
+      for (let y = 0; y < halfH; y++) for (let x = 0; x < W; x++) apply(x, H - 1 - y, x, y, 'y');
     } else if (mode === 'v_inv') {
-      for (let y = 0; y < halfH; y++) for (let x = 0; x < W; x++) apply(x, y, x, H - 1 - y);
+      for (let y = 0; y < halfH; y++) for (let x = 0; x < W; x++) apply(x, y, x, H - 1 - y, 'y');
     } else if (mode === 'quad') {
       for (let y = 0; y < halfH; y++) for (let x = 0; x < halfW; x++) {
-        apply(W - 1 - x, y, x, y);
-        apply(x, H - 1 - y, x, y);
-        apply(W - 1 - x, H - 1 - y, x, y);
+        apply(W - 1 - x, y, x, y, 'x');
+        apply(x, H - 1 - y, x, y, 'y');
+        apply(W - 1 - x, H - 1 - y, x, y, 'xy');
       }
     }
     if (changes.length) undoData.push({ layer: layerName, changes });

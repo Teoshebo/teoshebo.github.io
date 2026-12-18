@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>WebTiled — Documentation · v0.9</title>
+<title>WebTiled — Documentation · v0.9.1</title>
 <style>
 /* ===== RESET & BASE ===== */
 *{box-sizing:border-box}
@@ -387,7 +387,7 @@ hr.doc-sep{
 <div class="lang-content active" data-lang="en">
 
 <h1>WEBTILED</h1>
-<p class="subtitle">Map editor for <strong>Rusted Warfare</strong> · <code>.tmx</code> format · <b style="color:#8cf">v0.9</b></p>
+<p class="subtitle">Map editor for <strong>Rusted Warfare</strong> · <code>.tmx</code> format · <b style="color:#8cf">v0.9.1</b></p>
 
 <!-- 1 -->
 <section id="en-s1">
@@ -407,11 +407,10 @@ hr.doc-sep{
 <thead><tr><th>Button</th><th>Action</th></tr></thead>
 <tbody>
 <tr><td><b>📂 Open</b></td><td>Open a <code>.tmx</code> map or an <code>.rwmod</code> project (a ZIP container). If the project contains several maps, a list appears and you choose which one to open</td></tr>
-<tr><td><b>💾 Export</b></td><td>Download a clean game <code>.tmx</code> (name from the field to the right) without WebTiled-only properties</td></tr>
-<tr><td><b>📦 Save (Project)</b></td><td>Download an <code>.rwmod</code> project (a ZIP container with the WebTiled TMX, editor properties, structure library and atlas projects) plus a PNG preview</td></tr>
-<tr><td><b>Utils</b></td><td>Open utilities; the button is beside <b>Merge</b></td></tr>
+<tr><td><b>⌘ Merge</b></td><td>Merge several maps (opens a modal window). Placed before <b>Save</b> and uses the same primary outline as <b>New</b> / <b>Open</b></td></tr>
+<tr><td><b>📦 Save</b></td><td>Open the small save dialog: <b>Save as rwmod</b> (<code>.rwmod</code> project ZIP with TMX, properties, library, atlases and PNG preview), <b>Save TMX</b> (<i>Map only</i> — clean game TMX) or <b>Save _map.png</b> (<i>Screenshot</i> — 500×500 PNG). Previously labelled <b>Save (Project)</b></td></tr>
+<tr><td><b>Utils</b></td><td>Open utilities: Save Preview, <b>Export (clean TMX)</b>, Fit, 1:1, fullscreen, size, reference and Map Mirror. Clean export is only here — it no longer sits in the top bar</td></tr>
 <tr><td><b>⤢ Size</b></td><td>Resize the map (W×H)</td></tr>
-<tr><td><b>⌘ Merge</b></td><td>Merge several maps (opens a modal window)</td></tr>
 <tr><td><b>📷 _map</b></td><td>Export the map to PNG <b>500×500</b> (keeps aspect ratio, empty space is black)</td></tr>
 <tr><td><b>Fit</b></td><td>Fit the view to the window</td></tr>
 <tr><td><b>1:1</b></td><td>Zoom 100%</td></tr>
@@ -420,6 +419,7 @@ hr.doc-sep{
 <tr><td><b>?</b></td><td>Help</td></tr>
 </tbody>
 </table>
+<div class="callout ok"><b>New in v0.9.1:</b> The start screen now offers three start options — <b>Create new map</b>, <b>Load project</b> and <b>Merge maps</b> — all with the same outline. <b>Save</b> (and <span class="kbd">Ctrl+S</span>) opens a small dialog with three choices: <b>Save as rwmod</b>, <b>Save TMX</b> (Map only) and <b>Save _map.png</b> (Screenshot). Export moved to Utils with a confirmation window, and exported maps restore their TNS types from matching 3×5 tilesets. Map Mirror now flips directional TNS edge tiles to the opposite roles (including <code>large-rock</code> and other edges without a solid); solids and decorations are copied unchanged.</div>
 <div class="callout ok"><b>New in v0.9:</b> The <b>Insert PNG</b> button next to <b>▶ Terrain</b> embeds a PNG as a new <code>embedded_png</code> tileset. Tilesets without a loaded image show a placeholder grid instead of disappearing, and their dropdown entry is marked with a red <code>⚠</code>. Saved TMX files are pretty-printed with indentation and wrapped base64. The UI now uses dark scrollbars everywhere, the left toolbar switches to two columns when it does not fit vertically, and the bottom-panel grabber is wider.</div>
 <div class="callout ok"><b>New in v0.8:</b> The interface switches between English and Russian at runtime, including dynamic panels, tooltips, dialogs and status messages. The empty-workspace start screen offers <b>Create new map</b>, <b>Load project</b> and documentation; editor controls stay disabled until a map is open. MiniTNS library imports take their priority from the second column of <code>MiniTNS.ini</code>. Atlas Builder now has a 256×256-tile workspace, rectangular selection, wheel zoom, middle-button pan, right-button move, HSV adjustment and 30-step undo/redo. UI panel state is remembered after reload.</div>
 
@@ -992,14 +992,13 @@ C D 5     SWi SEi ·</code></pre>
 <!-- 19 -->
 <section id="en-s19">
 <h2>19. Saving</h2>
-<p><span class="kbd">Ctrl+S</span> or the <b>💾 Export</b> button. The name is taken from the field to the right of <code>Export</code>. If the extension is not <code>.tmx</code> — it is added automatically. Export writes a clean game map without <code>types_config</code>, <code>webtiled_library</code>, <code>webtiled_atlases</code> or other <code>webtiled_*</code> properties; use <b>Save (Project)</b> to keep them.</p>
-<p>The file is saved via a browser download. The map contains:</p>
+<p><b>Save</b>, <span class="kbd">Ctrl+S</span> or the mobile <b>Save</b> button opens a small dialog with three choices:</p>
 <ul>
-<li>All layers in <code>layerOrder</code></li>
-<li>All tilesets (untouched — as they were; modified — rebuilt)</li>
-<li><code>types_config</code> in the map properties (JSON with all types)</li>
+<li><b>Save as rwmod</b> — downloads <code>&lt;map&gt;_project.rwmod</code>: a ZIP container with the WebTiled TMX project (layers, tilesets, <code>types_config</code>, <code>webtiled_library</code>, <code>webtiled_atlases</code> and other properties) plus a 500×500 PNG preview. This is the format for keeping and reopening the project in the editor.</li>
+<li><b>Save TMX — Map only</b> — downloads a clean game <code>&lt;map&gt;.tmx</code> without <code>types_config</code>, <code>webtiled_library</code>, <code>webtiled_atlases</code> or other <code>webtiled_*</code> properties. Choosing it shows the export confirmation window: <i>“Make sure you have a saved copy of the map. Export may lead to irreversible consequences.”</i> The filename is taken from the field in the top bar; if the extension is not <code>.tmx</code>, it is added automatically.</li>
+<li><b>Save _map.png — Screenshot</b> — downloads <code>&lt;map&gt;_map.png</code>, the same 500×500 PNG preview as the <b>Screenshot</b> button and <b>Utils → Save Preview</b>.</li>
 </ul>
-<p>Opens in <b>Rusted Warfare</b> or <b>Tiled</b>.</p>
+<p><b>Utils → Export (clean TMX)</b> performs the same clean TMX export directly (also with the confirmation window). Without editor metadata, the clean map opens in <b>Rusted Warfare</b> or <b>Tiled</b>; TNS types of matching 3×5 tilesets are restored automatically when the editor opens such a map.</p>
 </section>
 
 <section id="en-s20">
@@ -1017,12 +1016,14 @@ C D 5     SWi SEi ·</code></pre>
 <section id="en-s21">
 <h2>21. Project export and TMX compatibility</h2>
 <ul>
-<li><b>Save (Project)</b> creates an <code>.rwmod</code> file — a ZIP container with the WebTiled TMX project and a 500×500 PNG preview. The TMX retains editor properties, types configuration, the project structure library and atlas projects. <b>Open</b> also accepts <code>.rwmod</code> and <code>.zip</code>: the editor reads the TMX inside, and when the archive holds several maps it shows a list to pick the one to open.</li>
-<li><b>Export</b> downloads a clean game TMX: <code>types_config</code>, <code>webtiled_library</code>, <code>webtiled_atlases</code> and all other <code>webtiled_*</code> properties are removed. Baked atlas PNG tilesets stay in the map as normal <code>embedded_png</code> tilesets.</li>
+<li><b>Save → Save as rwmod</b> creates an <code>.rwmod</code> file — a ZIP container with the WebTiled TMX project and a 500×500 PNG preview. The TMX retains editor properties, types configuration, the project structure library and atlas projects. <b>Open</b> also accepts <code>.rwmod</code> and <code>.zip</code>: the editor reads the TMX inside, and when the archive holds several maps it shows a list to pick the one to open.</li>
+<li><b>Export (clean TMX)</b> lives in <b>Utils</b> and asks for confirmation. It downloads a clean game TMX: <code>types_config</code>, <code>webtiled_library</code>, <code>webtiled_atlases</code> and all other <code>webtiled_*</code> properties are removed. Baked atlas PNG tilesets stay in the map as normal <code>embedded_png</code> tilesets.</li>
+<li><b>TNS restoration for exported maps.</b> When a map is opened and has no <code>types_config</code>, the editor checks its tilesets: every 3×5-tile tileset whose name matches an entry in <code>minitns.ini</code> gets its TNS back automatically — solids (5th tile and optional variation tiles), all 12 edge roles, priority, properties and extra edge props from the library entry. Restored types show up in TYPES and as <code>Ground</code>/edge assignments, and are included again when the project is saved as <code>.rwmod</code>.</li>
+<li><b>Map Mirror and TNS edges.</b> Mirroring copies the exact tile IDs and flips directional TNS edge tiles to the opposite roles according to the mirror axis: left/right swaps E ↔ W and the corners; top/bottom swaps N ↔ S; diagonal mirrors both. This also covers <code>large-rock</code>, <code>large-cliff</code> and other edge tiles without a solid tile. Plain solids and non-edge decorations are copied unchanged.</li>
 <li>Layer data in Base64 with <code>zlib</code> or <code>gzip</code> compression is supported.</li>
 <li>External TSX references and atlas images may be fetched from the configured public asset paths for visual use in the editor. These fetched files are not embedded by this visual fallback.</li>
 </ul>
-<p>Use <b>Save (Project)</b> when you need to keep WebTiled-only data; use <b>Export</b> for a map that Rusted Warfare can load without editor metadata.</p>
+<p>Use <b>Save → Save as rwmod</b> when you need to keep WebTiled-only data; use <b>Save → Save TMX (Map only)</b> or <b>Utils → Export (clean TMX)</b> for a map that Rusted Warfare can load without editor metadata.</p>
 </section>
 
 </div><!-- /lang en -->
@@ -1034,7 +1035,7 @@ C D 5     SWi SEi ·</code></pre>
 <div class="lang-content" data-lang="ru">
 
 <h1>WEBTILED</h1>
-<p class="subtitle">Редактор карт для <strong>Rusted Warfare</strong> · формат <code>.tmx</code> · <b style="color:#8cf">v0.9</b></p>
+<p class="subtitle">Редактор карт для <strong>Rusted Warfare</strong> · формат <code>.tmx</code> · <b style="color:#8cf">v0.9.1</b></p>
 
 <!-- 1 -->
 <section id="ru-s1">
@@ -1054,11 +1055,10 @@ C D 5     SWi SEi ·</code></pre>
 <thead><tr><th>Кнопка</th><th>Что делает</th></tr></thead>
 <tbody>
 <tr><td><b>📂 Open</b></td><td>Открыть карту <code>.tmx</code> или проект <code>.rwmod</code> (ZIP-контейнер). Если внутри несколько карт, появляется список и открывается выбранная</td></tr>
-<tr><td><b>💾 Export</b></td><td>Скачать чистый игровой <code>.tmx</code> (имя из поля правее) без служебных свойств WebTiled</td></tr>
-<tr><td><b>📦 Save (Project)</b></td><td>Скачать проект <code>.rwmod</code> (ZIP-контейнер с TMX, служебными свойствами, библиотекой структур и проектами атласов) вместе с PNG-превью</td></tr>
+<tr><td><b>⌘ Merge</b></td><td>Склеить несколько карт (открывает модальное окно). Перенесена перед кнопкой <b>Save</b> и получила такую же обводку, как <b>New</b> / <b>Open</b></td></tr>
+<tr><td><b>📦 Save</b></td><td>Открывает небольшое окно сохранения: <b>Сохранить как rwmod</b> (<code>.rwmod</code> — ZIP-проект с TMX, свойствами, библиотекой, атласами и PNG-превью), <b>Сохранить TMX</b> (<i>Просто карта</i> — чистая игровая TMX) или <b>Сохранить _map.png</b> (<i>Скриншот</i> — PNG 500×500). Раньше кнопка называлась <b>Save (Project)</b></td></tr>
+<tr><td><b>Utils</b></td><td>Открыть инструменты: Сохранение превью, <b>Экспорт (чистый TMX)</b>, Fit, 1:1, полный экран, размер карты, референс и Зеркало карты. Чистый экспорт теперь только здесь — из верхней панели он убран</td></tr>
 <tr><td><b>⤢ Size</b></td><td>Изменить размер карты (W×H)</td></tr>
-<tr><td><b>⌘ Merge</b></td><td>Склеить несколько карт (открывает модальное окно)</td></tr>
-<tr><td><b>Utils</b></td><td>Открыть инструменты; кнопка расположена рядом с Merge</td></tr>
 <tr><td><b>📷 _map</b></td><td>Экспорт карты в PNG <b>500×500</b> (сохраняет пропорции, пустота — чёрная)</td></tr>
 <tr><td><b>Fit</b></td><td>Подогнать вид под окно</td></tr>
 <tr><td><b>1:1</b></td><td>Масштаб 100%</td></tr>
@@ -1067,6 +1067,7 @@ C D 5     SWi SEi ·</code></pre>
 <tr><td><b>?</b></td><td>Помощь</td></tr>
 </tbody>
 </table>
+<div class="callout ok"><b>Новое в v0.9.1:</b> Стартовый экран теперь предлагает три варианта начала — <b>Создать новую карту</b>, <b>Загрузить проект</b> и <b>Склеить карты</b> — с одинаковой обводкой. <b>Save</b> (и <span class="kbd">Ctrl+S</span>) открывает небольшое окно с тремя вариантами: <b>Сохранить как rwmod</b>, <b>Сохранить TMX</b> (Просто карта) и <b>Сохранить _map.png</b> (Скриншот). Export перенесён в Utils с окном подтверждения, а экспортированные карты восстанавливают TNS-типы по подходящим тайлсетам 3×5. Зеркало карты теперь заменяет направленные edge-тайлы TNS на противоположные роли (включая <code>large-rock</code> и прочие края без solid); solids и декор копируются без изменений.</div>
 <div class="callout ok"><b>Новое в v0.9:</b> Кнопка <b>Insert PNG</b> рядом с <b>▶ Terrain</b> встраивает PNG как новый тайлсет <code>embedded_png</code>. Тайлсеты без загруженного изображения показывают плейсхолдер-сетку вместо пустоты, а их пункт в списке помечается красным <code>⚠</code>. Сохранённый TMX форматируется с отступами и переносами base64. Все скроллбары интерфейса стали тёмными, левая панель инструментов при нехватке высоты переходит на два столбца, а грэббер нижней панели стал шире.</div>
 <div class="callout ok"><b>Новое в v0.8:</b> Интерфейс переключается между английским и русским на лету, включая динамические панели, тултипы, диалоги и статусы. При пустой рабочей области стартовый экран предлагает <b>Создать новую карту</b>, <b>Загрузить проект</b> и документацию; редакторские действия заблокированы до открытия карты. При импорте из MiniTNS Library приоритет берётся из второй колонки <code>MiniTNS.ini</code>. Редактор атласов получил поле 256×256 тайлов, выделение области, зум колёсиком, панорамирование СКМ, перенос ПКМ, HSV и историю на 30 действий. Состояние панелей восстанавливается после перезагрузки.</div>
 
@@ -1639,14 +1640,13 @@ C D 5     SWi SEi ·</code></pre>
 <!-- 19 -->
 <section id="ru-s19">
 <h2>19. Сохранение</h2>
-<p><span class="kbd">Ctrl+S</span> или кнопка <b>💾 Export</b>. Имя берётся из поля справа от <code>Export</code>. Если расширение не <code>.tmx</code> — добавляется автоматически. Export записывает чистую игровую карту без <code>types_config</code>, <code>webtiled_library</code>, <code>webtiled_atlases</code> и остальных свойств <code>webtiled_*</code>; для их сохранения используй <b>Save (Project)</b>.</p>
-<p>Файл сохраняется через браузерный download. Карта содержит:</p>
+<p><b>Save</b>, <span class="kbd">Ctrl+S</span> или мобильная кнопка <b>Сохранить</b> открывают небольшое окно с тремя вариантами:</p>
 <ul>
-<li>Все слои в порядке <code>layerOrder</code></li>
-<li>Все tileset'ы (нетронутые — как были, изменённые — пересобраны)</li>
-<li><code>types_config</code> в properties карты (JSON со всеми типами)</li>
+<li><b>Сохранить как rwmod</b> — скачивает <code>&lt;карта&gt;_project.rwmod</code>: ZIP-контейнер с TMX-проектом WebTiled (слои, тайлсеты, <code>types_config</code>, <code>webtiled_library</code>, <code>webtiled_atlases</code> и остальные свойства) и PNG-превью 500×500. Это формат для сохранения проекта и повторного открытия в редакторе.</li>
+<li><b>Сохранить TMX — Просто карта</b> — скачивает чистую игровую карту <code>&lt;карта&gt;.tmx</code> без <code>types_config</code>, <code>webtiled_library</code>, <code>webtiled_atlases</code> и остальных свойств <code>webtiled_*</code>. При выборе появляется окно подтверждения экспорта: <i>«Убедитесь что у вас есть сохраненная версия карты, экспорт может привести к необратимым последствиям»</i>. Имя файла берётся из поля в верхней панели; если расширения <code>.tmx</code> нет — оно добавляется автоматически.</li>
+<li><b>Сохранить _map.png — Скриншот</b> — скачивает <code>&lt;карта&gt;_map.png</code>, то же PNG-превью 500×500, что кнопка <b>Скриншот</b> и <b>Utils → Сохранение превью</b>.</li>
 </ul>
-<p>Открывается в <b>Rusted Warfare</b> или <b>Tiled</b>.</p>
+<p><b>Utils → Экспорт (чистый TMX)</b> выполняет тот же чистый экспорт TMX напрямую (тоже с окном подтверждения). Без служебных метаданных редактора чистая карта открывается в <b>Rusted Warfare</b> или <b>Tiled</b>; TNS-типы подходящих тайлсетов 3×5 восстанавливаются автоматически при открытии такой карты в редакторе.</p>
 </section>
 
 <section id="ru-s20">
@@ -1664,12 +1664,14 @@ C D 5     SWi SEi ·</code></pre>
 <section id="ru-s21">
 <h2>21. Экспорт проекта и совместимость TMX</h2>
 <ul>
-<li><b>Save (Project)</b> создаёт файл <code>.rwmod</code> — ZIP-контейнер с TMX-проектом WebTiled и PNG-превью 500×500. В TMX сохраняются служебные свойства редактора, конфигурация типов, библиотека структур проекта и проекты атласов. <b>Open</b> также принимает <code>.rwmod</code> и <code>.zip</code>: редактор читает TMX внутри, а если карт несколько — показывает список для выбора.</li>
-<li><b>Export</b> скачивает чистый игровой TMX: <code>types_config</code>, <code>webtiled_library</code>, <code>webtiled_atlases</code> и остальные свойства <code>webtiled_*</code> удаляются. Запечённые PNG-тайлсеты атласов остаются в карте как обычные тайлсеты с <code>embedded_png</code>.</li>
+<li><b>Save → Сохранить как rwmod</b> создаёт файл <code>.rwmod</code> — ZIP-контейнер с TMX-проектом WebTiled и PNG-превью 500×500. В TMX сохраняются служебные свойства редактора, конфигурация типов, библиотека структур проекта и проекты атласов. <b>Open</b> также принимает <code>.rwmod</code> и <code>.zip</code>: редактор читает TMX внутри, а если карт несколько — показывает список для выбора.</li>
+<li><b>Экспорт (чистый TMX)</b> находится в <b>Utils</b> и требует подтверждения. Скачивает чистый игровой TMX: <code>types_config</code>, <code>webtiled_library</code>, <code>webtiled_atlases</code> и остальные свойства <code>webtiled_*</code> удаляются. Запечённые PNG-тайлсеты атласов остаются в карте как обычные тайлсеты с <code>embedded_png</code>.</li>
+<li><b>Восстановление TNS для экспортированных карт.</b> При открытии карты без <code>types_config</code> редактор проверяет её тайлсеты: каждый тайлсет 3×5 тайлов, имя которого совпадает с записью в <code>minitns.ini</code>, автоматически получает свой TNS обратно — solids (5-й тайл и вариативные solid-тайлы), все 12 ролей краёв, приоритет, свойства и дополнительные edge-свойства из записи библиотеки. Восстановленные типы появляются в TYPES и для назначений <code>Ground</code>/краёв, а при сохранении проекта в <code>.rwmod</code> снова попадают в <code>types_config</code>.</li>
+<li><b>Зеркало карты и края TNS.</b> Зеркалирование копирует точные ID тайлов и заменяет направленные edge-тайлы TNS на противоположные по оси отражения: лево/право меняет E ↔ W и углы; верх/низ меняет N ↔ S; диагональ меняет обе оси. Это работает и для <code>large-rock</code>, <code>large-cliff</code> и прочих краёв без solid-тайла. Обычные solids и недекоративные тайлы копируются без изменений.</li>
 <li>Поддерживаются данные слоёв Base64 со сжатием <code>zlib</code> или <code>gzip</code>.</li>
 <li>Внешние ссылки TSX и PNG-атласы могут загружаться из настроенных публичных путей для визуального отображения в редакторе. Этот fallback не встраивает загруженные файлы в TMX.</li>
 </ul>
-<p>Используй <b>Save (Project)</b>, когда нужно сохранить данные WebTiled, и <b>Export</b> — для карты, которую Rusted Warfare загрузит без служебных метаданных редактора.</p>
+<p>Используй <b>Save → Сохранить как rwmod</b>, когда нужно сохранить данные WebTiled, и <b>Save → Сохранить TMX (Просто карта)</b> или <b>Utils → Экспорт (чистый TMX)</b> — для карты, которую Rusted Warfare загрузит без служебных метаданных редактора.</p>
 </section>
 
 </div><!-- /lang ru -->

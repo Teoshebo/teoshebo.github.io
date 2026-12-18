@@ -26,6 +26,7 @@ const L = (en, ru) => (RW.App && RW.App.L ? RW.App.L(en, ru) : en);
 let modalEl = null, gridEl = null, statusEl = null;
 let searchInputEl = null, sortBtnEl = null, tagsBarEl = null;
 let onPickCb = null, entries = [], loaded = false, loading = false, loadPromise = null;
+let metaList = null, metaPromise = null;
 let activePath = CANDIDATE_PATHS[0];
 let searchQuery = '', sortAsc = true;
 let activeTags = new Set();
@@ -128,6 +129,25 @@ async function resolvePath() {
     } catch (err) { }
   }
   return null;
+}
+
+// Только метаданные из minitns.ini (имя, приоритет, свойства, extraProp),
+// без загрузки PNG. Нужны для восстановления TNS по тайлсетам карты.
+async function loadMeta() {
+  if (metaList) return metaList;
+  if (metaPromise) return metaPromise;
+  metaPromise = (async () => {
+    try {
+      const resolved = await resolvePath();
+      if (!resolved) { metaList = []; return metaList; }
+      activePath = resolved.base;
+      metaList = resolved.list || [];
+      return metaList;
+    } finally {
+      metaPromise = null;
+    }
+  })();
+  return metaPromise;
 }
 
 async function loadLibrary() {
@@ -437,8 +457,9 @@ RW.MiniTNSLib = {
   open, close,
   isLoaded: () => loaded,
   entries: () => entries,
+  loadMeta: () => loadMeta(),
   ensureLoaded: () => loadLibrary(),
-  reload: () => { loaded = false; entries = []; loadPromise = null; },
+  reload: () => { loaded = false; entries = []; loadPromise = null; metaList = null; metaPromise = null; },
   currentPath: () => activePath,
   isTileEmpty,
   ALLOWED_PROPS,

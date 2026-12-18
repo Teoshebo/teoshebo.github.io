@@ -5,6 +5,7 @@ const App = RW.App;
 // Empty workspace actions mirror the approved top-bar actions.
 App.on('welcomeNew', 'click', () => App.el('btnNew')?.click());
 App.on('welcomeOpen', 'click', () => App.el('btnOpen')?.click());
+App.on('welcomeMerge', 'click', () => App.doMerge());
 App.on('welcomeDocs', 'click', () => App.el('btnDocs')?.click());
 App.setMapUIState(false);
 
@@ -176,13 +177,19 @@ App.setupMobileUI = function() {
 
   App.on('mapNewBtn', 'click', () => { App.closeMapModal(); App.loadNewMap(); });
   App.on('mapOpenBtn', 'click', () => { App.closeMapModal(); const f = App.el('fileInput'); if (f) f.click(); });
-  App.on('mapSaveBtn', 'click', App.saveMap);
+  App.on('mapSaveBtn', 'click', () => { App.closeMapModal(); App.openSaveDialog(); });
   App.on('mapResizeBtn', 'click', () => { App.closeMapModal(); App.doResize(); });
   App.on('mapMergeBtn', 'click', () => { App.closeMapModal(); App.doMerge(); });
 
   App.on('utilSavePreview', 'click', () => { App.closeUtilityModal(); App.exportMapPNG(); });
-  App.on('utilExportProject', 'click', () => { App.closeUtilityModal(); App.exportMapProject(); });
-  App.on('utilExportClean', 'click', () => { App.closeUtilityModal(); App.exportMapClean(); });
+  App.on('utilExportClean', 'click', () => { App.closeUtilityModal(); App.requestExportClean(); });
+  App.on('exportConfirmClose', 'click', App.closeExportConfirm);
+  App.on('exportConfirmCancel', 'click', App.closeExportConfirm);
+  App.on('exportConfirmOk', 'click', () => { App.closeExportConfirm(); App.saveMapNow(); });
+  App.on('saveDialogClose', 'click', App.closeSaveDialog);
+  App.on('saveAsRwmodBtn', 'click', () => { App.closeSaveDialog(); App.exportMapProject(); });
+  App.on('saveAsTmxBtn', 'click', () => { App.closeSaveDialog(); App.requestExportClean(); });
+  App.on('saveAsPngBtn', 'click', () => { App.closeSaveDialog(); App.exportMapPNG(); });
   App.on('utilFit', 'click', () => { App.doFit(); App.closeUtilityModal(); });
   App.on('utilReset', 'click', () => { App.doReset(); App.closeUtilityModal(); });
   App.on('utilRef', 'click', () => { App.closeUtilityModal(); App.openRefModal(); });
@@ -200,6 +207,10 @@ App.setupMobileUI = function() {
   if (mm) mm.addEventListener('click', (e) => { if (e.target === mm) App.closeMapModal(); });
   const um = App.el('utilityModal');
   if (um) um.addEventListener('click', (e) => { if (e.target === um) App.closeUtilityModal(); });
+  const ecm = App.el('exportConfirmModal');
+  if (ecm) ecm.addEventListener('click', (e) => { if (e.target === ecm) App.closeExportConfirm(); });
+  const sdm = App.el('saveDialogModal');
+  if (sdm) sdm.addEventListener('click', (e) => { if (e.target === sdm) App.closeSaveDialog(); });
   const rm = App.el('refModal');
   if (rm) rm.addEventListener('click', (e) => { if (e.target === rm) App.closeRefModal(); });
 
@@ -503,8 +514,7 @@ App.autoSwitchBottomTabForTool = function(toolId) {
 App.on('btnUndo', 'click', App.doUndo);
 App.on('btnRedo', 'click', App.doRedo);
 App.on('btnOpen', 'click', () => { const f = App.el('fileInput'); if (f) f.click(); });
-  App.on('btnSave', 'click', App.saveMap);
-App.on('btnSaveProject', 'click', App.exportMapProject);
+App.on('btnSaveProject', 'click', App.openSaveDialog);
 App.on('btnNew', 'click', App.loadNewMap);
 App.on('btnMerge', 'click', App.doMerge);
 App.on('btnUtilsTop', 'click', App.openUtilityModal);

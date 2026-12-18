@@ -528,6 +528,18 @@
     }
     App.activeTypeId = App.typesModel.types.length ? App.typesModel.types[0].id : null;
 
+    // Экспортированные чистые карты не содержат types_config. Если в такой
+    // карте остались тайлсеты MiniTNS 3×5 с именами из библиотеки —
+    // возвращаем соответствующие TNS (solids, edges, priority, свойства).
+    App.lastRestoredTns = 0;
+    if (!parsed.typesConfigRaw && typeof App.restoreTnsFromTilesets === 'function') {
+      try { App.lastRestoredTns = await App.restoreTnsFromTilesets(); }
+      catch (err) { console.warn('TNS restore fail', err); }
+      if (App.lastRestoredTns && !App.activeTypeId && App.typesModel.types.length) {
+        App.activeTypeId = App.typesModel.types[0].id;
+      }
+    }
+
     // Библиотека структур является частью текущего проекта, не браузерного хранилища.
     if (typeof App.importProjectLibrary === 'function') {
       try { App.importProjectLibrary(parsed.libraryRaw || ''); }
