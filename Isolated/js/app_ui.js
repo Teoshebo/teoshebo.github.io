@@ -79,7 +79,7 @@ const runMirror = (mode) => {
   const list = App.el('utilMirrorLayers');
   if (!list) return;
   const checked = Array.from(list.querySelectorAll('input[type=checkbox]:checked')).map(cb => cb.value);
-  if (!checked.length) { alert('Выбери хотя бы один слой'); return; }
+  if (!checked.length) { alert(App.L('Select at least one layer', 'Выбери хотя бы один слой')); return; }
   App.mirrorMap(mode, checked);
   App.closeUtilityModal();
 };
@@ -368,7 +368,7 @@ App.openGeneratorWindow = function() {
     modal = document.createElement('div');
     modal.id = 'generatorModal';
     modal.className = 'generator-modal hidden';
-    modal.innerHTML = '<div class="generator-dialog"><div class="generator-header"><b>GENERATOR</b><button type="button" title="Закрыть">×</button></div><div class="generator-content"></div></div>';
+    modal.innerHTML = '<div class="generator-dialog"><div class="generator-header"><b>GENERATOR</b><button type="button" title="' + App.L('Close', 'Закрыть') + '">×</button></div><div class="generator-content"></div></div>';
     document.body.appendChild(modal);
     const close = () => {
       modal.classList.add('hidden');
@@ -573,7 +573,8 @@ App.setGuideMode = function(mode) {
     App.guideDrawStart = null;
     App.guideDrawCurrent = null;
   }
-  if (App.statusEl) App.statusEl.textContent = 'Guide mode: ' + mode;
+  if (App.statusEl) App.statusEl.textContent = App.L('Guide mode: ', 'Режим направляющих: ') +
+    App.L(mode === 'create' ? 'create' : 'select', mode === 'create' ? 'создание' : 'выбор');
 };
 
 App.setGuideType = function(type) {
@@ -653,7 +654,7 @@ App.clearGuides = function() {
 
 App.on('btnClearGuides', 'click', () => {
   if (!App.helpers || !App.helpers.length) return;
-  if (confirm('Удалить все guides?')) App.clearGuides();
+  if (confirm(App.L('Delete all guides?', 'Удалить все guides?'))) App.clearGuides();
 });
 
 document.querySelectorAll('.guide-type-btn').forEach(btn => {
@@ -674,6 +675,7 @@ App.on('symAD', 'change', (e) => { App.guideSymmetry.ad = e.target.checked; });
 // complete and immediate (no stale English/Russian labels).
 // ═══════════════════════════════════════════════
 App.refreshLanguageUI = function() {
+  if (typeof App.refreshStatusLog === 'function') App.refreshStatusLog();
   if (typeof App.buildTools === 'function') App.buildTools();
   if (typeof App.updateMobileBrushBtn === 'function') App.updateMobileBrushBtn();
   if (App.layersPanel && typeof App.layersPanel.build === 'function') App.layersPanel.build();

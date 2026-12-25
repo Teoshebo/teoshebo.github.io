@@ -1,6 +1,7 @@
 (function(RW){
 'use strict';
 const HM = RW.HM = RW.HM || {};
+const L = (en, ru) => (RW.App && RW.App.L ? RW.App.L(en, ru) : (ru != null ? ru : en));
 
 // ═══════════════════════════════════════════════
 // GENERATOR PANEL
@@ -14,10 +15,30 @@ class HMGeneratorPanel {
     this.rivers = [];
     this.points = null;
     this.previewCanvas = null;
+    this.pngStatusEl = null;
+    this._i18n = [];
+  }
+
+  loc(el, en, ru) {
+    const apply = () => { el.textContent = L(en, ru); };
+    apply();
+    this._i18n.push(apply);
+    return el;
+  }
+
+  relocalize() {
+    if (Array.isArray(this._i18n)) for (const apply of this._i18n) apply();
+    this.updatePngStatus();
+    this.renderStatus();
   }
 
   build() {
     this.root.innerHTML = '';
+    this._i18n = [];
+    this.pngStatusEl = null;
+    this._statusFn = null;
+    this._statusText = null;
+    this._statusCls = null;
 
     const wrap = document.createElement('div');
     wrap.className = 'hm-panel';
@@ -29,40 +50,40 @@ class HMGeneratorPanel {
       wrap.appendChild(this.referencePanel.build());
     }
 
-    wrap.appendChild(this.section('PROCEDURAL GENERATION', () => {
+    wrap.appendChild(this.section('PROCEDURAL GENERATION', 'ПРОЦЕДУРНАЯ ГЕНЕРАЦИЯ', () => {
       const g = this.grid();
-      g.appendChild(this.field('WIDTH', 'hm_w', 'number', 256, { min: 32, max: 2048 }));
-      g.appendChild(this.field('HEIGHT', 'hm_h', 'number', 256, { min: 32, max: 2048 }));
-      g.appendChild(this.field('LEVELS', 'hm_levels', 'number', 10, { min: 3, max: 14 }));
-      g.appendChild(this.field('FLATTEN BOTTOM', 'hm_flatten', 'number', 3, { min: 0, max: 10 }));
-      g.appendChild(this.field('NOISE SCALE', 'hm_nscale', 'number', 160, { min: 30, max: 600 }));
-      g.appendChild(this.field('OCTAVES', 'hm_oct', 'number', 3, { min: 1, max: 6 }));
-      g.appendChild(this.field('PLAYABLE %', 'hm_flat', 'number', 15, { min: 5, max: 90 }));
-      g.appendChild(this.field('EDGE BIAS', 'hm_edge', 'number', 0, { min: -6, max: 6, step: 0.1 }));
-      g.appendChild(this.field('EDGE CURVE', 'hm_edgepow', 'number', 1, { min: 0.3, max: 4, step: 0.1 }));
-      g.appendChild(this.field('SYMMETRY', 'hm_sym', 'select', 'rotate-180', {
+      g.appendChild(this.field('WIDTH', 'ШИРИНА', 'hm_w', 'number', 256, { min: 32, max: 2048 }));
+      g.appendChild(this.field('HEIGHT', 'ВЫСОТА', 'hm_h', 'number', 256, { min: 32, max: 2048 }));
+      g.appendChild(this.field('LEVELS', 'УРОВНИ', 'hm_levels', 'number', 10, { min: 3, max: 14 }));
+      g.appendChild(this.field('FLATTEN BOTTOM', 'СГЛАДИТЬ НИЗ', 'hm_flatten', 'number', 3, { min: 0, max: 10 }));
+      g.appendChild(this.field('NOISE SCALE', 'МАСШТАБ ШУМА', 'hm_nscale', 'number', 160, { min: 30, max: 600 }));
+      g.appendChild(this.field('OCTAVES', 'ОКТАВЫ', 'hm_oct', 'number', 3, { min: 1, max: 6 }));
+      g.appendChild(this.field('PLAYABLE %', 'ИГРОВАЯ %', 'hm_flat', 'number', 15, { min: 5, max: 90 }));
+      g.appendChild(this.field('EDGE BIAS', 'СМЕЩЕНИЕ КРАЯ', 'hm_edge', 'number', 0, { min: -6, max: 6, step: 0.1 }));
+      g.appendChild(this.field('EDGE CURVE', 'КРИВАЯ КРАЯ', 'hm_edgepow', 'number', 1, { min: 0.3, max: 4, step: 0.1 }));
+      g.appendChild(this.field('SYMMETRY', 'СИММЕТРИЯ', 'hm_sym', 'select', 'rotate-180', {
         options: [
-          ['none','none'], ['mirror-x','mirror X'], ['mirror-y','mirror Y'],
-          ['rotate-180','rotate 180°'], ['quad','quad'],
-          ['diag','diag'], ['anti-diag','anti-diag']
+          ['none', 'none', 'нет'], ['mirror-x', 'mirror X', 'зеркало X'], ['mirror-y', 'mirror Y', 'зеркало Y'],
+          ['rotate-180', 'rotate 180°', 'поворот 180°'], ['quad', 'quad', 'квадро'],
+          ['diag', 'diag', 'диаг.'], ['anti-diag', 'anti-diag', 'антидиаг.']
         ]
       }));
-      g.appendChild(this.field('SYM STRENGTH', 'hm_symstr', 'number', 0.8, { min: 0, max: 1, step: 0.05 }));
-      g.appendChild(this.field('PASSES', 'hm_passes', 'number', 8, { min: 0, max: 80 }));
-      g.appendChild(this.field('PASS W', 'hm_pw', 'number', 2, { min: 1, max: 8 }));
-      g.appendChild(this.field('PASS LEN', 'hm_plen', 'number', 50, { min: 5, max: 300 }));
-      g.appendChild(this.field('SEED', 'hm_seed', 'number', 651422, {}));
+      g.appendChild(this.field('SYM STRENGTH', 'СИЛА СИММЕТРИИ', 'hm_symstr', 'number', 0.8, { min: 0, max: 1, step: 0.05 }));
+      g.appendChild(this.field('PASSES', 'ПРОХОДЫ', 'hm_passes', 'number', 8, { min: 0, max: 80 }));
+      g.appendChild(this.field('PASS W', 'ШИРИНА ПРОХОДА', 'hm_pw', 'number', 2, { min: 1, max: 8 }));
+      g.appendChild(this.field('PASS LEN', 'ДЛИНА ПРОХОДА', 'hm_plen', 'number', 50, { min: 5, max: 300 }));
+      g.appendChild(this.field('SEED', 'СИД', 'hm_seed', 'number', 651422, {}));
       return g;
     }));
 
     wrap.appendChild(this.btnRow([
-      { id: 'hm_gen', text: 'GENERATE', cls: 'primary', onClick: () => this.doGenerate() },
-      { id: 'hm_rand', text: 'RANDOM SEED', onClick: () => {
+      { id: 'hm_gen', en: 'GENERATE', ru: 'СГЕНЕРИРОВАТЬ', cls: 'primary', onClick: () => this.doGenerate() },
+      { id: 'hm_rand', en: 'RANDOM SEED', ru: 'СЛУЧАЙНЫЙ SEED', onClick: () => {
         document.getElementById('hm_seed').value = Math.floor(Math.random()*1e6);
       }}
     ]));
 
-    wrap.appendChild(this.section('PNG IMPORT (base heightmap)', () => {
+    wrap.appendChild(this.section('PNG IMPORT (base heightmap)', 'ИМПОРТ PNG (базовый heightmap)', () => {
       const box = document.createElement('div');
       box.style.display = 'flex';
       box.style.gap = '8px';
@@ -85,14 +106,14 @@ class HMGeneratorPanel {
           this.updatePngStatus();
           this.renderPreview();
         } catch (err) {
-          this.status('Ошибка PNG: ' + err.message, 'err');
+          this.status(() => L('PNG error: ', 'Ошибка PNG: ') + err.message, 'err');
         }
         e.target.value = '';
       });
       box.appendChild(inp);
 
       const btnClear = document.createElement('button');
-      btnClear.textContent = 'CLEAR';
+      this.loc(btnClear, 'CLEAR', 'CLEAR');
       btnClear.className = 'danger';
       btnClear.style.background = '#3a1a1a';
       btnClear.style.borderColor = '#833';
@@ -113,45 +134,46 @@ class HMGeneratorPanel {
       status.id = 'hm_pngStatus';
       status.style.fontSize = '10px';
       status.style.color = '#8cf';
-      status.textContent = 'PNG не загружен';
+      this.pngStatusEl = status;
+      this.updatePngStatus();
       box.appendChild(status);
 
       return box;
     }));
 
-    wrap.appendChild(this.section('RIVERS', () => {
+    wrap.appendChild(this.section('RIVERS', 'РЕКИ', () => {
       const g = this.grid();
-      g.appendChild(this.field('ENABLE', 'hm_rivOn', 'checkbox', true, {}));
-      g.appendChild(this.field('SMOOTH', 'hm_rivSmooth', 'number', 50, { min: 0, max: 120 }));
+      g.appendChild(this.field('ENABLE', 'ВКЛЮЧИТЬ', 'hm_rivOn', 'checkbox', true, {}));
+      g.appendChild(this.field('SMOOTH', 'СГЛАЖИВАНИЕ', 'hm_rivSmooth', 'number', 50, { min: 0, max: 120 }));
       return g;
     }));
 
     wrap.appendChild(this.btnRow([
-      { id: 'hm_riv_auto', text: '+ AUTO RIVER', onClick: () => this.addAutoRiver() },
-      { id: 'hm_riv_clr', text: 'CLEAR', cls: 'danger', onClick: () => {
+      { id: 'hm_riv_auto', en: '+ AUTO RIVER', ru: '+ АВТОРЕКА', onClick: () => this.addAutoRiver() },
+      { id: 'hm_riv_clr', en: 'CLEAR', ru: 'CLEAR', cls: 'danger', onClick: () => {
         this.rivers = []; this.renderPreview();
       }}
     ]));
 
-    wrap.appendChild(this.section('AUTO POINTS', () => {
+    wrap.appendChild(this.section('AUTO POINTS', 'АВТО-ТОЧКИ', () => {
       const g = this.grid();
-      g.appendChild(this.field('PLAYERS', 'hm_aP', 'number', 2, { min: 1, max: 5 }));
-      g.appendChild(this.field('HOME / PLAYER', 'hm_aK', 'number', 1, { min: 0, max: 6 }));
-      g.appendChild(this.field('FRONT PTS', 'hm_aF', 'number', 4, { min: 0, max: 20 }));
-      g.appendChild(this.field('SPREAD', 'hm_aspr', 'number', 1, { min: 0.5, max: 2, step: 0.1 }));
-      g.appendChild(this.field('EDGE MARGIN %', 'hm_aedge', 'number', 10, { min: 0, max: 30 }));
-      g.appendChild(this.field('HEIGHT MARGIN', 'hm_aheight', 'number', 10, { min: 0, max: 40 }));
+      g.appendChild(this.field('PLAYERS', 'ИГРОКИ', 'hm_aP', 'number', 2, { min: 1, max: 5 }));
+      g.appendChild(this.field('HOME / PLAYER', 'ДОМ / ИГРОК', 'hm_aK', 'number', 1, { min: 0, max: 6 }));
+      g.appendChild(this.field('FRONT PTS', 'ПЕРЕДОВЫЕ ТОЧКИ', 'hm_aF', 'number', 4, { min: 0, max: 20 }));
+      g.appendChild(this.field('SPREAD', 'РАЗБРОС', 'hm_aspr', 'number', 1, { min: 0.5, max: 2, step: 0.1 }));
+      g.appendChild(this.field('EDGE MARGIN %', 'ОТСТУП ОТ КРАЯ %', 'hm_aedge', 'number', 10, { min: 0, max: 30 }));
+      g.appendChild(this.field('HEIGHT MARGIN', 'ЗАПАС ВЫСОТЫ', 'hm_aheight', 'number', 10, { min: 0, max: 40 }));
       return g;
     }));
 
     wrap.appendChild(this.btnRow([
-      { id: 'hm_pts_gen', text: 'GENERATE POINTS', cls: 'good', onClick: () => this.doGeneratePoints() },
-      { id: 'hm_pts_clr', text: 'CLEAR', cls: 'danger', onClick: () => {
+      { id: 'hm_pts_gen', en: 'GENERATE POINTS', ru: 'СГЕНЕРИРОВАТЬ ТОЧКИ', cls: 'good', onClick: () => this.doGeneratePoints() },
+      { id: 'hm_pts_clr', en: 'CLEAR', ru: 'CLEAR', cls: 'danger', onClick: () => {
         this.points = null; this.renderPreview();
       }}
     ]));
 
-    wrap.appendChild(this.section('PREVIEW', () => {
+    wrap.appendChild(this.section('PREVIEW', 'ПРЕДПРОСМОТР', () => {
       const cv = document.createElement('canvas');
       cv.id = 'hm_preview';
       cv.width = 256; cv.height = 256;
@@ -164,32 +186,32 @@ class HMGeneratorPanel {
       return cv;
     }));
 
-    wrap.appendChild(this.section('APPLY TO MAP', () => {
+    wrap.appendChild(this.section('APPLY TO MAP', 'ПРИМЕНИТЬ К КАРТЕ', () => {
       const g = this.grid();
-      g.appendChild(this.field('TARGET LAYER', 'hm_target', 'text', 'Ground', {}));
-      g.appendChild(this.field('EDGE LAYER', 'hm_edgeLayer', 'text', 'Items0', {}));
+      g.appendChild(this.field('TARGET LAYER', 'ЦЕЛЕВОЙ СЛОЙ', 'hm_target', 'text', 'Ground', {}));
+      g.appendChild(this.field('EDGE LAYER', 'СЛОЙ КРАЁВ', 'hm_edgeLayer', 'text', 'Items0', {}));
       return g;
     }));
 
     wrap.appendChild(this.btnRow([
-      { id: 'hm_apply', text: 'APPLY', cls: 'primary', onClick: () => this.doApply() }
+      { id: 'hm_apply', en: 'APPLY', ru: 'ПРИМЕНИТЬ', cls: 'primary', onClick: () => this.doApply() }
     ]));
 
     const rep = document.createElement('div');
     rep.id = 'hm_report';
     rep.className = 'report';
-    rep.textContent = 'Готов.';
     wrap.appendChild(rep);
 
     this.root.appendChild(wrap);
+    this.status(() => L('Ready.', 'Готов.'));
   }
 
-  section(title, contentFn) {
+  section(en, ru, contentFn) {
     const s = document.createElement('div');
     s.className = 'hm-section';
     const t = document.createElement('div');
     t.className = 'hm-section-title';
-    t.textContent = title;
+    this.loc(t, en, ru);
     s.appendChild(t);
     const content = contentFn();
     if (content) s.appendChild(content);
@@ -200,19 +222,20 @@ class HMGeneratorPanel {
     g.className = 'hm-grid';
     return g;
   }
-  field(label, id, type, value, opts) {
+  field(labelEn, labelRu, id, type, value, opts) {
     const l = document.createElement('label');
     l.className = 'hm-field';
     const span = document.createElement('span');
-    span.textContent = label;
+    this.loc(span, labelEn, labelRu);
     l.appendChild(span);
 
     let input;
     if (type === 'select') {
       input = document.createElement('select');
-      for (const [v, txt] of (opts.options || [])) {
+      for (const opt of (opts.options || [])) {
         const o = document.createElement('option');
-        o.value = v; o.textContent = txt;
+        o.value = opt[0];
+        this.loc(o, opt[1], opt[2] != null ? opt[2] : opt[1]);
         input.appendChild(o);
       }
       input.value = value;
@@ -238,7 +261,7 @@ class HMGeneratorPanel {
     for (const b of btns) {
       const el = document.createElement('button');
       el.id = b.id;
-      el.textContent = b.text;
+      this.loc(el, b.en, b.ru != null ? b.ru : b.en);
       if (b.cls) el.classList.add(b.cls);
       el.addEventListener('click', b.onClick);
       row.appendChild(el);
@@ -247,17 +270,26 @@ class HMGeneratorPanel {
   }
 
   status(text, cls) {
+    this._statusFn = (typeof text === 'function') ? text : null;
+    this._statusText = (typeof text === 'function') ? null : text;
+    this._statusCls = cls || null;
+    this.renderStatus();
+  }
+
+  renderStatus() {
     const rep = document.getElementById('hm_report');
     if (!rep) return;
-    rep.innerHTML = cls ? '<span class="' + cls + '">' + text + '</span>' : text;
+    const text = this._statusFn ? this._statusFn() : this._statusText;
+    if (text == null) return;
+    rep.innerHTML = this._statusCls ? '<span class="' + this._statusCls + '">' + text + '</span>' : text;
   }
 
   updatePngStatus() {
-    const el = document.getElementById('hm_pngStatus');
+    const el = this.pngStatusEl || document.getElementById('hm_pngStatus');
     if (!el) return;
     el.textContent = this.importedPNG
       ? 'PNG: ' + this.importedPNG.name + ' (' + this.importedPNG.w + '×' + this.importedPNG.h + ')'
-      : 'PNG не загружен';
+      : L('PNG not loaded', 'PNG не загружен');
   }
 
   collectOpts() {
@@ -281,7 +313,7 @@ class HMGeneratorPanel {
 
   doGenerate() {
     const opts = this.collectOpts();
-    if (opts.w < 2 || opts.h < 2) { this.status('W/H слишком малы', 'err'); return; }
+    if (opts.w < 2 || opts.h < 2) { this.status(() => L('W/H too small', 'W/H слишком малы'), 'err'); return; }
 
     let level, w, h, levels, floorIdx;
 
@@ -306,11 +338,11 @@ class HMGeneratorPanel {
 
     this.level = { level, w, h, levels, floorIdx };
     this.renderPreview();
-    this.status('GENERATE ok · ' + w + '×' + h + ' · уровней ' + levels);
+    this.status(() => L('GENERATE ok', 'GENERATE ok') + ' · ' + w + '×' + h + ' · ' + L('levels', 'уровней') + ' ' + levels);
   }
 
   addAutoRiver() {
-    if (!this.level) { this.status('Сначала GENERATE', 'err'); return; }
+    if (!this.level) { this.status(() => L('GENERATE first', 'Сначала GENERATE'), 'err'); return; }
     const { w, h } = this.level;
     const horiz = Math.random() < 0.5;
     const pts = [];
@@ -330,11 +362,12 @@ class HMGeneratorPanel {
     }
     this.rivers.push({ points: pts });
     this.renderPreview();
-    this.status('Добавлена река #' + this.rivers.length);
+    const riverNo = this.rivers.length;
+    this.status(() => L('River added', 'Добавлена река') + ' #' + riverNo);
   }
 
   doGeneratePoints() {
-    if (!this.level) { this.status('Сначала GENERATE', 'err'); return; }
+    if (!this.level) { this.status(() => L('GENERATE first', 'Сначала GENERATE'), 'err'); return; }
     const num = id => parseFloat(document.getElementById(id).value) || 0;
     const opts = {
       level: this.level.level, w: this.level.w, h: this.level.h,
@@ -350,7 +383,7 @@ class HMGeneratorPanel {
     const res = HM.generatePoints(opts);
     this.points = res;
     this.renderPreview();
-    this.status('POINTS: ' + res.starts.length + ' стартов, ' + res.respools.length + ' respools');
+    this.status(() => L('POINTS: ', 'POINTS: ') + res.starts.length + L(' starts, ', ' стартов, ') + res.respools.length + L(' respools', ' respools'));
   }
 
   renderPreview() {
@@ -392,11 +425,11 @@ class HMGeneratorPanel {
   }
 
   doApply() {
-    if (!this.level) { this.status('Сначала GENERATE', 'err'); return; }
+    if (!this.level) { this.status(() => L('GENERATE first', 'Сначала GENERATE'), 'err'); return; }
     const mapModel = this.ctx.getMap();
     const typesModel = this.ctx.getTypesModel();
     const generator = this.ctx.getGenerator();
-    if (!mapModel) { this.status('Нет карты', 'err'); return; }
+    if (!mapModel) { this.status(() => L('No map', 'Нет карты'), 'err'); return; }
 
     const targetLayer = document.getElementById('hm_target').value.trim() || 'Ground';
     const edgeLayer   = document.getElementById('hm_edgeLayer').value.trim() || 'Items0';
@@ -408,13 +441,13 @@ class HMGeneratorPanel {
       levels: this.level.levels,
       targetLayer, edgeLayer
     });
-    if (!res.ok) { this.status('APPLY: ' + res.error, 'err'); return; }
+    if (!res.ok) { this.status(() => L('APPLY: ', 'APPLY: ') + res.error, 'err'); return; }
 
     HM.commitToUndo(mapModel, res);
     const r = this.ctx.getRenderer();
     if (r) { r.invalidate(); r.render(); }
-    this.status('APPLY ok: ' + res.changesTarget.length + ' клеток в ' +
-      targetLayer + ', ' + res.changesEdge.length + ' в ' + edgeLayer);
+    this.status(() => L('APPLY ok', 'APPLY ok') + ': ' + res.changesTarget.length + L(' cells in ', ' клеток в ') +
+      targetLayer + ', ' + res.changesEdge.length + L(' in ', ' в ') + edgeLayer);
   }
 }
 
@@ -434,32 +467,50 @@ class HMView3DPanel {
     this.pngW = 0; this.pngH = 0;
     this._texCache = new Map();
     this._lastSourceInfo = '';
+    this._i18n = [];
+  }
+
+  loc(el, en, ru) {
+    const apply = () => { el.textContent = L(en, ru); };
+    apply();
+    this._i18n.push(apply);
+    return el;
+  }
+
+  relocalize() {
+    if (Array.isArray(this._i18n)) for (const apply of this._i18n) apply();
+    this.renderStatus();
   }
 
   build() {
     this.root.innerHTML = '';
+    this._i18n = [];
+    this._statusFn = null;
+    this._statusText = null;
     const wrap = document.createElement('div');
     wrap.className = 'hm-panel';
 
-    wrap.appendChild(this.section('SOURCE', () => {
+    wrap.appendChild(this.section('SOURCE', 'ИСТОЧНИК', () => {
       const g = document.createElement('div');
       g.className = 'hm-grid';
 
-      g.appendChild(this.select('HEIGHT SOURCE', 'v3_heightSrc', 'generator', [
-        ['generator', 'Generator / PNG'],
-        ['ground',    'Ground layer']
+      g.appendChild(this.select('HEIGHT SOURCE', 'ИСТОЧНИК ВЫСОТЫ', 'v3_heightSrc', 'generator', [
+        ['generator', 'Generator / PNG', 'Generator / PNG'],
+        ['ground',    'Ground layer', 'Слой Ground']
       ]));
 
-      g.appendChild(this.select('COLOR MODE', 'v3_colorMode', 'texture', [
-        ['texture', 'Map texture (screenshot)'],
-        ['palette', 'Classic palette'],
-        ['gray',    'Grayscale'],
-        ['png',     'Imported PNG file']
+      g.appendChild(this.select('COLOR MODE', 'РЕЖИМ ЦВЕТА', 'v3_colorMode', 'texture', [
+        ['texture', 'Map texture (screenshot)', 'Текстура карты (скриншот)'],
+        ['palette', 'Classic palette', 'Классическая палитра'],
+        ['gray',    'Grayscale', 'Ч/Б'],
+        ['png',     'Imported PNG file', 'Импортированный PNG']
       ]));
 
       const l2 = document.createElement('label');
       l2.className = 'hm-field';
-      l2.innerHTML = '<span>PNG (для color=PNG)</span>';
+      const l2span = document.createElement('span');
+      this.loc(l2span, 'PNG (for color=PNG)', 'PNG (для color=PNG)');
+      l2.appendChild(l2span);
       const png = document.createElement('input');
       png.type = 'file'; png.id = 'v3_pngFile';
       png.accept = 'image/*';
@@ -468,26 +519,26 @@ class HMView3DPanel {
         if (!f) return;
         try {
           const map = this.ctx.getMap();
-          if (!map) throw new Error('Нет карты');
+          if (!map) throw new Error(L('No map', 'Нет карты'));
           this.pngRGBA = await RW.HM.importPNG_RGBA(f, map.W, map.H);
           this.pngW = map.W; this.pngH = map.H;
-          this.status('PNG загружен (' + map.W + '×' + map.H + ')');
+          this.status(() => L('PNG loaded (', 'PNG загружен (') + map.W + '×' + map.H + ')');
         } catch (err) {
-          this.status('Ошибка PNG: ' + err.message);
+          this.status(() => L('PNG error: ', 'Ошибка PNG: ') + err.message);
         }
         e.target.value = '';
       });
       l2.appendChild(png);
       g.appendChild(l2);
 
-      g.appendChild(this.slider('CELL', 'v3_cell', 1, 8, 0.5, 3));
-      g.appendChild(this.slider('HEIGHT PX', 'v3_height', 10, 300, 5, 90));
+      g.appendChild(this.slider('CELL', 'ЯЧЕЙКА', 'v3_cell', 1, 8, 0.5, 3));
+      g.appendChild(this.slider('HEIGHT PX', 'ВЫСОТА ПК', 'v3_height', 10, 300, 5, 90));
       return g;
     }));
 
     wrap.appendChild(this.btnRow([
-      { id: 'v3_render', text: 'RENDER 3D', cls: 'primary', onClick: () => this.doRender() },
-      { id: 'v3_dl', text: 'DOWNLOAD PNG', onClick: () => this.doDownload() },
+      { id: 'v3_render', en: 'RENDER 3D', ru: 'РЕНДЕР 3D', cls: 'primary', onClick: () => this.doRender() },
+      { id: 'v3_dl', en: 'DOWNLOAD PNG', ru: 'СКАЧАТЬ PNG', onClick: () => this.doDownload() },
     ]));
 
     const body = document.createElement('div');
@@ -515,42 +566,47 @@ class HMView3DPanel {
     status.style.fontSize = '11px';
     status.style.color = '#8cf';
     status.style.margin = '6px 0';
-    status.textContent = 'Ready.';
     wrap.appendChild(status);
 
     this.root.appendChild(wrap);
+    this.status(() => L('Ready.', 'Готов.'));
   }
 
-  section(title, contentFn) {
+  section(en, ru, contentFn) {
     const s = document.createElement('div');
     s.className = 'hm-section';
     const t = document.createElement('div');
     t.className = 'hm-section-title';
-    t.textContent = title;
+    this.loc(t, en, ru);
     s.appendChild(t);
     const content = contentFn();
     if (content) s.appendChild(content);
     return s;
   }
-  select(label, id, value, opts) {
+  select(labelEn, labelRu, id, value, opts) {
     const l = document.createElement('label');
     l.className = 'hm-field';
-    l.innerHTML = '<span>' + label + '</span>';
+    const span = document.createElement('span');
+    this.loc(span, labelEn, labelRu);
+    l.appendChild(span);
     const sel = document.createElement('select');
     sel.id = id;
-    for (const [v, txt] of opts) {
+    for (const opt of opts) {
       const o = document.createElement('option');
-      o.value = v; o.textContent = txt;
+      o.value = opt[0];
+      this.loc(o, opt[1], opt[2] != null ? opt[2] : opt[1]);
       sel.appendChild(o);
     }
     sel.value = value;
     l.appendChild(sel);
     return l;
   }
-  slider(label, id, min, max, step, value) {
+  slider(labelEn, labelRu, id, min, max, step, value) {
     const l = document.createElement('label');
     l.className = 'hm-field';
-    l.innerHTML = '<span>' + label + '</span>';
+    const span = document.createElement('span');
+    this.loc(span, labelEn, labelRu);
+    l.appendChild(span);
     const inp = document.createElement('input');
     inp.type = 'range';
     inp.id = id;
@@ -564,7 +620,7 @@ class HMView3DPanel {
     for (const b of btns) {
       const el = document.createElement('button');
       el.id = b.id;
-      el.textContent = b.text;
+      this.loc(el, b.en, b.ru != null ? b.ru : b.en);
       if (b.cls) el.classList.add(b.cls);
       el.addEventListener('click', b.onClick);
       row.appendChild(el);
@@ -572,8 +628,15 @@ class HMView3DPanel {
     return row;
   }
   status(t) {
+    this._statusFn = (typeof t === 'function') ? t : null;
+    this._statusText = (typeof t === 'function') ? null : t;
+    this.renderStatus();
+  }
+  renderStatus() {
     const s = document.getElementById('v3_status');
-    if (s) s.textContent = t;
+    if (!s) return;
+    const text = this._statusFn ? this._statusFn() : this._statusText;
+    if (text != null) s.textContent = text;
   }
 
   // ─────────────────────────────────────────────
@@ -685,7 +748,7 @@ class HMView3DPanel {
     if (heightSrc === 'generator') {
       const genLevel = this.ctx.getGeneratorLevel ? this.ctx.getGeneratorLevel() : null;
       if (!genLevel) {
-        this.status('Генератор пуст — нажми GENERATE во вкладке GENERATOR');
+        this.status(() => L('Generator is empty — press GENERATE in the GENERATOR tab', 'Генератор пуст — нажми GENERATE во вкладке GENERATOR'));
         return;
       }
       w = genLevel.w; h = genLevel.h; levels = genLevel.levels;
@@ -698,9 +761,9 @@ class HMView3DPanel {
       diag = 'h=generator ' + w + '×' + h + ' lv=' + levels +
              ' min=' + minMax[0] + ' max=' + minMax[1];
     } else {
-      if (!mapModel) { this.status('Нет карты'); return; }
+      if (!mapModel) { this.status(() => L('No map', 'Нет карты')); return; }
       const ground = mapModel.layers.Ground;
-      if (!ground) { this.status('Нет слоя Ground'); return; }
+      if (!ground) { this.status(() => L('No Ground layer', 'Нет слоя Ground')); return; }
 
       const typesModel = this.ctx.getTypesModel();
       const typesByPrio = [...typesModel.types].sort((a, b) => b.priority - a.priority);
@@ -777,7 +840,7 @@ class HMView3DPanel {
       markers
     });
     this._lastSourceInfo = diag;
-    this.status('OK · ' + this.canvas.width + '×' + this.canvas.height + ' · ' + diag);
+    this.status(() => 'OK · ' + this.canvas.width + '×' + this.canvas.height + ' · ' + diag);
   }
 
   minMax(arr) {

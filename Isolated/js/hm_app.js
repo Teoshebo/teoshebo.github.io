@@ -24,9 +24,13 @@ HMApp.onMapReady = function(mapCtx) {
 // panel is re-created, so procedural-generator values stay untouched and the
 // loaded image plus color assignments remain on the instance.
 HMApp.refreshLanguage = function() {
-  if (genPanel && genPanel.referencePanel && typeof genPanel.referencePanel.relocalize === 'function') {
-    genPanel.referencePanel.relocalize();
+  if (genPanel) {
+    if (typeof genPanel.relocalize === 'function') genPanel.relocalize();
+    if (genPanel.referencePanel && typeof genPanel.referencePanel.relocalize === 'function') {
+      genPanel.referencePanel.relocalize();
+    }
   }
+  if (v3Panel && typeof v3Panel.relocalize === 'function') v3Panel.relocalize();
 };
 
 })(window.RWEditor = window.RWEditor || {});

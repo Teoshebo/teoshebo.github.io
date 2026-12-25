@@ -36,9 +36,10 @@ App.openSettings = function() {
     lang: App.settings.lang
   };
 
-  const lEn = App.el('settingsLangEn'), lRu = App.el('settingsLangRu');
+  const lEn = App.el('settingsLangEn'), lRu = App.el('settingsLangRu'), lFa = App.el('settingsLangFa');
   if (lEn) lEn.classList.toggle('active', App.settings.lang === 'en');
   if (lRu) lRu.classList.toggle('active', App.settings.lang === 'ru');
+  if (lFa) lFa.classList.toggle('active', App.settings.lang === 'fa');
   const bgEl = App.el('settingsCanvasBg'); if (bgEl) bgEl.value = App.settings.canvasBg;
   const abEl = App.el('settingsAtlasBg'); if (abEl) abEl.value = App.settings.atlasBg;
   const smEl = App.el('settingsShowMarkers'); if (smEl) smEl.checked = !!App.settings.showMarkers;
@@ -94,16 +95,19 @@ App.applySettings = function() {
 };
 
 App.pickLang = function(lang) {
+  if (lang !== 'en' && lang !== 'ru' && lang !== 'fa') lang = 'en';
   App.settings.lang = lang;
   RW.I18N.set(lang);
-  const lEn = App.el('settingsLangEn'), lRu = App.el('settingsLangRu');
+  const lEn = App.el('settingsLangEn'), lRu = App.el('settingsLangRu'), lFa = App.el('settingsLangFa');
   if (lEn) lEn.classList.toggle('active', lang === 'en');
   if (lRu) lRu.classList.toggle('active', lang === 'ru');
+  if (lFa) lFa.classList.toggle('active', lang === 'fa');
 };
 
 App.on('btnSettings', 'click', App.openSettings);
 App.on('settingsLangEn', 'click', () => App.pickLang('en'));
 App.on('settingsLangRu', 'click', () => App.pickLang('ru'));
+App.on('settingsLangFa', 'click', () => App.pickLang('fa'));
 App.on('btnDocs', 'click', () => window.open('https://teoshebo.github.io/WebTiledDoc.html', '_blank', 'noopener'));
 
 // ═══════════════════════════════════════════════
@@ -176,7 +180,7 @@ async function refLoadImage(handle) {
 
 App.updateRefStatus = function(txt) {
   const el = document.getElementById('refStatusText');
-  if (el) el.textContent = txt != null ? txt : (App.settings.reference.path || 'не выбран');
+  if (el) el.textContent = txt != null ? txt : (App.settings.reference.path || App.L('not selected', 'не выбран'));
 };
 
 App.applyReferenceToRenderer = function() {

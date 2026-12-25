@@ -1883,3 +1883,59 @@ canvas#cv.crosshair{cursor:crosshair}
   .atlas-canvas-scroll{max-height:38vh}
   .atlas-pane-palette{width:100%}
 }
+
+/* ═══════════════════════════════════════════════
+   v0.10 — PERSIAN (FARSI) / RTL
+   ═══════════════════════════════════════════════ */
+html[dir="rtl"] body,
+html[dir="rtl"] button,
+html[dir="rtl"] input,
+html[dir="rtl"] select,
+html[dir="rtl"] textarea {
+  font-family: 'Vazirmatn', Tahoma, 'Segoe UI', Arial, sans-serif;
+}
+/* Arabic script must not have letter-spacing: it breaks glyph joining. */
+html[dir="rtl"] body,
+html[dir="rtl"] body * { letter-spacing: 0 !important; }
+html[dir="rtl"] #topbar .logo { margin-right: 0; margin-left: 10px; }
+html[dir="rtl"] #topbar button .btn-ic { margin-right: 0; margin-left: 4px; }
+html[dir="rtl"] #topbar button > span { max-width: none; }
+html[dir="rtl"] #appVersion { margin-left: 0 !important; margin-right: auto !important; }
+html[dir="rtl"] #tools { border-right: 0; border-left: 1px solid #333; }
+html[dir="rtl"] #rightPanel { right: auto; left: 10px; }
+html[dir="rtl"] #fps { left: auto; right: 10px; }
+html[dir="rtl"] #info { left: auto; right: 10px; }
+html[dir="rtl"] #layers h3 span,
+html[dir="rtl"] #brushTotal,
+html[dir="rtl"] .save-choice-text,
+html[dir="rtl"] .mobile-action-btn .ma-lbl,
+html[dir="rtl"] .archive-map-item,
+html[dir="rtl"] .atlas-project-open,
+html[dir="rtl"] .ref-field b,
+html[dir="rtl"] .settings-slider-val { text-align: start; }
+/* Scroll containers keep LTR so scrollLeft math (wheel zoom / pan) stays valid. */
+html[dir="rtl"] #wrap { direction: ltr; }
+html[dir="rtl"] #welcomeScreen,
+html[dir="rtl"] #fps,
+html[dir="rtl"] #info,
+html[dir="rtl"] #pickBanner,
+html[dir="rtl"] #warnBanner { direction: rtl; }
+html[dir="rtl"] .atlas-palette-scroll,
+html[dir="rtl"] .atlas-canvas-scroll { direction: ltr; }
+html[dir="rtl"] #mapName,
+html[dir="rtl"] #mapNameMobile { direction: ltr; text-align: left; }
+html[dir="rtl"] .refgen-generate { margin-left: 0; }
+html[dir="rtl"] .settings-lang-btn[lang="fa"],
+html[dir="rtl"] #settingsLangFa { direction: rtl; }
+
+@media (pointer: coarse), (max-width: 500px) {
+  html[dir="rtl"] #rightPanel {
+    left: 0; right: auto;
+    border-left: 0; border-right: 1px solid #333;
+    transform: translateX(-105%);
+    box-shadow: 8px 0 24px rgba(0,0,0,0.5);
+  }
+  html[dir="rtl"] #rightPanel.open { transform: translateX(0); }
+  html[dir="rtl"] .right-panel-close { right: auto; left: 8px; }
+  html[dir="rtl"] #topbar .logo { margin-right: 0; margin-left: 6px; }
+}

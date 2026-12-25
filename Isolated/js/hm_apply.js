@@ -1,6 +1,7 @@
 (function(RW){
 'use strict';
 const HM = RW.HM = RW.HM || {};
+const L = (en, ru) => (RW.App && RW.App.L ? RW.App.L(en, ru) : (ru != null ? ru : en));
 
 HM.applyToMap = function(opts) {
   const { mapModel, typesModel, generator, level, w, h, levels } = opts;
@@ -8,14 +9,14 @@ HM.applyToMap = function(opts) {
   const edgeLayer = opts.edgeLayer || 'Items0';
 
   const target = mapModel.layers[targetLayer];
-  if (!target) return { ok: false, error: 'Нет слоя ' + targetLayer };
+  if (!target) return { ok: false, error: L('No layer ', 'Нет слоя ') + targetLayer };
   if (w !== mapModel.W || h !== mapModel.H) {
-    return { ok: false, error: 'Размер heightmap (' + w + '×' + h +
-      ') ≠ размер карты (' + mapModel.W + '×' + mapModel.H + ')' };
+    return { ok: false, error: L('Heightmap size (', 'Размер heightmap (') + w + '×' + h +
+      L(') ≠ map size (', ') ≠ размер карты (') + mapModel.W + '×' + mapModel.H + ')' };
   }
 
   const typesByPrio = [...typesModel.types].sort((a, b) => b.priority - a.priority);
-  if (!typesByPrio.length) return { ok: false, error: 'Нет типов в TypesModel' };
+  if (!typesByPrio.length) return { ok: false, error: L('No types in TypesModel', 'Нет типов в TypesModel') };
 
   const mapping = new Array(levels);
   for (let lv = 0; lv < levels; lv++) {
@@ -29,7 +30,7 @@ HM.applyToMap = function(opts) {
   for (let lv = 0; lv < levels; lv++) {
     const t = mapping[lv];
     if (!t || !t.solids || !t.solids.length) {
-      return { ok: false, error: 'Уровень ' + lv + ' → тип без solids. Заполни Solids во вкладке TYPES.' };
+      return { ok: false, error: L('Level ', 'Уровень ') + lv + L(' → type without solids. Fill Solids in the TYPES tab.', ' → тип без solids. Заполни Solids во вкладке TYPES.') };
     }
   }
 

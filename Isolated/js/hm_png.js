@@ -1,6 +1,7 @@
 (function(RW){
 'use strict';
 const HM = RW.HM = RW.HM || {};
+const L = (en, ru) => (RW.App && RW.App.L ? RW.App.L(en, ru) : (ru != null ? ru : en));
 
 // ─── Import PNG → level array ───
 // Returns { level: Uint8Array(W*H), w, h }.
@@ -13,7 +14,7 @@ HM.importPNG = async function(file, levels) {
     const img = await new Promise((resolve, reject) => {
       const i = new Image();
       i.onload = () => resolve(i);
-      i.onerror = () => reject(new Error('PNG read failed'));
+      i.onerror = () => reject(new Error(L('PNG read failed', 'Не удалось прочитать PNG')));
       i.src = url;
     });
     const w = img.naturalWidth, h = img.naturalHeight;
@@ -47,7 +48,7 @@ HM.importPNG_RGBA = async function(file, targetW, targetH) {
     const img = await new Promise((resolve, reject) => {
       const i = new Image();
       i.onload = () => resolve(i);
-      i.onerror = () => reject(new Error('PNG read failed'));
+      i.onerror = () => reject(new Error(L('PNG read failed', 'Не удалось прочитать PNG')));
       i.src = url;
     });
     const off = document.createElement('canvas');

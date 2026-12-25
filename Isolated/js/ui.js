@@ -245,10 +245,10 @@ class LayersPanel {
     }
     if (PROTECTED_LAYER_NAMES.has(oldName)) {
       if (!confirm(
-        'Слой "' + oldName + '" — служебный RW. Переименование сломает:\n' +
-        '• генератор (Ground / Items0)\n' +
-        '• правила порядка слоёв\n\n' +
-        'Переименовать всё равно?'
+        L('Layer "', 'Слой "') + oldName + L('" is a service RW layer. Renaming will break:\n', '" — служебный RW. Переименование сломает:\n') +
+        '• ' + L('generator (Ground / Items0)\n', 'генератор (Ground / Items0)\n') +
+        '• ' + L('layer order rules\n\n', 'правила порядка слоёв\n\n') +
+        L('Rename anyway?', 'Переименовать всё равно?')
       )) return false;
     }
     const idx = map.layerOrder.indexOf(oldName);
@@ -273,16 +273,16 @@ class LayersPanel {
     if (this.ctx.getActiveLayer() === oldName) this.ctx.setActiveLayer(newName);
     if (r) { r.invalidate(); r.render(); }
 
-    if (RW.App && RW.App.statusEl) RW.App.statusEl.textContent = 'Слой "' + oldName + '" → "' + newName + '"';
+    if (RW.App && RW.App.statusEl) RW.App.statusEl.textContent = L('Layer "', 'Слой "') + oldName + '" → "' + newName + '"';
     return true;
   }
 
   addLayer() {
     const map = this.ctx.getMap();
     if (!map) return;
-    const name = prompt('Имя слоя:', 'Items_new');
+    const name = prompt(L('Layer name:', 'Имя слоя:'), 'Items_new');
     if (!name) return;
-    if (map.layers[name]) { alert('Слой с таким именем уже есть'); return; }
+    if (map.layers[name]) { alert(L('A layer with this name already exists', 'Слой с таким именем уже есть')); return; }
     const itemsIdx = map.layerOrder.indexOf('Items');
     const insertBefore = itemsIdx >= 0 ? 'Items' : null;
     map.addLayer(name, insertBefore);
@@ -313,7 +313,7 @@ class LayersPanel {
     const map = this.ctx.getMap();
     if (!map) return;
     if (!map.layers[name]) return;
-    if (!confirm('Очистить слой "' + name + '"? Все тайлы будут стёрты.')) return;
+    if (!confirm(L('Clear layer "', 'Очистить слой "') + name + L('"? All tiles will be erased.', '"? Все тайлы будут стёрты.'))) return;
     map.clearLayer(name);
     if (RW.App && RW.App.invalidateMarkersCache) RW.App.invalidateMarkersCache();
     const r = this.ctx.getRenderer();
@@ -325,7 +325,7 @@ class LayersPanel {
   removeLayer(name) {
     const map = this.ctx.getMap();
     if (!map) return;
-    if (!confirm('Удалить слой "' + name + '"? Данные будут потеряны.')) return;
+    if (!confirm(L('Delete layer "', 'Удалить слой "') + name + L('"? Data will be lost.', '"? Данные будут потеряны.'))) return;
 
     const active = this.ctx.getActiveLayer();
     const r = this.ctx.getRenderer();
@@ -419,7 +419,7 @@ class BrushPanel {
     const shapeLbl = document.createElement('label');
     shapeLbl.textContent = L('Shape', 'Форма');
     const shapeSel = document.createElement('select');
-    for (const opt of [['square','Квадрат'],['circle','Круг'],['diamond','Ромб']]) {
+    for (const opt of [['square', L('Square','Квадрат')], ['circle', L('Circle','Круг')], ['diamond', L('Diamond','Ромб')]]) {
       const o = document.createElement('option');
       o.value = opt[0]; o.textContent = opt[1];
       shapeSel.appendChild(o);
@@ -943,9 +943,9 @@ class TilesetTabs {
       const map = this.ctx.getMap();
       const r = (typeof this.ctx.getRenderer === 'function')
         ? this.ctx.getRenderer() : null;
-      if (!map) { alert('Карта не открыта'); return; }
+      if (!map) { alert(L('Map is not open', 'Карта не открыта')); return; }
       const ts = map.tilesets[idx];
-      if (!ts) { alert('Tileset не найден (idx=' + idx + ')'); return; }
+      if (!ts) { alert(L('Tileset not found (idx=', 'Tileset не найден (idx=') + idx + ')'); return; }
 
       const maxId = ts.firstgid + ts.tilecount;
       let usage = 0;
@@ -959,10 +959,9 @@ class TilesetTabs {
       }
 
       const msg = usage > 0
-        ? 'Удалить tileset "' + ts.name + '"?\n\n' +
-          'Используется в карте: ' + usage + ' тайлов.\n' +
-          'Все они будут стёрты (одна undo-транзакция).'
-        : 'Удалить tileset "' + ts.name + '"?\n\nОн не используется.';
+        ? L('Delete tileset "', 'Удалить tileset "') + ts.name + L('"?\n\nUsed in the map: ', '"?\n\nИспользуется в карте: ') +
+          usage + L(' tiles.\nAll of them will be erased (one undo transaction).', ' тайлов.\nВсе они будут стёрты (одна undo-транзакция).')
+        : L('Delete tileset "', 'Удалить tileset "') + ts.name + L('"?\n\nIt is not used.', '"?\n\nОн не используется.');
       if (!confirm(msg)) return;
 
       if (usage > 0) {
@@ -1044,11 +1043,11 @@ class TilesetTabs {
       if (r) { r.invalidate(); r.render(); }
       this.build();
 
-      if (RW.App && RW.App.statusEl) RW.App.statusEl.textContent = 'Удалён tileset "' + ts.name + '"' +
-        (usage ? ' (+' + usage + ' тайлов стёрто)' : '');
+      if (RW.App && RW.App.statusEl) RW.App.statusEl.textContent = L('Tileset deleted "', 'Удалён tileset "') + ts.name + '"' +
+        (usage ? ' (+' + usage + L(' tiles erased)', ' тайлов стёрто)') : '');
     } catch (err) {
       console.error('Tileset delete failed:', err);
-      alert('Ошибка удаления tileset: ' + err.message);
+      alert(L('Error deleting tileset: ', 'Ошибка удаления tileset: ') + err.message);
     }
   }
 
@@ -1500,7 +1499,7 @@ class TilesetTabs {
 
         if (self.quadrantMode) {
           if (!ts.terrainTypes.length) {
-            alert('Нет terraintypes. Добавь хотя бы один в правой панели.');
+            alert(L('No terraintypes. Add at least one in the right panel.', 'Нет terraintypes. Добавь хотя бы один в правой панели.'));
             return;
           }
           const hw = ts.tileW / 2;
@@ -1727,7 +1726,7 @@ class TilesetTabs {
     addPropBtn.className = 'mini-btn';
     addPropBtn.textContent = '+ свойство';
     addPropBtn.addEventListener('click', () => {
-      const name = prompt('Имя свойства:');
+      const name = prompt(L('Property name:', 'Имя свойства:'));
       if (!name) return;
       onUpdate('add', name, '');
     });

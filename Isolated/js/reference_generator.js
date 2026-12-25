@@ -126,7 +126,7 @@ class ReferenceGeneratorPanel {
     // Заголовок и основные действия
     const head=document.createElement('div'); head.className='refgen-head';
     const titleWrap=document.createElement('div'); titleWrap.className='refgen-titles';
-    const title=document.createElement('div'); title.className='refgen-title'; title.textContent='REFERENCE MAP GENERATOR';
+    const title=document.createElement('div'); title.className='refgen-title'; title.textContent=L('REFERENCE MAP GENERATOR','ГЕНЕРАТОР ПО РЕФЕРЕНСУ');
     const sub=document.createElement('div'); sub.className='refgen-sub';
     sub.textContent=L('PNG colors → TNS on Ground + layered collision mountains',
       'Цвета PNG → TNS на Ground + слоёные горы с коллизией');
@@ -798,7 +798,7 @@ class ReferenceGeneratorPanel {
     if (app.renderer) { app.renderer.invalidate(); app.renderer.render(); }
     if (app.layersPanel) app.layersPanel.build();
     const mountains=mountain.filter(Boolean).length;
-    if (app.statusEl) app.statusEl.textContent='Reference generated: '+n+' cells, '+mountains+' mountain cells';
+    if (app.statusEl) app.statusEl.textContent=L('Reference generated: ','Референс сгенерирован: ')+n+' '+L('cells','клеток')+', '+mountains+' '+L('mountain cells','клеток гор');
   }
 }
 RW.ReferenceGeneratorPanel=ReferenceGeneratorPanel;

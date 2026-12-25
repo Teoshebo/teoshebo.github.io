@@ -176,9 +176,9 @@ App.saveMapNow = function() {
 
 App.doResize = function() {
   if (!App.mapModel) { if (App.statusEl) App.statusEl.textContent = 'No map'; return; }
-  const nw = parseInt(prompt('New width (' + App.mapModel.W + '):', String(App.mapModel.W)), 10);
+  const nw = parseInt(prompt(App.L('New width (', 'Новая ширина (') + App.mapModel.W + '):', String(App.mapModel.W)), 10);
   if (isNaN(nw) || nw < 1 || nw > 4096) return;
-  const nh = parseInt(prompt('New height (' + App.mapModel.H + '):', String(App.mapModel.H)), 10);
+  const nh = parseInt(prompt(App.L('New height (', 'Новая высота (') + App.mapModel.H + '):', String(App.mapModel.H)), 10);
   if (isNaN(nh) || nh < 1 || nh > 4096) return;
   const entry = App.mapModel.resize(nw, nh);
   if (!entry) return;
@@ -250,7 +250,7 @@ App.on('importTmxCancel', 'click', () => App.closeTmxImportModal());
 App.on('importTmxAdd', 'click', () => {
   const checkboxes = document.querySelectorAll('#importTmxList input[type=checkbox]:checked');
   if (!checkboxes.length) { App.closeTmxImportModal(); return; }
-  if (!App.mapModel) { alert('Open a map first'); App.closeTmxImportModal(); return; }
+  if (!App.mapModel) { alert(App.L('Open a map first', 'Сначала открой карту')); App.closeTmxImportModal(); return; }
   let addedCount = 0;
   checkboxes.forEach(cb => {
     const idx = parseInt(cb.dataset.idx, 10);
@@ -306,7 +306,7 @@ App.on('tilesetInput', 'change', async (e) => {
       const parsed = RW.TMX.parse(text);
       await RW.TMX.loadImages(parsed);
       if (!parsed.tilesets || !parsed.tilesets.length) {
-        alert('В этом .tmx нет тайлсетов.');
+        alert(App.L('No tilesets found in TMX', 'В этом .tmx нет тайлсетов.'));
         if (App.statusEl) App.statusEl.textContent = 'No tilesets found in TMX';
         return;
       }

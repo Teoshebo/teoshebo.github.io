@@ -99,6 +99,14 @@
   // STATUS → PROXY
   const logConsoleEl = document.getElementById('logConsole');
   let logs = [];
+  let logEntries = [];
+  const renderStatusLog = () => {
+    logs = logEntries.map(e => '[' + e.time + '] ' + localizeLegacyText(e.raw));
+    if (logConsoleEl) {
+      logConsoleEl.innerHTML = logs.map(l => '<div>' + l.replace(/</g, '&lt;') + '</div>').join('');
+    }
+  };
+  App.refreshStatusLog = renderStatusLog;
   const originalStatusEl = document.getElementById('status');
   if (originalStatusEl) originalStatusEl.style.display = 'none';
 
@@ -106,17 +114,14 @@
     set: function(target, prop, value) {
       if (prop === 'textContent') {
         if (!value) return true;
-        // Status output is also part of the interface.  Most old call sites
-        // write literal text directly, so run it through the bilingual bridge.
-        if (typeof localizeLegacyText === 'function') value = localizeLegacyText(value);
         const time = new Date().toLocaleTimeString('ru-RU', {
           hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit'
         });
-        logs.push('[' + time + '] ' + value);
-        if (logs.length > 5) logs.shift();
-        if (logConsoleEl) {
-          logConsoleEl.innerHTML = logs.map(l => '<div>' + l.replace(/</g, '&lt;') + '</div>').join('');
-        }
+        // Keep the unlocalized text so switching the UI language can rebuild
+        // the visible log (including entries written while in Persian).
+        logEntries.push({ time, raw: String(value) });
+        if (logEntries.length > 5) logEntries.shift();
+        renderStatusLog();
         return true;
       }
       target[prop] = value;
@@ -185,9 +190,23 @@
       'ref.title':'РЕФЕРЕНС','ref.status':'Статус','ref.pick':'Выбрать файл','ref.clear':'Удалить',
       'ref.opacity':'Прозрачность','ref.underlay':'Под карту (иначе поверх)',
       'ref.hint':'Референс не сохраняется в .tmx и не попадает в Скриншот. Chrome/Edge запоминают путь между сессиями.'
+    },
+    fa: {
+      'title':'WebTiled','btn.new':'جدید','btn.open':'باز کردن','btn.save':'ذخیره','btn.export':'خروجی','btn.resize':'اندازه',
+      'btn.merge':'ادغام','btn.exportMap':'_map','btn.savePreview':'اسکرین‌شات','btn.fit':'جا دادن',
+      'btn.reset':'1:1','btn.ref':'مرجع','btn.fullscreen':'تمام‌صفحه','btn.exitFullscreen':'خروج از تمام‌صفحه',
+      'field.filename':'نام فایل','field.zoom':'بزرگ‌نمایی','status.idle':'فایل .tmx یا .rwmod را بارگذاری کنید',
+      'tab.atlases':'اطلس‌ها','tab.types':'انواع','tab.gen':'GENERATOR','tab.v3':'3D',
+      'settings.title':'تنظیمات','settings.language':'زبان','settings.appearance':'ظاهر',
+      'settings.canvasBg':'پس‌زمینه ویرایشگر','settings.atlasBg':'پس‌زمینه اطلس / کاشی‌ها',
+      'settings.markers':'نشانگرها','settings.showMarkers':'نمایش نشانگرها','settings.markerSize':'اندازه نشانگرها',
+      'settings.apply':'اعمال','settings.cancel':'لغو','settings.close':'بستن',
+      'ref.title':'مرجع','ref.status':'وضعیت','ref.pick':'انتخاب فایل','ref.clear':'حذف',
+      'ref.opacity':'شفافیت','ref.underlay':'قرارگیری زیر نقشه (در غیر این صورت روی آن)',
+      'ref.hint':'مرجع در فایل .tmx ذخیره نمی‌شود و در ذخیره پیش‌نمایش نمی‌آید. Chrome/Edge مسیر فایل را بین نشست‌ها به خاطر می‌سپارند.'
     }
   };
-  let currentLang = App.settings.lang === 'ru' ? 'ru' : 'en';
+  let currentLang = I18N[App.settings.lang] ? App.settings.lang : 'en';
 
   function interpolate(text, vars) {
     if (!vars) return text;
@@ -205,19 +224,38 @@
     },
     apply() {
       document.documentElement.lang = currentLang;
+      document.documentElement.dir = currentLang === 'fa' ? 'rtl' : 'ltr';
+      const faTr = (currentLang === 'fa' && RW.FA && typeof RW.FA.tr === 'function')
+        ? RW.FA.tr : null;
       // Phrase-level static markup: data-en="English" data-ru="Русский"
+      // (and data-fa="فارسی"; Persian falls back to the JS dictionary).
       document.querySelectorAll('[data-en]').forEach(e => {
-        const v = e.dataset[currentLang] != null ? e.dataset[currentLang] : e.dataset.en;
+        let v;
+        if (currentLang === 'fa') {
+          v = e.dataset.fa != null ? e.dataset.fa : (faTr ? faTr(e.dataset.en) : e.dataset.en);
+        } else {
+          v = e.dataset[currentLang] != null ? e.dataset[currentLang] : e.dataset.en;
+        }
         if (v != null) e.textContent = v;
       });
       document.querySelectorAll('[data-en-title]').forEach(e => {
-        const v = e.dataset[currentLang + 'Title'] != null
-          ? e.dataset[currentLang + 'Title'] : e.dataset.enTitle;
+        let v;
+        if (currentLang === 'fa') {
+          v = e.dataset.faTitle != null ? e.dataset.faTitle : (faTr ? faTr(e.dataset.enTitle) : e.dataset.enTitle);
+        } else {
+          v = e.dataset[currentLang + 'Title'] != null
+            ? e.dataset[currentLang + 'Title'] : e.dataset.enTitle;
+        }
         if (v != null) e.title = v;
       });
       document.querySelectorAll('[data-en-ph]').forEach(e => {
-        const v = e.dataset[currentLang + 'Ph'] != null
-          ? e.dataset[currentLang + 'Ph'] : e.dataset.enPh;
+        let v;
+        if (currentLang === 'fa') {
+          v = e.dataset.faPh != null ? e.dataset.faPh : (faTr ? faTr(e.dataset.enPh) : e.dataset.enPh);
+        } else {
+          v = e.dataset[currentLang + 'Ph'] != null
+            ? e.dataset[currentLang + 'Ph'] : e.dataset.enPh;
+        }
         if (v != null) e.placeholder = v;
       });
       document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = this.t(e.dataset.i18n); });
@@ -239,8 +277,18 @@
   RW.I18N = App.I18N;
 
   // Short helper for dynamic strings: App.L('English', 'Русский')
+  // For Persian the English source string is localized through RW.FA.tr();
+  // unknown fragments stay in English as a graceful fallback.
   App.L = function(en, ru) {
-    return currentLang === 'ru' ? (ru != null ? ru : en) : en;
+    if (currentLang === 'ru') return ru != null ? ru : en;
+    if (currentLang === 'fa') {
+      if (RW.FA && typeof RW.FA.tr === 'function') {
+        const t = RW.FA.tr(en);
+        return t != null ? t : en;
+      }
+      return en;
+    }
+    return en;
   };
   // Alias with interpolation support.
   App.t = function(key, vars) { return App.I18N.t(key, vars); };
@@ -354,6 +402,14 @@
 
   function localizeLegacyText(value) {
     let out = String(value == null ? '' : value);
+    if (currentLang === 'fa') {
+      return (RW.FA && typeof RW.FA.tr === 'function') ? RW.FA.tr(out) : out;
+    }
+    // When switching away from Persian, Persian text is translated back to
+    // English/Russian before the EN<->RU phrase pairs are applied.
+    if (RW.FA && typeof RW.FA.toEn === 'function' && /[\u0600-\u06FF]/.test(out)) {
+      out = RW.FA.toEn(out, currentLang);
+    }
     const pairs = currentLang === 'ru'
       ? LEGACY_PHRASES.map(p => [p[0], p[1]])
       : LEGACY_PHRASES.map(p => [p[1], p[0]]);

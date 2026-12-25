@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>WebTiled — Documentation · v0.9.1</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
+<title>WebTiled — Documentation · v0.10 beta</title>
 <style>
 /* ===== RESET & BASE ===== */
 *{box-sizing:border-box}
@@ -290,6 +291,24 @@ hr.doc-sep{
   #topbar{padding:8px 12px}
   #topbar .logo{font-size:13px}
 }
+
+/* ===== PERSIAN / RTL (v0.10) ===== */
+html[dir="rtl"] body,
+html[dir="rtl"] button{font-family:'Vazirmatn',Tahoma,'Segoe UI',Arial,sans-serif}
+html[dir="rtl"] body,html[dir="rtl"] body *{letter-spacing:0 !important}
+html[dir="rtl"] #topbar .logo span{margin-left:0;margin-right:6px}
+html[dir="rtl"] #toc{border-right:0;border-left:1px solid #2a2a2a}
+html[dir="rtl"] #toc a{border-left:0;border-right:2px solid transparent}
+html[dir="rtl"] #toc a:hover{border-right-color:#fd4}
+html[dir="rtl"] #toc a.active{border-right-color:#48a}
+html[dir="rtl"] #content ul,html[dir="rtl"] #content ol{padding-left:0;padding-right:24px}
+html[dir="rtl"] #content th{text-align:right}
+html[dir="rtl"] #content pre{border-left:1px solid #2a2a2a;border-right:3px solid #48a;direction:ltr;text-align:left}
+html[dir="rtl"] .callout{border-left:1px solid #3a2a4a;border-right:3px solid #c8f}
+html[dir="rtl"] .callout.warn{border-left-color:#5a3a1a;border-right-color:#fd4}
+html[dir="rtl"] .callout.danger{border-left-color:#5a2020;border-right-color:#f44}
+html[dir="rtl"] .callout.ok{border-left-color:#1a4a25;border-right-color:#6c6}
+html[dir="rtl"] .doc-figure{border-left:1px solid #2a2a2a;border-right:3px solid #c8f}
 </style>
 </head>
 <body>
@@ -315,6 +334,7 @@ hr.doc-sep{
   <div class="lang-switch">
     <button type="button" data-set-lang="en" class="active">EN</button>
     <button type="button" data-set-lang="ru">RU</button>
+    <button type="button" data-set-lang="fa">فارسی</button>
   </div>
 </header>
 
@@ -378,6 +398,35 @@ hr.doc-sep{
   </ol>
 </nav>
 
+<!-- ===== TOC (FA) ===== -->
+<nav id="toc" class="toc-fa" style="display:none">
+  <h2>فهرست مطالب</h2>
+  <ol>
+    <li><a href="#fa-s1">بررسی کلی</a></li>
+    <li><a href="#fa-s2">صفحه اصلی</a></li>
+    <li><a href="#fa-s3">اطلس‌ها</a></li>
+    <li><a href="#fa-atlas-builder">سازنده اطلس</a></li>
+    <li><a href="#fa-s4">انواع (Types)</a></li>
+    <li><a href="#fa-s5">اتوتایل کلاسیک</a></li>
+    <li><a href="#fa-s6">FLOOD</a></li>
+    <li><a href="#fa-s7">Generator</a></li>
+    <li><a href="#fa-s8">نمای 3D</a></li>
+    <li><a href="#fa-s9">ادغام</a></li>
+    <li><a href="#fa-s10">تنظیمات</a></li>
+    <li><a href="#fa-s11">نشانگرها</a></li>
+    <li><a href="#fa-s12">لایه‌ها</a></li>
+    <li><a href="#fa-s13">مجموعه‌کاشی‌ها</a></li>
+    <li><a href="#fa-s14">خروجی PNG</a></li>
+    <li><a href="#fa-s15">کلیدهای میانبر</a></li>
+    <li><a href="#fa-s16">واگرد / ازنو</a></li>
+    <li><a href="#fa-s17">قالب نقشه</a></li>
+    <li><a href="#fa-s18">محدودیت‌ها</a></li>
+    <li><a href="#fa-s19">ذخیره کردن</a></li>
+    <li><a href="#fa-s20">انتخاب و ساختارها</a></li>
+    <li><a href="#fa-s21">خروجی پروژه و سازگاری</a></li>
+  </ol>
+</nav>
+
 <!-- ===== CONTENT ===== -->
 <main id="content">
 
@@ -387,7 +436,8 @@ hr.doc-sep{
 <div class="lang-content active" data-lang="en">
 
 <h1>WEBTILED</h1>
-<p class="subtitle">Map editor for <strong>Rusted Warfare</strong> · <code>.tmx</code> format · <b style="color:#8cf">v0.9.1</b></p>
+<p class="subtitle">Map editor for <strong>Rusted Warfare</strong> · <code>.tmx</code> format · <b style="color:#8cf">v0.10 beta</b></p>
+<div class="callout ok"><b>New in v0.10:</b> The interface, dialogs, status messages and this documentation are now available in Persian (Farsi) with a right-to-left layout and the Vazirmatn font, alongside English and Russian. Switch the language in <b>⚙ → LANGUAGE</b> or with the <b>فارسی</b> button above. Files, technical names and <code>TMX</code>, <code>rwmod</code>, <code>TNS</code>, <code>Generator</code>, <code>3D</code>, <code>Ground</code> stay untranslated.</div>
 
 <!-- 1 -->
 <section id="en-s1">
@@ -750,7 +800,7 @@ BR = E.BL  &amp;&amp; SE.TL &amp;&amp; S.TR</code></pre>
 <table>
 <thead><tr><th>Parameter</th><th>Action</th></tr></thead>
 <tbody>
-<tr><td><b>LANGUAGE</b></td><td>English / Русский. Default — English.</td></tr>
+<tr><td><b>LANGUAGE</b></td><td>English / Русский / فارسی. Default — English. Choosing فارسی switches the interface to right-to-left layout with the Vazirmatn font.</td></tr>
 <tr><td><b>Canvas background</b></td><td>Background color under the map on the canvas</td></tr>
 <tr><td><b>Show markers</b></td><td>Show markers (starts/respools) in 2D and 3D</td></tr>
 <tr><td><b>Marker size</b></td><td>Marker size multiplier (0.3×–3.0×)</td></tr>
@@ -1036,7 +1086,8 @@ C D 5     SWi SEi ·</code></pre>
 <div class="lang-content" data-lang="ru">
 
 <h1>WEBTILED</h1>
-<p class="subtitle">Редактор карт для <strong>Rusted Warfare</strong> · формат <code>.tmx</code> · <b style="color:#8cf">v0.9.1</b></p>
+<p class="subtitle">Редактор карт для <strong>Rusted Warfare</strong> · формат <code>.tmx</code> · <b style="color:#8cf">v0.10 beta</b></p>
+<div class="callout ok"><b>Новое в v0.10:</b> интерфейс, диалоги, статусные сообщения и эта документация теперь доступны на персидском (фарси) с RTL-вёрсткой и шрифтом Vazirmatn — наряду с английским и русским. Язык переключается в <b>⚙ → ЯЗЫК</b> или кнопкой <b>فارسی</b> вверху. Файлы, технические названия и <code>TMX</code>, <code>rwmod</code>, <code>TNS</code>, <code>Generator</code>, <code>3D</code>, <code>Ground</code> не переводятся.</div>
 
 <!-- 1 -->
 <section id="ru-s1">
@@ -1399,7 +1450,7 @@ BR = E.BL &amp;&amp; SE.TL &amp;&amp; S.TR</code></pre>
 <table>
 <thead><tr><th>Параметр</th><th>Что делает</th></tr></thead>
 <tbody>
-<tr><td><b>LANGUAGE</b></td><td>English / Русский. Дефолт — English.</td></tr>
+<tr><td><b>LANGUAGE</b></td><td>English / Русский / فارسی. Дефолт — English. При выборе فارسی интерфейс переключается на RTL-вёрстку и шрифт Vazirmatn.</td></tr>
 <tr><td><b>Canvas background</b></td><td>Цвет фона под картой на канвасе</td></tr>
 <tr><td><b>Show markers</b></td><td>Показывать маркеры (старты/respools) на 2D и в 3D</td></tr>
 <tr><td><b>Marker size</b></td><td>Множитель размера маркеров (0.3×–3.0×)</td></tr>
@@ -1678,6 +1729,654 @@ C D 5     SWi SEi ·</code></pre>
 
 </div><!-- /lang ru -->
 
+<div class="lang-content" data-lang="fa">
+
+<h1>WEBTILED</h1>
+<p class="subtitle">ویرایشگر نقشه برای <strong>Rusted Warfare</strong> · قالب <code>.tmx</code> · <b style="color:#8cf">v0.10 beta</b></p>
+
+<!-- 1 -->
+<section id="fa-s1">
+<h2>۱. بررسی کلی</h2>
+<p><strong>WebTiled</strong> یک ویرایشگر نقشه برای <strong>Rusted Warfare</strong> (قالب <code>.tmx</code>) است. این برنامه جایگزین NotTiled می‌شود و سیستم‌های اختصاصی زیر را اضافه می‌کند: <em>Types</em> (انواع)، Generator رویه‌ای، نمای سه‌بعدی ایزومتریک و ادغام نقشه‌ها.</p>
+<div class="callout">
+<b>سؤال یا بازخورد دارید؟</b> به <b>teoshebo</b> در دیسکورد پیام دهید — <a href="https://discord.com/users/709138215935934525" target="_blank" rel="noopener noreferrer">discord.com/users/709138215935934525</a>
+</div>
+</section>
+
+<!-- 2 -->
+<section id="fa-s2">
+<h2>۲. صفحه اصلی</h2>
+
+<h3>نوار بالا</h3>
+<table>
+<thead><tr><th>دکمه</th><th>عملکرد</th></tr></thead>
+<tbody>
+<tr><td><b>📂 باز کردن</b></td><td>باز کردن نقشه <code>.tmx</code> یا پروژه <code>.rwmod</code> (یک کانتینر ZIP). اگر پروژه چند نقشه داشته باشد، فهرستی نمایش داده می‌شود تا نقشه موردنظر را انتخاب کنید</td></tr>
+<tr><td><b>⌘ ادغام</b></td><td>ادغام چند نقشه (یک پنجره مودال باز می‌کند). پیش از دکمه <b>ذخیره</b> قرار دارد و همان حاشیه اصلی <b>جدید</b> / <b>باز کردن</b> را دارد</td></tr>
+<tr><td><b>📦 ذخیره</b></td><td>پنجره کوچک ذخیره را باز می‌کند: <b>ذخیره به‌صورت rwmod</b> (پروژه ZIP با پسوند <code>.rwmod</code> شامل TMX، ویژگی‌ها، کتابخانه، اطلس‌ها و پیش‌نمایش PNG)، <b>ذخیره TMX</b> (<i>فقط نقشه</i> — TMX خالص بازی) یا <b>ذخیره _map.png</b> (<i>اسکرین‌شات</i> — PNG با اندازه 500×500). قبلاً <b>ذخیره (پروژه)</b> نامیده می‌شد</td></tr>
+<tr><td><b>ابزارها</b></td><td>باز کردن ابزارها: ذخیره پیش‌نمایش، <b>خروجی (TMX خالص)</b>، جا دادن، 1:1، تمام‌صفحه، اندازه، مرجع و آینه نقشه. خروجی خالص فقط اینجاست — از نوار بالا حذف شده است</td></tr>
+<tr><td><b>⤢ اندازه</b></td><td>تغییر اندازه نقشه (W×H)</td></tr>
+<tr><td><b>📷 _map</b></td><td>خروجی نقشه به PNG <b>500×500</b> (نسبت ابعاد حفظ می‌شود، فضای خالی سیاه است)</td></tr>
+<tr><td><b>جا دادن</b></td><td>تنظیم نما روی اندازه پنجره</td></tr>
+<tr><td><b>1:1</b></td><td>بزرگ‌نمایی ۱۰۰٪</td></tr>
+<tr><td><b>بزرگ‌نمایی</b></td><td>سطح بزرگ‌نمایی فعلی</td></tr>
+<tr><td><b>⚙</b></td><td>تنظیمات</td></tr>
+<tr><td><b>?</b></td><td>راهنما</td></tr>
+</tbody>
+</table>
+<div class="callout ok"><b>تازه در v0.10:</b> رابط کاربری، دیالوگ‌ها، پیام‌های وضعیت و همین مستندات اکنون به زبان فارسی با چیدمان راست‌به‌چپ (RTL) و فونت Vazirmatn در دسترس‌اند. زبان را از <b>⚙ → زبان</b> یا از کلید <b>FA</b> در بالای مستندات تغییر دهید. فایل‌ها، نام‌های فنی و عبارت‌های <code>TMX</code>، <code>rwmod</code>، <code>TNS</code>، <code>Generator</code>، <code>3D</code> و <code>Ground</code> ترجمه نمی‌شوند.</div>
+<div class="callout ok"><b>تازه در v0.9.1:</b> صفحه شروع اکنون سه گزینه دارد — <b>ساخت نقشه جدید</b>، <b>بارگذاری پروژه</b> و <b>ادغام نقشه‌ها</b> — همگی با حاشیه یکسان. <b>ذخیره</b> (و <span class="kbd">Ctrl+S</span>) پنجره کوچکی با سه انتخاب باز می‌کند: <b>ذخیره به‌صورت rwmod</b>، <b>ذخیره TMX</b> (فقط نقشه) و <b>ذخیره _map.png</b> (اسکرین‌شات). خروجی به بخش ابزارها با پنجره تأیید منتقل شد و نقشه‌های خروجی‌گرفته‌شده انواع TNS خود را از مجموعه‌کاشی‌های ۳×۵ منطبق بازیابی می‌کنند. آینه نقشه اکنون کاشی‌های لبه جهت‌دار TNS را به نقش‌های مخالف برمی‌گرداند (از جمله <code>large-rock</code> و سایر لبه‌های بدون سولید)؛ سولیدها و تزئینات بدون تغییر کپی می‌شوند.</div>
+<div class="callout ok"><b>تازه در v0.9:</b> دکمه <b>درج PNG</b> کنار <b>▶ زمین</b> یک PNG را به‌عنوان مجموعه‌کاشی جدید <code>embedded_png</code> جاسازی می‌کند. مجموعه‌کاشی‌هایی که تصویرشان بارگذاری نمی‌شود، به‌جای ناپدید شدن شبکه جایگزین نمایش می‌دهند و در فهرست کشویی با <code>⚠</code> قرمز مشخص می‌شوند. فایل‌های TMX ذخیره‌شده با تورفتگی و شکستن خطوط base64 قالب‌بندی می‌شوند. رابط کاربری از نوارهای پیمایش تیره در همه‌جا استفاده می‌کند، نوار ابزار سمت چپ در صورت کمبود ارتفاع به دو ستون تغییر می‌کند و دستگیره پنل پایین پهن‌تر شده است.</div>
+<div class="callout ok"><b>تازه در v0.8:</b> رابط کاربری در زمان اجرا بین انگلیسی و روسی جابه‌جا می‌شود، از جمله پنل‌های پویا، راهنمای ابزارها، دیالوگ‌ها و پیام‌های وضعیت. صفحه شروع فضای خالی، گزینه‌های <b>ساخت نقشه جدید</b>، <b>بارگذاری پروژه</b> و مستندات را ارائه می‌دهد؛ کنترل‌های ویرایشگر تا باز شدن نقشه غیرفعال می‌مانند. ورود از کتابخانه MiniTNS اولویت را از ستون دوم <code>MiniTNS.ini</code> می‌گیرد. Atlas Builder اکنون فضای کاری 256×256 کاشی، انتخاب مستطیلی، بزرگ‌نمایی با چرخ ماوس، جابه‌جایی با دکمه میانی، انتقال با دکمه راست، تنظیم HSV و ۳۰ مرحله واگرد/ازنو دارد. وضعیت پنل‌های رابط پس از بارگذاری مجدد به یاد سپرده می‌شود.</div>
+
+<h3>نوار ابزار سمت چپ</h3>
+<table>
+<thead><tr><th>ابزار</th><th>میانبر</th><th>عملکرد</th></tr></thead>
+<tbody>
+<tr><td><b>PAN</b></td><td><span class="kbd">P</span></td><td>جابه‌جایی نما</td></tr>
+<tr><td><b>BRUSH</b></td><td><span class="kbd">B</span></td><td>نقاشی کاشی‌ها از گروه قلم‌مو</td></tr>
+<tr><td><b>TERRAIN</b></td><td><span class="kbd">T</span></td><td>نقاشی با یک نوع (سولیدهای Types)</td></tr>
+<tr><td><b>CLS</b></td><td><span class="kbd">C</span></td><td>اتوتایل کلاسیک گوشه‌ای با استفاده از ماسک زمین</td></tr>
+<tr><td><b>ERASE</b></td><td><span class="kbd">E</span></td><td>پاک کردن (کاشی = ۰)</td></tr>
+<tr><td><b>RECT</b></td><td><span class="kbd">R</span></td><td>پر کردن مستطیلی</td></tr>
+<tr><td><b>FILL</b></td><td><span class="kbd">F</span></td><td>پر کردن سیل‌آسا</td></tr>
+<tr><td><b>PICK</b></td><td><span class="kbd">I</span></td><td>قطره‌چکان (برداشتن کاشی زیر نشانگر)</td></tr>
+<tr><td><b>AUTO</b></td><td>—</td><td>اتوتایل یک ناحیه از طریق Types / Generator</td></tr>
+<tr><td><b>UNDO</b></td><td><span class="kbd">Ctrl+Z</span></td><td>واگرد</td></tr>
+<tr><td><b>REDO</b></td><td><span class="kbd">Ctrl+Y</span></td><td>ازنو</td></tr>
+</tbody>
+</table>
+
+<h3>پنل سمت راست</h3>
+<p><strong>لایه‌ها</strong> — فهرست لایه‌ها:</p>
+<ul>
+<li>چک‌باکس — نمایش</li>
+<li>کلیک — فعال کردن لایه</li>
+<li><b>▲ ▼</b> — بالا / پایین بردن</li>
+<li><b>C</b> — پاک کردن (حذف همه کاشی‌ها)</li>
+<li><b>×</b> — حذف لایه</li>
+<li><b>S</b> — انفرادی (فقط این لایه)</li>
+<li><b>دابل‌کلیک روی نام</b> — تغییر نام</li>
+</ul>
+
+<p><strong>قلم‌مو</strong> — گروهی از کاشی‌ها:</p>
+<ul>
+<li><b>+EMPTY</b> — افزودن خانه خالی به گروه</li>
+<li><b>FLOOD</b> — پر کردن با نوع غالب (≥۳ همسایه متعامد)</li>
+<li><b>CLEAR</b> — پاک کردن گروه</li>
+<li>اندازه — شعاع قلم‌مو (چرخ ماوس روی فیلد: ‎+1 / ‎−1، بدون بزرگ‌نمایی نقشه)</li>
+<li>شکل — مربع / دایره / لوزی</li>
+<li>فهرست کاشی‌ها با وزن‌ها</li>
+<li><b>CLASSIC TERRAIN</b> — انتخاب زمین برای ابزار CLS</li>
+</ul>
+<p>اگر گروه قلم‌مو چند کاشی داشته باشد، هر خانه رنگ‌شده کاشی خودش را انتخاب می‌کند — همین قاعده برای <b>RECT</b> و <b>FILL</b> نیز برقرار است. <b>پر کردن با نوع</b> (<span class="kbd">Shift</span>+<span class="kbd">F</span>) نیز برای هر خانه یک سولید انتخاب می‌کند، بنابراین پر کردن یک ناحیه با TNS چندسولیدی همه‌جا یک کاشی تکرار نمی‌کند.</p>
+<p>اگر ستون ابزارها در ارتفاع موجود جا نشود، به‌جای نمایش نوار پیمایش به‌طور خودکار به دو ستون تغییر می‌کند و با وجود فضای کافی دوباره به یک ستون بازمی‌گردد.</p>
+
+<h3>پنل پایین</h3>
+<p>چهار زبانه (هر کدام جداگانه قابل باز و بسته شدن است):</p>
+<ul>
+<li><b>ATLASES</b> — همه مجموعه‌کاشی‌های نقشه</li>
+<li><b>TYPES</b> — سیستم انواع</li>
+<li><b>GENERATOR</b> — تولیدکننده رویه‌ای</li>
+<li><b>3D</b> — نمای ایزومتریک</li>
+</ul>
+<p>دکمه <b>▼</b> کل پنل را جمع می‌کند. <b>دستگیره</b> بالای پنل برای تغییر اندازه دستی است. ارتفاع پنل پایین، وضعیت جمع شدن، زبانه‌های قابل مشاهده و تنظیمات نمایش مجموعه‌کاشی (بزرگ‌نمایی، Edit، شناسه‌ها، شبکه و 10×10) در <code>localStorage</code> مرورگر ذخیره و پس از بارگذاری مجدد بازیابی می‌شوند. همه نواحی پیمایش‌شدنی از نوارهای پیمایش تیره و جمع‌وجور هماهنگ با سایر بخش‌های رابط استفاده می‌کنند.</p>
+</section>
+
+<!-- 3 -->
+<section id="fa-s3">
+<h2>۳. اطلس‌ها</h2>
+<p>برای هر مجموعه‌کاشی:</p>
+<ul>
+<li>یک زبانه با نام + <b>×</b> (حذف مجموعه‌کاشی)</li>
+<li><b>+ مجموعه‌کاشی</b> — افزودن مجموعه‌کاشی جدید از یک PNG</li>
+<li><b>✦ اطلس</b> — باز کردن سازنده اطلس داخلی</li>
+</ul>
+<p>درون یک مجموعه‌کاشی:</p>
+<ul>
+<li><b>بزرگ‌نمایی</b> — ۱× تا ۸× (چرخ ماوس)</li>
+<li><b>Edit</b> — ویرایش کاشی (زمین + ویژگی‌ها)</li>
+<li><b>نمایش شناسه‌ها</b> — نمایش / پنهان کردن شماره کاشی‌ها</li>
+<li><b>▶ زمین</b> — ویرایشگر انواع زمین</li>
+<li><b>درج PNG</b> — جاسازی یک فایل PNG به‌عنوان مجموعه‌کاشی <code>embedded_png</code> جدید (دکمه کنار زمین)</li>
+</ul>
+<div class="callout">
+<b>کلیک روی کاشی</b> — افزودن آن به قلم‌مو (جایگزینی).<br>
+<b>Shift + کلیک</b> — افزودن به قلم‌مو.
+</div>
+<p>اگر تصویر مجموعه‌کاشی بارگذاری نشود (TSX خارجی در دسترس نباشد یا <code>embedded_png</code> خراب باشد)، پنل همچنان همه کاشی‌ها را به‌صورت صفحه‌شطرنجی جایگزین همراه با شناسه‌ها و شبکه نشان می‌دهد و ورودی آن مجموعه‌کاشی در فهرست کشویی با <code>⚠</code> قرمز مشخص می‌شود. کاشی‌ها همچنان قابل انتخاب و ویرایش هستند؛ این جایگزین فقط در رابط کاربری وجود دارد و هرگز در داده‌های نقشه نوشته نمی‌شود.</p>
+
+<h2 id="fa-atlas-builder">سازنده اطلس (Atlas Builder)</h2>
+<p>دکمه <b>✦ اطلس</b> یک ویرایشگر مودال باز می‌کند. پروژه جدید با فضای کاری <b>256×256 کاشی</b> شروع می‌شود؛ فضای استفاده‌نشده هنگام ذخیره بریده می‌شود. پالت آن می‌تواند از هر مجموعه‌کاشی موجود نقشه، یک PNG واردشده یا تصاویر منبع خودش استفاده کند. با <b>دکمه چپ ماوس</b> در هر یک از دو پنل بکشید تا یک مستطیل انتخاب شود. مستطیل منبع به یک مهر تبدیل می‌شود: روی شبکه ترکیب کلیک کنید تا قرار گیرد.</p>
+<ul><li><b>چرخ ماوس</b> روی هر پنل — بزرگ‌نمایی در محل نشانگر.</li><li><b>کشیدن با دکمه میانی</b> — جابه‌جایی بدون انتخاب.</li><li><b>کشیدن با دکمه راست</b> روی ناحیه انتخاب‌شده ترکیب — انتقال کل ناحیه؛ کلیک راست انتخاب را پاک می‌کند.</li><li><b>⟳ ۹۰°</b>، <b>⇄ H</b>، <b>⇅ V</b> — تبدیل ناحیه انتخاب‌شده ترکیب.</li><li><b>HSV ناحیه انتخاب‌شده</b> فقط زمانی ظاهر می‌شود که ناحیه‌ای انتخاب شده باشد و رنگ، اشباع و روشنایی را تنظیم می‌کند.</li><li><b>Ctrl+Z</b> / <b>Ctrl+Y</b> یا <b>Ctrl+Shift+Z</b> — واگرد/ازنو تا ۳۰ تغییر در Atlas Builder.</li></ul>
+<p><b>ذخیره اطلس</b> ورق را به اندازه محتوای استفاده‌شده می‌برد، آن را به یک مجموعه‌کاشی PNG تبدیل می‌کند و به ATLASES اضافه می‌کند. خود پروژه اطلس در ویژگی TMX با نام <code>webtiled_atlases</code> ذخیره می‌شود تا بعداً قابل باز و ویرایش باشد؛ ذخیره دوباره همان مجموعه‌کاشی ساخته‌شده را به‌روز می‌کند نه اینکه نسخه تکراری بسازد. مجموعه‌کاشی خروجی به‌صورت <code>embedded_png</code> جاسازی شده و با <code>webtiled_atlas_id</code> علامت‌گذاری می‌شود؛ هر دو بخشی از داده‌های پروژه‌اند و از خروجی خالص حذف می‌شوند.</p>
+</section>
+
+<!-- 4 -->
+<section id="fa-s4">
+<h2>۴. انواع (Types)</h2>
+<p>یک سیستم نوع برای اتوتایل‌کردن <em>بر اساس اولویت</em> — نه بر اساس زمین، بلکه بر اساس معنای کاشی‌ها (خاک، آب، صخره و ...).</p>
+<p>هر نوع شامل:</p>
+<ul>
+<li><b>نام</b> + <b>اولویت</b> + <b>رنگ</b></li>
+<li><b>سولیدها</b> — فهرست کاشی‌های سولید با وزن (انتخاب تصادفی هنگام نقاشی)</li>
+<li><b>لبه‌ها</b> — ۴ ضلع + ۴ گوشه خارجی (N, E, S, W, NWo, NEo, SWo, SEo)</li>
+<li><b>داخلی‌ها</b> — ۴ گوشه داخلی (NWi, NEi, SWi, SEi)</li>
+</ul>
+
+<h3>چطور کار می‌کند</h3>
+<p>هنگام نقاشی با ابزار TERRAIN، هر خانه <em>یکی از سولیدهای</em> آن نوع را می‌گیرد. با رها کردن قلم‌مو، Generator لایه <code>Items0</code> را دوباره محاسبه می‌کند: دور خانه‌های نوع A که با نوع B (با اولویت بالاتر) هم‌مرزند، کاشی‌های لبه نوع B رسم می‌شوند.</p>
+
+<h3>قوانین</h3>
+<ul>
+<li><b>اولویت</b> تعیین می‌کند لبه چه کسی روی مرز برنده شود. اولویت بالاتر ← لبه <em>بیرون</em> نوع رسم می‌شود، روی خانه‌های همسایه‌های با اولویت پایین‌تر.</li>
+<li><b>سولیدها</b> وزن دارند؛ کاشی به‌صورت تصادفی انتخاب می‌شود (پس یک خانه می‌تواند متغیر باشد).</li>
+<li><b>نقش‌های لبه:</b>
+<ul>
+<li><code>N / S / E / W</code> — اضلاع مستقیم</li>
+<li><code>NWo / NEo / SWo / SEo</code> — گوشه‌های خارجی (نوع به گوشه می‌پیچد)</li>
+<li><code>NWi / NEi / SWi / SEi</code> — گوشه‌های داخلی (یک سوراخ در نوع)</li>
+</ul>
+</li>
+</ul>
+
+<h3>دکمه‌ها</h3>
+<ul>
+<li><b>+ نوع</b> — ساخت نوع جدید</li>
+<li><b>📦 وارد کردن MiniTNS</b> — وارد کردن یک PNG ۳×۵ کاشی ← یک مجموعه‌کاشی جدید + یک نوع جدید (هر ۱۲ لبه + ۳ سولید به‌طور خودکار پر می‌شوند)</li>
+<li><b>◐ تکثیرکننده</b> — کپی مجموعه‌کاشی و نوع TNS انتخاب‌شده. دیالوگ پیش‌نمایش زنده PNG، مقدار روشنایی دلخواه و نام جدید دارد. <b>Light Preset</b> از +۵٪ و اولویت +۰٫۰۵ استفاده می‌کند؛ <b>Dark Preset</b> از −۵٪ و اولویت −۰٫۰۵. اختلاف اولویت آن‌ها ۰٫۱ است.</li>
+<li><b>↺ بازیابی TNS</b> — بازیابی انواع TNS از مجموعه‌کاشی‌های ۳×۵ نقشه که نامشان با <code>minitns.ini</code> مطابقت دارد (سولیدها، ۱۲ نقش لبه، اولویت، ویژگی‌ها). حتی اگر نقشه از قبل <code>types_config</code> داشته باشد، انواع غایب را اضافه می‌کند؛ نوار وضعیت تعداد انواع بازیابی‌شده یا دلیل پیدا نشدن هیچ نوعی را گزارش می‌دهد.</li>
+<li><b>× روی کارت نوع</b> — حذف</li>
+</ul>
+
+<h3>حالت انتخاب (Pick)</h3>
+<p>روی یک جایگاه لبه/سولید کلیک کنید ← حالت انتخاب. کاشی موردنظر را از اطلس‌ها برگزینید. کلیک دوباره روی همان جایگاه آن را پاک می‌کند.</p>
+</section>
+
+<!-- 5 -->
+<section id="fa-s5">
+<h2>۵. اتوتایل کلاسیک (ابزار CLS)</h2>
+<p>متفاوت با Types. با <b>ماسک زمین</b> مجموعه‌کاشی کار می‌کند (اتوتایل کلاسیک گوشه‌ای مانند Tiled).</p>
+<div class="callout warn">
+ترتیب گوشه‌ها در XML مجموعه‌کاشی <b><code>[TL, TR, BL, BR]</code></b> است (نه TL, TR, BR, BL).
+</div>
+
+<h3>چطور کار می‌کند</h3>
+<ol>
+<li>در انتخابگر <b>CLASSIC TERRAIN</b> (در پنل BRUSH) یک مجموعه‌کاشی + زمین انتخاب کنید.</li>
+<li>روی لایه فعال نقاشی کنید.</li>
+<li>هر خانه کاشی سولید زمین انتخاب‌شده را می‌گیرد.</li>
+<li>با رها کردن قلم‌مو، ماسک‌ها برای همه خانه‌های رنگ‌شده + ۸ همسایه دوباره محاسبه می‌شوند.</li>
+</ol>
+
+<h3>منطق گوشه‌ها</h3>
+<p>برای خانه (x,y)، ماسک از ۴ گوشه از دید <em>همسایه‌ها</em> تشکیل می‌شود:</p>
+<pre><code>TL = NW.BR &amp;&amp; N.BL &amp;&amp; W.TR   (هر سه = هدف → گوشه هدف است)
+TR = N.BR  &amp;&amp; NE.BL &amp;&amp; E.TL
+BL = W.BR  &amp;&amp; SW.TR &amp;&amp; S.TL
+BR = E.BL  &amp;&amp; SE.TL &amp;&amp; S.TR</code></pre>
+<p><b>جایگزین</b> (اگر ماسک دقیق موجود نباشد): از حداکثر به حداقل (۴ جایگزینی ← ۳ ← ۲ ← ۱). یک خانه تک‌نفره مستقیماً به سولید می‌رسد.</p>
+
+<h3>واگرد</h3>
+<p>یک <span class="kbd">Ctrl+Z</span> کل <b>ضربه قلم‌مو</b> را یکجا برمی‌گرداند (activeLayer، Items0 و همه‌چیز).</p>
+</section>
+
+<!-- 6 -->
+<section id="fa-s6">
+<h2>۶. FLOOD (قلم‌موی نوع)</h2>
+<p>دکمه <b>FLOOD</b> در پنل BRUSH.</p>
+<p>برای هر خانه Ground، ۴ همسایه متعامد آن بررسی می‌شود:</p>
+<ul>
+<li>اگر <b>۳ همسایه یا بیشتر</b> نوع B یکسان داشته باشند</li>
+<li>و B.priority &gt; A.priority (نوع خانه)</li>
+<li>← خانه با کاشی B رنگ می‌شود (پرکاربردترین شناسه میان آن ۳+ همسایه استفاده می‌شود)</li>
+</ul>
+<p><b>آبشاری نیست</b> — در یک گذر روی یک عکس لحظه‌ای کار می‌کند. اگر پس از رنگ‌آمیزی خانه‌های «محصور با ۳» جدیدی ظاهر شدند — دوباره FLOOD را بزنید.</p>
+<p>یک تراکنش واگرد.</p>
+</section>
+
+<!-- 7 -->
+<section id="fa-s7">
+<h2>۷. Generator</h2>
+<p>یک تولیدکننده رویه‌ای نقشه ارتفاع (heightmap).</p>
+
+<h3>Reference → TNS / Landscape</h3>
+<p>یک PNG رنگی در بخش <b>REFERENCE → TNS / LANDSCAPE</b> بارگذاری کنید. رنگ‌ها با تحمل قابل تنظیم (پیش‌فرض <b>۵٪</b>) گروه‌بندی و به‌صورت فهرست نمایش داده می‌شوند. هر رنگ به‌طور خودکار به نزدیک‌ترین TNS بر اساس میانگین رنگ <b>کاشی پنجم</b> آن (کاشی <code>solid</code>) و مقایسه در فضای Lab تطبیق داده می‌شود. مجموعه گزینه‌ها شامل TNS‌های موجود روی نقشه، ورودی‌های کتابخانه MiniTNS و کپی‌های فرضی ±۵٪ روشنایی هر دو است و هر TNS حداکثر برای یک رنگ استفاده می‌شود. TNS کتابخانه‌ای یا کپی انتخاب‌شده برای یک رنگ، هنگام تولید به‌طور خودکار وارد یا ساخته می‌شود. برای هر رنگ یک TNS برای لایه <code>Ground</code> مشخص کنید یا <b>کوه + برخورد</b> را فعال کنید.</p>
+<ul>
+<li><b>≈ تطبیق خودکار TNS</b> — بهترین تطابق رنگ سولید را روی همه رنگ‌ها اعمال می‌کند و انتخاب‌های دستی را بازنویسی می‌کند. هنگام بارگذاری PNG فقط تطابق‌های مطمئن پیش‌انتخاب می‌شوند؛ رنگ‌های با اطمینان کم روی <i>رد کردن</i> می‌مانند و راهنما نشان می‌دهند. هر فهرست کشویی را می‌توان دستی تغییر داد؛ TNS‌های کتابخانه و کپی‌های ±۵٪ آن‌ها نیز در فهرست آمده‌اند.</li>
+<li><b>تخصیص یکتا</b> — یک TNS هرگز به دو رنگ اختصاص نمی‌یابد. اگر دو رنگ نزدیک باشند، جفت نزدیک‌تر برنده می‌شود؛ رنگ دیگر TNS آزاد بعدی را می‌گیرد و راهنما گزینه‌های باقی‌مانده را <i>گرفته‌شده</i> علامت می‌زند.</li>
+<li><b>Ground TNS</b> — TNS مورد استفاده این رنگ روی <code>Ground</code>.</li>
+<li><b>مجموعه‌کاشی برخورد</b> — فهرست فقط شامل مجموعه‌کاشی‌هایی با ویژگی‌های کاشی <code>cliff</code> یا <code>rock</code> و طرح لبه TNS منطبق است. خطوط کوه فقط از کاشی‌های لبه معنایی همان TNS (اضلاع و گوشه‌ها) استفاده می‌کنند که روی <code>Items</code> قرار می‌گیرند؛ سولیدهای آن نادیده گرفته می‌شوند.</li>
+<li><b>عرض تراس</b> — فاصله بین تراس‌های هم‌مرکز برخورد. مجموعه‌کاشی‌های برخورد یکسان، نواحی رنگی مجاور و مورب را به یک توده کوه واحد متصل می‌کنند.</li>
+<li><b>تغییر تصادفی</b> — انحراف قطعی عرض تراس برای هر خانه. <code>0</code> خطوط را هموار نگه می‌دارد؛ مقادیر کم آن‌ها را پیچ‌درپیچ و مقادیر زیاد آشفته‌تر می‌کند.</li>
+<li>مرزهای نقشه ادامه ماسک کوه در نظر گرفته می‌شوند، نه فضای خالی: کوه‌ها می‌توانند به مرز نقشه برسند و قله خود را آنجا داشته باشند. نقش‌های لبه گوشه داخلی نیز استفاده می‌شوند.</li>
+<li><b>تغییر اندازه نقشه به اندازه PNG</b> — پیش از تولید، ابعاد نقشه را به‌طور خودکار تغییر می‌دهد.</li>
+</ul>
+<p><b>تولید نقشه (GENERATE MAP)</b> می‌تواند ابتدا <code>Ground</code>، <code>Items0</code> و <code>Items</code> را پاک کند. این عملیات قابل واگرد است.</p>
+
+<h3>تولید رویه‌ای</h3>
+<table>
+<thead><tr><th>پارامتر</th><th>عملکرد</th></tr></thead>
+<tbody>
+<tr><td><b>WIDTH / HEIGHT</b></td><td>ابعاد نقشه (بر حسب کاشی)</td></tr>
+<tr><td><b>LEVELS</b></td><td>تعداد سطوح ارتفاع (معمولاً ۱۰)</td></tr>
+<tr><td><b>FLATTEN BOTTOM</b></td><td>چند سطح پایینی در یک «کف» ادغام شوند</td></tr>
+<tr><td><b>NOISE SCALE</b></td><td>مقیاس نویز Perlin (بزرگ‌تر = هموارتر)</td></tr>
+<tr><td><b>OCTAVES</b></td><td>تعداد اکتاوهای fBm</td></tr>
+<tr><td><b>PLAYABLE %</b></td><td>سهم صفحه «قابل بازی»</td></tr>
+<tr><td><b>EDGE BIAS / CURVE</b></td><td>بالا / پایین بردن لبه‌ها</td></tr>
+<tr><td><b>SYMMETRY</b></td><td>هیچ / آینه X / آینه Y / چرخش ۱۸۰° / چهارگانه / قطری / پادقطری</td></tr>
+<tr><td><b>SYM STRENGTH</b></td><td>شدت تقارن (۰ تا ۱)</td></tr>
+<tr><td><b>PASSES / PASS W / PASS LEN</b></td><td>کندن «مسیرها» در امتداد مرز فلات‌ها</td></tr>
+<tr><td><b>SEED</b></td><td>دانه (seed) Generator</td></tr>
+</tbody>
+</table>
+<p><b>دکمه‌ها:</b></p>
+<ul>
+<li><b>GENERATE</b> — تولید</li>
+<li><b>RANDOM SEED</b> — دانه تصادفی</li>
+</ul>
+
+<h3>وارد کردن PNG</h3>
+<p><b>📂 انتخاب فایل</b> — بارگذاری یک PNG به‌عنوان پایه. روشنایی = ارتفاع (تیره ← بالا، روشن ← پایین). اندازه PNG به اندازه نقشه تبدیل می‌شود.</p>
+
+<h3>رودخانه‌ها</h3>
+<ul>
+<li><b>ENABLE</b> — رسم رودخانه‌ها</li>
+<li><b>SMOOTH</b> — عمق هموارسازی دره</li>
+<li><b>+ AUTO RIVER</b> — افزودن یک رودخانه تصادفی S-شکل</li>
+<li><b>CLEAR</b> — پاک کردن همه</li>
+</ul>
+
+<h3>نقاط خودکار</h3>
+<p>تولید خودکار نقاط شروع و respool:</p>
+<ul>
+<li><b>PLAYERS</b> — تعداد تیم‌ها</li>
+<li><b>HOME / PLAYER</b> — respool در نقطه شروع</li>
+<li><b>FRONT PTS</b> — respool در جبهه</li>
+<li><b>SPREAD</b> — حداقل فاصله بین نقاط شروع</li>
+<li><b>EDGE MARGIN %</b> — حاشیه از لبه‌ها</li>
+<li><b>HEIGHT MARGIN</b> — حداکثر ارتفاع مجاز زمین برای نقاط</li>
+</ul>
+<p><b>GENERATE POINTS</b> — ساخت. <b>CLEAR</b> — پاک کردن.</p>
+
+<h3>پیش‌نمایش</h3>
+<p>پیش‌نمایش PNG با اندازه 256×256 از نقشه ارتفاع فعلی + نشانگرهای شروع (سبز/قرمز) و respool (زرد).</p>
+
+<h3>اعمال روی نقشه</h3>
+<ul>
+<li><b>TARGET LAYER</b> — لایه نوشتن سولیدها (پیش‌فرض <code>Ground</code>)</li>
+<li><b>EDGE LAYER</b> — لایه نوشتن لبه‌ها (پیش‌فرض <code>Items0</code>)</li>
+<li><b>APPLY</b> — اعمال</li>
+</ul>
+<p>نگاشت سطح ← typeId به‌طور خودکار بر اساس اولویت انجام می‌شود (سطح ۰ = قله ← نوع با بیشترین اولویت، سطح N-1 = کف ← نوع با کمترین اولویت).</p>
+</section>
+
+
+<!-- 8 -->
+<section id="fa-s8">
+<h2>۸. نمای 3D</h2>
+<p>یک نمای سه‌بعدی ایزومتریک از نقشه.</p>
+
+<h3>منبع</h3>
+<ul>
+<li><b>HEIGHT SOURCE</b> (منبع ارتفاع):
+<ul>
+<li><code>Generator / PNG</code> — ارتفاع از نقشه ارتفاع Generator</li>
+<li><code>Ground layer</code> — ارتفاع از کاشی‌های Ground</li>
+</ul>
+</li>
+<li><b>COLOR MODE</b> (حالت رنگ):
+<ul>
+<li><code>Map texture (screenshot)</code> — رنگ از رندر فعلی نقشه (ترکیب با آلفا)</li>
+<li><code>Classic palette</code> — آب آبی / علف سبز / کوه‌های خاکستری</li>
+<li><code>Grayscale</code> — خاکستری</li>
+<li><code>Imported PNG file</code> — یک PNG دلخواه</li>
+</ul>
+</li>
+</ul>
+
+<h3>پارامترها</h3>
+<ul>
+<li><b>CELL</b> — اندازه خانه بر حسب پیکسل</li>
+<li><b>HEIGHT PX</b> — ارتفاع زمین</li>
+</ul>
+
+<h3>دکمه‌ها</h3>
+<ul>
+<li><b>RENDER 3D</b> — رندر (خودکار نیست، دستی فشار دهید)</li>
+<li><b>DOWNLOAD PNG</b> — دانلود نتیجه</li>
+</ul>
+
+<h3>نشانگرها در 3D</h3>
+<p>اگر نشانگرها فعال باشند (در تنظیمات) و اندازه نقشه ارتفاع با اندازه نقشه برابر باشد — نشانگرها روی نمای 3D رسم می‌شوند.</p>
+</section>
+
+<!-- 9 -->
+<section id="fa-s9">
+<h2>۹. ادغام (Merge)</h2>
+<p>یک پنجره مودال برای ادغام چند نقشه <code>.tmx</code>.</p>
+
+<h3>چطور کار می‌کند</h3>
+<ol>
+<li><b>+ افزودن نقشه</b> — انتخاب یک یا چند فایل <code>.tmx</code> (می‌توانید یک دسته کامل را یکجا اضافه کنید).</li>
+<li>هر نقشه یک مستطیل با پیش‌نمایش کوچک در پنجره سمت چپ است.</li>
+<li><b>کشیدن با ماوس</b> — جابه‌جایی نقشه‌ها.</li>
+<li><b>چسبیدن به لبه‌های</b> نقشه‌های دیگر (خطوط راهنمای صورتی) — اگر چک‌باکس SNAP روشن باشد.</li>
+<li>هم‌پوشانی‌ها با <b>قاب قرمز</b> مشخص می‌شوند. مجاز است، اما هنگام ادغام <b>بالاترین</b> نقشه در فهرست اولویت برنده می‌شود.</li>
+<li><b>▲ ▼</b> در فهرست سمت راست — تغییر اولویت.</li>
+<li><b>×</b> — حذف نقشه.</li>
+<li><b>MERGE</b> — ادغام. با تأیید، نقشه فعلی ویرایشگر جایگزین می‌شود.</li>
+</ol>
+
+<h3>کنترل‌ها</h3>
+<ul>
+<li><b>چرخ ماوس</b> — بزرگ‌نمایی (۱۰٪ تا ۴۰۰٪)</li>
+<li><b>کلیک روی فضای خالی</b> — جابه‌جایی نما</li>
+<li><b>دکمه میانی</b> — جابه‌جایی در هر نقطه</li>
+<li><b>کلیک روی یک نقشه</b> — کشیدن نقشه</li>
+<li><b>FIT</b> — جا دادن همه</li>
+</ul>
+
+<h3>چه اتفاقی می‌افتد</h3>
+<ul>
+<li>کادر محیطی = از گوشه بالا-چپ تا گوشه پایین-راست.</li>
+<li>فاصله‌های خالی ← Ground = ۰ ← این‌ها «سوراخ» هستند (شمارنده در پایین پنجره).</li>
+<li>مجموعه‌کاشی‌ها بر اساس <code>name + fingerprint(PNG)</code> ادغام می‌شوند. اگر یکسان باشند ← یکی می‌شوند و همه شناسه‌ها دوباره نگاشت می‌شوند.</li>
+<li>تداخل نام ← <code>Name_2</code>، <code>Name_3</code>، ...</li>
+<li>لایه‌ها — اجتماع، ترتیب از نقشه اول، <code>Items</code> در انتها.</li>
+<li>هم‌پوشانی ← نقشه با اولویت بالاتر برنده می‌شود.</li>
+<li>پیکربندی انواع — از نقشه اول، شناسه‌ها دوباره نگاشت می‌شوند.</li>
+</ul>
+</section>
+
+<!-- 10 -->
+<section id="fa-s10">
+<h2>۱۰. تنظیمات</h2>
+<p>از طریق <b>⚙</b> در نوار بالا باز می‌شود.</p>
+<table>
+<thead><tr><th>پارامتر</th><th>عملکرد</th></tr></thead>
+<tbody>
+<tr><td><b>زبان</b></td><td>English / Русский / فارسی. پیش‌فرض — English. با انتخاب فارسی، چیدمان رابط به راست‌به‌چپ (RTL) تغییر می‌کند و فونت Vazirmatn به کار می‌رود.</td></tr>
+<tr><td><b>پس‌زمینه بوم</b></td><td>رنگ پس‌زمینه زیر نقشه روی بوم</td></tr>
+<tr><td><b>نمایش نشانگرها</b></td><td>نمایش نشانگرها (نقاط شروع/respool) در 2D و 3D</td></tr>
+<tr><td><b>اندازه نشانگر</b></td><td>ضریب اندازه نشانگر (۰٫۳× تا ۳٫۰×)</td></tr>
+</tbody>
+</table>
+<p><b>APPLY</b> — ذخیره. <b>CANCEL</b> — لغو (به وضعیت لحظه باز شدن برمی‌گردد).</p>
+<p>تنظیمات در <code>localStorage</code> ذخیره می‌شوند و پس از بارگذاری مجدد صفحه باقی می‌مانند.</p>
+</section>
+
+<!-- 11 -->
+<section id="fa-s11">
+<h2>۱۱. نشانگرها (نقاط شروع و respool)</h2>
+
+<h3>شناسایی</h3>
+<p>همه لایه‌های نقشه برای یافتن کاشی‌هایی با ویژگی‌های زیر جست‌وجو می‌شوند:</p>
+<ul>
+<li><code>res_pool</code> (بدون مقدار) ← respool</li>
+<li><code>team=N</code> + <code>unit="commandCenter"</code> ← نقطه شروع تیم N</li>
+</ul>
+
+<h3>ظاهر</h3>
+<ul>
+<li><b>شروع</b>: یک دایره خاکستری تیره با شماره تیم درون آن. فقط رقم با رنگ بازیکن رنگ می‌شود؛ دایره خاکستری می‌ماند. قلم — <b>Arial Black</b>. بازیکن <b>۷</b> (مشکی) رقم مشکی با حاشیه نازک سفید می‌گیرد تا خوانا بماند.</li>
+<li><b>Respool</b>: یک نقطه زرد با دورخط مشکی.</li>
+</ul>
+
+<h3>رنگ‌های تیم</h3>
+<p>روی ۱۰ رنگ پایه RW به‌صورت چرخشی:</p>
+<pre><code>0,10,20,30 → green
+1,11,21,31 → red
+2,12,22,32 → blue
+3,13,23,33 → yellow
+4,14,24,34 → cyan
+5,15,25,35 → pale blue
+6,16,26,36 → black
+7,17,27,37 → magenta
+8,18,28,38 → orange
+9,19,29,39 → purple</code></pre>
+
+<h3>اندازه‌ها</h3>
+<ul>
+<li><b>شروع</b>: circle_radius = ۵ کاشی</li>
+<li><b>Respool</b>: dot_radius = ۲٫۵ کاشی</li>
+<li>ضریب از تنظیمات (۰٫۳× تا ۳٫۰×)</li>
+<li>رقم = ۸۰٪ قطر دایره</li>
+</ul>
+
+<h3>خروجی _map</h3>
+<p>هنگام خروجی PNG با اندازه 500×500، نشانگرها به شکلی <b>خوانا</b> ذخیره می‌شوند. روی یک نقشه مرجع (ضلع بلند ۵۰۰ پیکسل) دایره‌های شروع حدود ۳۰ پیکسل و نقطه‌های respool حدود ۱۶ پیکسل هستند.</p>
+</section>
+
+<!-- 12 -->
+<section id="fa-s12">
+<h2>۱۲. کار با لایه‌ها</h2>
+
+<h3>افزودن</h3>
+<p>دکمه <b>+</b> در سربرگ پنل لایه‌ها. لایه <b>پیش از <code>Items</code></b> (آخرین لایه سیستمی RW) درج می‌شود.</p>
+
+<h3>جابه‌جایی</h3>
+<ul>
+<li><b>▲ ▼</b> روی هر ردیف — انتقال به یک موقعیت بالاتر یا پایین‌تر.</li>
+<li>ترتیب لایه‌ها با ترتیب آن‌ها در XML مطابقت دارد.</li>
+</ul>
+
+<h3>حذف</h3>
+<ul>
+<li><b>×</b> روی ردیف. نیاز به تأیید دارد.</li>
+<li>لایه محافظت‌شده‌ای وجود ندارد — حتی <code>Ground</code>، <code>Units</code> و <code>Items</code> هم قابل حذف‌اند.</li>
+<li>داده‌های لایه حذف‌شده از بین می‌روند.</li>
+</ul>
+
+<h3>پاک کردن</h3>
+<ul>
+<li><b>C</b> روی ردیف. همه کاشی‌های لایه را پاک می‌کند (همه خانه‌ها = ۰)، لایه باقی می‌ماند.</li>
+<li>نیاز به تأیید دارد.</li>
+</ul>
+
+<h3>تغییر نام</h3>
+<ul>
+<li><b>دابل‌کلیک</b> روی نام لایه.</li>
+<li><b>Enter</b> — ذخیره، <b>Esc</b> — لغو.</li>
+<li>برای <code>Ground</code>، <code>Units</code> و <code>Items</code> — یک تأیید اضافی (تغییر نام، Generator / ترتیب RW را خراب می‌کند).</li>
+</ul>
+</section>
+
+<!-- 13 -->
+<section id="fa-s13">
+<h2>۱۳. کار با مجموعه‌کاشی‌ها</h2>
+
+<h3>افزودن</h3>
+<p>دکمه <b>+ مجموعه‌کاشی</b> در بخش زبانه‌های مجموعه‌کاشی. یک PNG انتخاب کنید — مجموعه‌کاشی به‌صورت <code>embedded_png</code> (base64) در نقشه جاسازی می‌شود.</p>
+<p><b>قوانین:</b></p>
+<ul>
+<li>اندازه PNG باید مضربی از tileW × tileH نقشه باشد.</li>
+<li>نام مجموعه‌کاشی پرسیده می‌شود.</li>
+<li>firstgid = بزرگ‌ترین شناسه مجموعه‌کاشی‌های موجود + ۱.</li>
+</ul>
+
+<h3>وارد کردن MiniTNS</h3>
+<p>دکمه <b>📦 وارد کردن MiniTNS</b> در پنل TYPES. تصویر PNG باید دقیقاً ۳×۵ کاشی باشد:</p>
+
+<figure class="doc-figure">
+  <img src="minitns.png" alt="MiniTNS 3×5 template" width="180" height="300">
+  <figcaption>MiniTNS · ۳×۵ کاشی</figcaption>
+</figure>
+
+<pre><code>1 2 3     NWo N   NEo
+4 5 6     W   ·   E
+7 8 9     SWo S   SEo
+A B 5     NWi NEi ·
+C D 5     SWi SEi ·</code></pre>
+<p>که در آن <code>5</code> سه کاشی سولید با وزن‌های برابر است. همه‌چیز خودکار است: یک مجموعه‌کاشی جدید + یک نوع جدید با ۱۲ لبه + ۳ سولید.</p>
+
+<h3>حذف</h3>
+<p><b>×</b> در سمت راست زبانه مجموعه‌کاشی. تأیید، تعداد استفاده‌ها را نشان می‌دهد. اگر کاشی استفاده شده باشد — همه خانه‌ها پاک می‌شوند (یک تراکنش واگرد).</p>
+
+<h3>ویرایش کاشی</h3>
+<p>چک‌باکس <b>Edit</b> در اطلس. روی یک کاشی کلیک کنید ← فرم:</p>
+<ul>
+<li><b>ماسک زمین</b> — ۴ عدد <code>[TL, TR, BL, BR]</code></li>
+<li><b>ویژگی‌ها</b> — جفت‌های کلید-مقدار دلخواه</li>
+</ul>
+
+<h3>ویرایشگر زمین</h3>
+<p>دکمه <b>▶ زمین</b>. مدیریت فهرست انواع زمین: افزودن / تغییر نام / تغییر / حذف.</p>
+
+<h3>نمایش شناسه‌ها</h3>
+<p>چک‌باکس. برچسب‌های شماره کاشی را در اطلس پنهان می‌کند.</p>
+</section>
+
+<!-- 14 -->
+<section id="fa-s14">
+<h2>۱۴. خروجی نقشه به PNG (<code>📷 _map</code>)</h2>
+<p><b>چه کاری انجام می‌دهد:</b></p>
+<ol>
+<li>کل نقشه را با <b>رزولوشن اصلی</b> (W×H × tileW/H) رندر می‌کند.</li>
+<li>اگر نشانگرها فعال باشند — آن‌ها را اضافه می‌کند.</li>
+<li>با حفظ نسبت ابعاد فشرده می‌کند: <b>ضلع بلند = ۵۰۰ پیکسل</b>.</li>
+<li>در یک PNG <b>500×500</b> در مرکز قرار می‌دهد، فضای خالی — <b>سیاه</b>.</li>
+</ol>
+<p><b>نام فایل:</b> <code>&lt;map_name&gt;_map.png</code>.</p>
+<p><b>کاربرد:</b> پیش‌نمایش نقشه برای README، دیسکورد و توضیحات پک.</p>
+</section>
+
+
+<!-- 15 -->
+<section id="fa-s15">
+<h2>۱۵. کلیدهای میانبر</h2>
+<table>
+<thead><tr><th>کلید</th><th>عملکرد</th></tr></thead>
+<tbody>
+<tr><td><span class="kbd">B</span></td><td>قلم‌مو</td></tr>
+<tr><td><span class="kbd">T</span></td><td>زمین</td></tr>
+<tr><td><span class="kbd">C</span></td><td>اتوتایل کلاسیک</td></tr>
+<tr><td><span class="kbd">E</span></td><td>پاک‌کن</td></tr>
+<tr><td><span class="kbd">R</span></td><td>مستطیل</td></tr>
+<tr><td><span class="kbd">F</span></td><td>پر کردن</td></tr>
+<tr><td><span class="kbd">I</span></td><td>قطره‌چکان</td></tr>
+<tr><td><span class="kbd">P</span></td><td>جابه‌جایی نما</td></tr>
+<tr><td><span class="kbd">Ctrl+Z</span> / <span class="kbd">Ctrl+Y</span></td><td>واگرد / ازنو</td></tr>
+<tr><td><span class="kbd">Ctrl+S</span></td><td>ذخیره</td></tr>
+<tr><td><span class="kbd">Esc</span></td><td>لغو حالت انتخاب</td></tr>
+</tbody>
+</table>
+</section>
+
+<!-- 16 -->
+<section id="fa-s16">
+<h2>۱۶. واگرد / ازنو</h2>
+<ul>
+<li>پشته ۵۰ عملیات.</li>
+<li>قلم‌موهای <b>TERRAIN</b> و <b>CLS</b> در <b>یک تراکنش</b> می‌نویسند (هم Ground و هم Items0) — یک Ctrl+Z کل ضربه را برمی‌گرداند.</li>
+<li>همه تغییرات در واگرد ثبت می‌شوند، از جمله:
+<ul>
+<li>نقاشی با هر قلم‌مویی</li>
+<li>پر کردن سیل‌آسا، مستطیل</li>
+<li>حذف مجموعه‌کاشی (پاک کردن کاشی‌ها)</li>
+<li>تغییر اندازه نقشه</li>
+</ul>
+</li>
+<li><b>قابل واگرد نیست:</b>
+<ul>
+<li>ادغام نقشه (mapModel را جایگزین می‌کند)</li>
+<li>افزودن مجموعه‌کاشی</li>
+<li>وارد کردن MiniTNS</li>
+<li>تغییر نام / افزودن / حذف لایه</li>
+</ul>
+</li>
+</ul>
+</section>
+
+<!-- 17 -->
+<section id="fa-s17">
+<h2>۱۷. قالب نقشه</h2>
+
+<h3>ساختار لایه‌ها (ثابت)</h3>
+<pre><code>Ground, Items0, Units, Items1, Items2, Items, (+ Items3+ if present)</code></pre>
+<ul>
+<li><code>Ground</code> — الزامی، ۱ آیتم، اول از همه</li>
+<li><code>Units</code> — لایه سوم، ۱ آیتم</li>
+<li><code>Items</code> — آخر از همه، ۱ آیتم (کوه‌ها + respool + نقاط شروع، همه با برخورد)</li>
+<li><code>Items0/1/2/3</code> — لایه‌های میانی (انتقال‌ها، اتصالات، تزئینات)</li>
+</ul>
+
+<h3>قالب داده</h3>
+<p>base64 ← zlib ← Uint32Array با ترتیب کوچک-پایان (Little Endian).</p>
+<p>لایه خالی = <code>eJxjYA==</code> (۱۶ بایت: ۴ عدد uint32 صفر).</p>
+<p>فایل‌های TMX ذخیره‌شده با تورفتگی قالب‌بندی می‌شوند: عناصر در هر سطح دو فاصله تورفتگی دارند و بارهای طولانی base64 به خطوط ۱۲۰ کاراکتری شکسته می‌شوند. فاصله‌های سفید داخل base64 هنگام خواندن نادیده گرفته می‌شوند، بنابراین داده تغییری نمی‌کند.</p>
+
+<h3>مجموعه‌کاشی در .tmx</h3>
+<ul>
+<li><code>&lt;properties&gt;&lt;property name="embedded_png"&gt;base64&lt;/property&gt;&lt;/properties&gt;</code> — اطلس جاسازی شده است</li>
+<li><code>&lt;terraintypes&gt;</code> — فهرست انواع</li>
+<li><code>&lt;tile id="N" terrain="A,B,C,D"&gt;</code> — ماسک زمین (ترتیب TL, TR, BL, BR!)</li>
+<li><code>&lt;properties&gt;</code> روی یک کاشی — پرچم‌ها (<code>water</code>، <code>res_pool</code>، <code>large-rock</code>، <code>team</code> + <code>unit</code>)</li>
+</ul>
+
+<h3>پرچم‌های کاشی</h3>
+<ul>
+<li><code>large-rock</code> — کاملاً غیرقابل عبور</li>
+<li><code>large-cliff</code> — فقط برای مِک‌ها / expa قابل عبور</li>
+<li><code>water</code>، <code>water-bridge</code> — آب</li>
+<li><code>res_pool</code> — نقطه respool</li>
+<li><code>team</code> + <code>unit="commandCenter"</code> — نقطه شروع بازیکن (تیم ۰ تا ۴۹)</li>
+</ul>
+</section>
+
+<!-- 18 -->
+<section id="fa-s18">
+<h2>۱۸. محدودیت‌ها و نکات شناخته‌شده</h2>
+<ul>
+<li><b>ترتیب لایه‌ها هنگام ذخیره در XML بازچینی نمی‌شود</b> — ترتیب از <code>layerOrder</code> می‌آید.</li>
+<li><b>ذخیره خودکار غیرفعال است.</b> تغییرات ذخیره‌نشده با بارگذاری مجدد از بین می‌روند.</li>
+<li><b>ادغام، نقشه فعلی را بدون واگرد جایگزین می‌کند.</b> پنجره تأیید درباره این هشدار می‌دهد.</li>
+<li><b>برای عملیات مجموعه‌کاشی پشته واگرد وجود ندارد.</b></li>
+<li><b>تغییر نام <code>Ground</code> / <code>Units</code> / <code>Items</code></b> مجاز است، اما Generator و ترتیب RW را خراب می‌کند.</li>
+<li><b>خروجی PNG همیشه 500×500 است</b> و فضای خالی با سیاه پر می‌شود.</li>
+</ul>
+</section>
+
+<!-- 19 -->
+<section id="fa-s19">
+<h2>۱۹. ذخیره کردن</h2>
+<p><b>ذخیره</b>، <span class="kbd">Ctrl+S</span> یا دکمه <b>ذخیره</b> در موبایل پنجره کوچکی با سه انتخاب باز می‌کند:</p>
+<ul>
+<li><b>ذخیره به‌صورت rwmod</b> — فایل <code>&lt;map&gt;_project.rwmod</code> را دانلود می‌کند: یک کانتینر ZIP شامل پروژه TMX وبتایلد (لایه‌ها، مجموعه‌کاشی‌ها، <code>types_config</code>، <code>webtiled_library</code>، <code>webtiled_atlases</code> و سایر ویژگی‌ها) به‌همراه پیش‌نمایش PNG با اندازه 500×500. این قالب برای نگهداری و باز کردن دوباره پروژه در ویرایشگر است.</li>
+<li><b>ذخیره TMX — فقط نقشه</b> — یک TMX خالص بازی با نام <code>&lt;map&gt;.tmx</code> بدون <code>types_config</code>، <code>webtiled_library</code>، <code>webtiled_atlases</code> یا سایر ویژگی‌های <code>webtiled_*</code> دانلود می‌کند. با انتخاب آن پنجره تأیید خروجی نمایش داده می‌شود: <i>«مطمئن شوید که نسخه ذخیره‌شده‌ای از نقشه دارید؛ خروجی ممکن است پیامدهای برگشت‌ناپذیری داشته باشد.»</i> نام فایل از فیلد نوار بالا گرفته می‌شود؛ اگر پسوند <code>.tmx</code> نباشد، خودکار اضافه می‌شود.</li>
+<li><b>ذخیره _map.png — اسکرین‌شات</b> — فایل <code>&lt;map&gt;_map.png</code> را دانلود می‌کند؛ همان پیش‌نمایش PNG با اندازه 500×500 مانند دکمه <b>اسکرین‌شات</b> و <b>ابزارها → ذخیره پیش‌نمایش</b>.</li>
+</ul>
+<p><b>ابزارها → خروجی (TMX خالص)</b> مستقیماً همین خروجی خالص TMX را انجام می‌دهد (نیز با پنجره تأیید). بدون فراداده ویرایشگر، نقشه خالص در <b>Rusted Warfare</b> یا <b>Tiled</b> باز می‌شود؛ انواع TNS مجموعه‌کاشی‌های ۳×۵ منطبق هنگام باز کردن چنین نقشه‌ای در ویرایشگر به‌طور خودکار بازیابی می‌شوند.</p>
+</section>
+
+<section id="fa-s20">
+<h2>۲۰. انتخاب و کتابخانه ساختارها</h2>
+<p>ابزار <b>SELECT</b> را انتخاب کنید و روی نقشه بکشید تا یک ناحیه مستطیلی مشخص شود. با کنترل‌های انتخاب یا میانبرها می‌توانید کپی، برش، چسباندن، حذف، پاک کردن انتخاب یا انتخاب کل نقشه را انجام دهید. این ویرایش‌ها از واگرد/ازنو پشتیبانی می‌کنند.</p>
+<ul>
+<li><b>کپی از لایه‌های قابل مشاهده</b> — کپی کاشی‌ها از همه لایه‌های قابل مشاهده فعلی.</li>
+<li><b>کپی از لایه فعال</b> — کپی کاشی‌ها فقط از لایه انتخاب‌شده.</li>
+<li><b>چسباندن</b> — پیش‌نمایش ساختار کپی‌شده و قرار دادن آن روی نقشه.</li>
+<li><b>ذخیره در کتابخانه پروژه</b> — ذخیره انتخاب به‌عنوان یک ساختار قابل استفاده دوباره در ویژگی <code>webtiled_library</code> پروژه TMX فعلی.</li>
+</ul>
+<p>کتابخانه ساختارها داده پروژه است، نه <code>localStorage</code> مرورگر. با باز کردن نقشه دیگر، کتابخانه همان نقشه بارگذاری می‌شود؛ نقشه بدون این ویژگی با کتابخانه خالی شروع می‌کند.</p>
+</section>
+
+<section id="fa-s21">
+<h2>۲۱. خروجی پروژه و سازگاری TMX</h2>
+<ul>
+<li><b>ذخیره ← ذخیره به‌صورت rwmod</b> فایل <code>.rwmod</code> می‌سازد — یک کانتینر ZIP شامل پروژه TMX وبتایلد و پیش‌نمایش PNG با اندازه 500×500. TMX ویژگی‌های ویرایشگر، پیکربندی انواع، کتابخانه ساختارهای پروژه و پروژه‌های اطلس را نگه می‌دارد. <b>باز کردن</b> پسوندهای <code>.rwmod</code> و <code>.zip</code> را نیز می‌پذیرد: ویرایشگر TMX درون آن را می‌خواند و اگر آرشیو چند نقشه داشته باشد، فهرستی برای انتخاب نقشه موردنظر نمایش می‌دهد.</li>
+<li><b>خروجی (TMX خالص)</b> در بخش <b>ابزارها</b> قرار دارد و تأیید می‌خواهد. یک TMX خالص بازی دانلود می‌کند: <code>types_config</code>، <code>webtiled_library</code>، <code>webtiled_atlases</code> و همه ویژگی‌های دیگر <code>webtiled_*</code> حذف می‌شوند. مجموعه‌کاشی‌های PNG پخته‌شده اطلس به‌عنوان مجموعه‌کاشی‌های معمولی <code>embedded_png</code> در نقشه باقی می‌مانند.</li>
+<li><b>بازیابی TNS برای نقشه‌های خروجی.</b> وقتی نقشه‌ای باز می‌شود که <code>types_config</code> ندارد (یا <code>types_config</code> آن نوعی ندارد)، ویرایشگر مجموعه‌کاشی‌هایش را بررسی می‌کند: هر مجموعه‌کاشی ۳×۵ کاشی که نامش با ورودی‌ای در <code>minitns.ini</code> مطابقت داشته باشد، نوع TNS خود را به‌طور خودکار پس می‌گیرد — سولیدها (کاشی پنجم و کاشی‌های تنوع اختیاری)، هر ۱۲ نقش لبه، اولویت، ویژگی‌ها و ویژگی‌های اضافی لبه از ورودی کتابخانه. انواع بازیابی‌شده در TYPES و به‌عنوان تخصیص‌های <code>Ground</code>/لبه ظاهر می‌شوند و هنگام ذخیره پروژه به‌صورت <code>.rwmod</code> دوباره گنجانده می‌شوند. برای نقشه‌هایی که از قبل انواع دیگری دارند، از دکمه <b>↺ بازیابی TNS</b> در TYPES استفاده کنید؛ نوار وضعیت تعداد بازیابی‌شده یا دلیل بازیابی‌نشدن چیزی را نشان می‌دهد (مثلاً <code>minitns.ini</code> در دسترس نیست).</li>
+<li><b>آینه نقشه و لبه‌های TNS.</b> آینه‌کردن، شناسه دقیق کاشی‌ها را کپی می‌کند و کاشی‌های لبه جهت‌دار TNS را بر اساس محور آینه به نقش‌های مخالف برمی‌گرداند: چپ/راست ← جابه‌جایی E ↔ W و گوشه‌ها؛ بالا/پایین ← جابه‌جایی N ↔ S؛ آینه قطری هر دو را. این شامل <code>large-rock</code>، <code>large-cliff</code> و سایر کاشی‌های لبه بدون کاشی سولید نیز می‌شود. سولیدهای معمولی و تزئینات غیرلبه‌ای بدون تغییر کپی می‌شوند.</li>
+<li>داده لایه‌ها با Base64 و فشرده‌سازی <code>zlib</code> یا <code>gzip</code> پشتیبانی می‌شود.</li>
+<li>ارجاعات TSX خارجی و تصاویر اطلس ممکن است از مسیرهای عمومی دارایی‌های پیکربندی‌شده برای نمایش در ویرایشگر بارگیری شوند. این فایل‌های بارگیری‌شده با این جایگزین نمایشی جاسازی نمی‌شوند.</li>
+</ul>
+<p>وقتی نیاز به نگهداری داده‌های مخصوص WebTiled دارید از <b>ذخیره ← ذخیره به‌صورت rwmod</b> استفاده کنید؛ و برای نقشه‌ای که Rusted Warfare بتواند بدون فراداده ویرایشگر بارگذاری کند از <b>ذخیره ← ذخیره TMX (فقط نقشه)</b> یا <b>ابزارها → خروجی (TMX خالص)</b> استفاده کنید.</p>
+</section>
+
+</div><!-- /lang fa -->
+
 </main>
 </div><!-- /app -->
 
@@ -1687,7 +2386,8 @@ C D 5     SWi SEi ·</code></pre>
   var contents = document.querySelectorAll('.lang-content');
   var tocs = {
     en: document.querySelector('.toc-en'),
-    ru: document.querySelector('.toc-ru')
+    ru: document.querySelector('.toc-ru'),
+    fa: document.querySelector('.toc-fa')
   };
 
   function setLang(lang) {
@@ -1699,7 +2399,9 @@ C D 5     SWi SEi ·</code></pre>
     });
     if (tocs.en) tocs.en.style.display = (lang === 'en') ? 'block' : 'none';
     if (tocs.ru) tocs.ru.style.display = (lang === 'ru') ? 'block' : 'none';
+    if (tocs.fa) tocs.fa.style.display = (lang === 'fa') ? 'block' : 'none';
     document.documentElement.lang = lang;
+    document.documentElement.dir = (lang === 'fa') ? 'rtl' : 'ltr';
   }
 
   buttons.forEach(function(b){

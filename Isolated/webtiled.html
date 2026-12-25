@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#161616">
 <title>WebTiled</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" type="image/png" href="https://teoshebo.github.io/asset/icon/logo.png">
 </head>
@@ -73,7 +74,7 @@
       <img class="btn-ic" src="asset/icon/docs.png" data-emoji="📖" alt="">
     </button>
 
-    <span id="appVersion" style="color:#fd4; font-size:11px; margin-left:auto; font-weight:bold">v0.9.1</span>
+    <span id="appVersion" style="color:#fd4; font-size:11px; margin-left:auto; font-weight:bold">v0.10 beta</span>
 
     <button id="btnMobileBrush" class="mobile-only" data-en-title="Brush tool" data-ru-title="Инструмент кисти">
       <span class="mtool-icon">🖌</span>
@@ -100,7 +101,7 @@
       <canvas id="cv"></canvas>
       <section id="welcomeScreen" aria-label="Start screen">
         <div class="welcome-card">
-          <div class="welcome-logo">WebTiled <small>v0.9.1</small></div>
+          <div class="welcome-logo">WebTiled <small>v0.10 beta</small></div>
           <p data-en="Create a map or open an existing WebTiled project to begin." data-ru="Создай карту или открой существующий проект WebTiled, чтобы начать.">Create a map or open an existing WebTiled project to begin.</p>
           <div class="welcome-actions">
             <button id="welcomeNew" class="welcome-primary" data-en="Create new map" data-ru="Создать новую карту">Create new map</button>
@@ -537,6 +538,7 @@
         <div class="settings-lang-row">
           <button id="settingsLangEn" class="settings-lang-btn">English</button>
           <button id="settingsLangRu" class="settings-lang-btn">Русский</button>
+          <button id="settingsLangFa" class="settings-lang-btn" lang="fa">فارسی</button>
         </div>
       </div>
       <div class="settings-section">
@@ -589,6 +591,7 @@
 <script src="js/merge.js"></script>
 <script src="js/merge_ui.js"></script>
 <script src="js/minitns_lib.js"></script>
+<script src="js/i18n_fa.js"></script>
 <script src="js/app.js"></script>
 <script src="js/app_tools.js"></script>
 <script src="js/app_paint.js"></script>

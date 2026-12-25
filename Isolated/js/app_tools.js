@@ -75,6 +75,11 @@ App.makeIconEl = function(t) {
 App.makeLabelEl = function(t) {
   const lbl = document.createElement('span');
   lbl.className = 'lbl';
+  // fa: translated label (Persian has no Latin hotkey letter to highlight).
+  if (App.I18N && App.I18N.lang === 'fa') {
+    lbl.textContent = App.L(t.label || '', t.ru || t.label || '');
+    return lbl;
+  }
   // The narrow desktop tool rail remains English in both languages: labels
   // visibly encode their hotkeys (TERRAIN → T, TYPE → Y, SELECT → C, etc.).
   const label = t.label || '';

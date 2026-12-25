@@ -367,7 +367,7 @@ App.saveSelectionToLibrary = function() {
     return;
   }
   const def = 'Structure ' + (App.structureLibrary.length + 1);
-  const name = prompt('Имя структуры:', def);
+  const name = prompt(App.L('Structure name:', 'Имя структуры:'), def);
   if (name === null) return;
 
   const layers = {};
@@ -404,7 +404,7 @@ App.deleteStructure = function(id) {
 App.renameStructure = function(id) {
   const e = App.structureLibrary.find(x => x.id === id);
   if (!e) return;
-  const name = prompt('Новое имя:', e.name);
+  const name = prompt(App.L('New name:', 'Новое имя:'), e.name);
   if (name === null) return;
   e.name = name.trim() || e.name;
   App.syncProjectLibrary();
