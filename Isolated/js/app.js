@@ -101,12 +101,34 @@
   let logs = [];
   let logEntries = [];
   const renderStatusLog = () => {
-    logs = logEntries.map(e => '[' + e.time + '] ' + localizeLegacyText(e.raw));
+    // Full session history as plain "[time] text" lines. The overlay is
+    // toggled by the 💬 button and sits above everything (z-index 2000).
+    const localizedEntries = logEntries.map(e => ({
+      time: e.time, raw: e.raw, text: localizeLegacyText(e.raw)
+    }));
+    logs = localizedEntries.map(e => '[' + e.time + '] ' + e.text);
     if (logConsoleEl) {
-      logConsoleEl.innerHTML = logs.map(l => '<div>' + l.replace(/</g, '&lt;') + '</div>').join('');
+      logConsoleEl.textContent = '';
+      const frag = document.createDocumentFragment();
+      for (const line of logs) {
+        const row = document.createElement('div');
+        row.textContent = line;
+        frag.appendChild(row);
+      }
+      logConsoleEl.appendChild(frag);
+      if (!logConsoleEl.classList.contains('hidden')) {
+        logConsoleEl.scrollTop = logConsoleEl.scrollHeight;
+      }
+    }
+    if (typeof App.onStatusLogUpdated === 'function') {
+      try { App.onStatusLogUpdated(localizedEntries); }
+      catch (err) { console.warn('Status log listener failed:', err); }
     }
   };
   App.refreshStatusLog = renderStatusLog;
+  App.getStatusLog = () => logEntries.map(e => ({
+    time: e.time, raw: e.raw, text: localizeLegacyText(e.raw)
+  }));
   const originalStatusEl = document.getElementById('status');
   if (originalStatusEl) originalStatusEl.style.display = 'none';
 
@@ -120,7 +142,6 @@
         // Keep the unlocalized text so switching the UI language can rebuild
         // the visible log (including entries written while in Persian).
         logEntries.push({ time, raw: String(value) });
-        if (logEntries.length > 5) logEntries.shift();
         renderStatusLog();
         return true;
       }
@@ -132,18 +153,6 @@
       return target[prop];
     }
   });
-
-  (function setupLogObserver() {
-    const bottomEl = document.getElementById('bottom');
-    if (!bottomEl) return;
-    const applyVisibility = () => {
-      if (!logConsoleEl) return;
-      logConsoleEl.style.display = bottomEl.classList.contains('collapsed') ? 'flex' : 'none';
-    };
-    const observer = new MutationObserver(applyVisibility);
-    observer.observe(bottomEl, { attributes: true, attributeFilter: ['class'] });
-    requestAnimationFrame(applyVisibility);
-  })();
 
   App.updateZoomLabels = function() {
     if (!App.renderer) return;
@@ -689,6 +698,8 @@
         getGenerator: () => App.generator, getRenderer: () => App.renderer, markDirty: () => {}
       });
     }
+    // Автосохранение открытого проекта в localStorage (см. js/autosave.js).
+    if (typeof App.scheduleAutosave === 'function') App.scheduleAutosave();
   };
 
   // MINI TNS LIBRARY

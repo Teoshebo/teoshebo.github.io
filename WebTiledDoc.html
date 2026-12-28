@@ -437,7 +437,7 @@ html[dir="rtl"] .doc-figure{border-left:1px solid #2a2a2a;border-right:3px solid
 
 <h1>WEBTILED</h1>
 <p class="subtitle">Map editor for <strong>Rusted Warfare</strong> · <code>.tmx</code> format · <b style="color:#8cf">v0.10 beta</b></p>
-<div class="callout ok"><b>New in v0.10:</b> The interface, dialogs, status messages and this documentation are now available in Persian (Farsi) with a right-to-left layout and the Vazirmatn font, alongside English and Russian. Switch the language in <b>⚙ → LANGUAGE</b> or with the <b>فارسی</b> button above. Files, technical names and <code>TMX</code>, <code>rwmod</code>, <code>TNS</code>, <code>Generator</code>, <code>3D</code>, <code>Ground</code> stay untranslated.</div>
+<div class="callout ok"><b>New in v0.10:</b> The interface, dialogs, status messages and this documentation are now available in Persian (Farsi) with a right-to-left layout and the Vazirmatn font, alongside English and Russian. Switch the language in <b>⚙ → LANGUAGE</b> or with the <b>فارسی</b> button above. Files, technical names and <code>TMX</code>, <code>rwmod</code>, <code>TNS</code>, <code>Generator</code>, <code>3D</code>, <code>Ground</code> stay untranslated. The open map is now autosaved to browser <code>localStorage</code> and restored automatically after an accidental reload or close. The bottom panel collapses smoothly and can be dragged up or down by its purple grabber, and a small yellow <b>💬</b> button shows or hides the full session log overlay in the lower-right corner, above everything.</div>
 
 <!-- 1 -->
 <section id="en-s1">
@@ -524,7 +524,7 @@ html[dir="rtl"] .doc-figure{border-left:1px solid #2a2a2a;border-right:3px solid
 <li><b>GENERATOR</b> — procedural generator</li>
 <li><b>3D</b> — isometric view</li>
 </ul>
-<p>The <b>▼</b> button collapses the whole panel. The <b>grabber</b> at the top is used for manual resizing. The bottom-panel height, collapse state, visible tabs, and tileset view options (zoom, Edit, IDs, Grid and 10×10) are stored in browser <code>localStorage</code> and restored after reload. All scrollable areas use compact dark scrollbars that match the rest of the interface.</p>
+<p>The <b>▼</b> button smoothly collapses the whole panel down to its tab bar; the next press restores the previous height. The purple <b>grabber</b> at the top resizes the panel by dragging — pull it up to expand even from the collapsed bar, or drag it all the way down to collapse. The session log appears in the lower-right corner over the map and over the bottom panel as plain <code>[time] text</code> lines on a semi-transparent black background (every status message of the current session, auto-scrolled to the last line). The small yellow <b>💬</b> button shows and hides it. The bottom-panel height, collapse state, visible tabs, and tileset view options (zoom, Edit, IDs, Grid and 10×10) are stored in browser <code>localStorage</code> and restored after reload. All scrollable areas use compact dark scrollbars that match the rest of the interface.</p>
 </section>
 
 <!-- 3 -->
@@ -1032,7 +1032,7 @@ C D 5     SWi SEi ·</code></pre>
 <h2>18. Limitations and known quirks</h2>
 <ul>
 <li><b>Layers are not reordered in the XML on save</b> — the order comes from <code>layerOrder</code>.</li>
-<li><b>Autosave is disabled.</b> Unsaved changes are lost on reload.</li>
+<li><b>Autosave lives in browser <code>localStorage</code>.</b> The open map is saved there periodically and when the tab is hidden or closed, then restored automatically on the next launch. It is a recovery copy, not a replacement for <b>Save</b>; if the project is larger than the <code>localStorage</code> quota, autosave fails and the status bar warns about it.</li>
 <li><b>Merge replaces the current map without undo.</b> The confirm warns about this.</li>
 <li><b>There is no undo stack for tileset operations.</b></li>
 <li><b>Renaming <code>Ground</code> / <code>Units</code> / <code>Items</code></b> is allowed, but breaks the generator and the RW order.</li>
@@ -1050,6 +1050,7 @@ C D 5     SWi SEi ·</code></pre>
 <li><b>Save _map.png — Screenshot</b> — downloads <code>&lt;map&gt;_map.png</code>, the same 500×500 PNG preview as the <b>Screenshot</b> button and <b>Utils → Save Preview</b>.</li>
 </ul>
 <p><b>Utils → Export (clean TMX)</b> performs the same clean TMX export directly (also with the confirmation window). Without editor metadata, the clean map opens in <b>Rusted Warfare</b> or <b>Tiled</b>; TNS types of matching 3×5 tilesets are restored automatically when the editor opens such a map.</p>
+<p><b>Autosave:</b> while a map is open, its full project state (layers, embedded tilesets, TNS types, structure library and atlas projects) is periodically written to browser <code>localStorage</code> and flushed synchronously when the tab is hidden or closed. The next time WebTiled starts, the map is restored automatically with the status note <i>“Autosave restored: …”</i>. Use <b>Save → Save as rwmod</b> for a durable file; autosave is only a safety net against accidentally closing the page.</p>
 </section>
 
 <section id="en-s20">
@@ -1087,7 +1088,7 @@ C D 5     SWi SEi ·</code></pre>
 
 <h1>WEBTILED</h1>
 <p class="subtitle">Редактор карт для <strong>Rusted Warfare</strong> · формат <code>.tmx</code> · <b style="color:#8cf">v0.10 beta</b></p>
-<div class="callout ok"><b>Новое в v0.10:</b> интерфейс, диалоги, статусные сообщения и эта документация теперь доступны на персидском (фарси) с RTL-вёрсткой и шрифтом Vazirmatn — наряду с английским и русским. Язык переключается в <b>⚙ → ЯЗЫК</b> или кнопкой <b>فارسی</b> вверху. Файлы, технические названия и <code>TMX</code>, <code>rwmod</code>, <code>TNS</code>, <code>Generator</code>, <code>3D</code>, <code>Ground</code> не переводятся.</div>
+<div class="callout ok"><b>Новое в v0.10:</b> интерфейс, диалоги, статусные сообщения и эта документация теперь доступны на персидском (фарси) с RTL-вёрсткой и шрифтом Vazirmatn — наряду с английским и русским. Язык переключается в <b>⚙ → ЯЗЫК</b> или кнопкой <b>فارسی</b> вверху. Файлы, технические названия и <code>TMX</code>, <code>rwmod</code>, <code>TNS</code>, <code>Generator</code>, <code>3D</code>, <code>Ground</code> не переводятся. Открытая карта теперь автосохраняется в <code>localStorage</code> браузера и автоматически восстанавливается после случайной перезагрузки или закрытия. Нижняя панель плавно сворачивается и тянется за фиолетовый грэббер, а маленькая жёлтая кнопка <b>💬</b> показывает и скрывает полный лог сессии поверх всего в правом нижнем углу.</div>
 
 <!-- 1 -->
 <section id="ru-s1">
@@ -1174,7 +1175,7 @@ C D 5     SWi SEi ·</code></pre>
 <li><b>GENERATOR</b> — процедурный генератор</li>
 <li><b>3D</b> — изометрический вид</li>
 </ul>
-<p>Кнопка <b>▼</b> — свернуть всю панель. <b>Грэббер</b> сверху — ручной ресайз. Высота, состояние сворачивания, открытые вкладки и опции просмотра тайлсета (зум, Edit, IDs, Grid и 10×10) сохраняются в браузерном <code>localStorage</code> и восстанавливаются после перезагрузки. Все прокручиваемые области используют компактные тёмные скроллбары в стиле остального интерфейса.</p>
+<p>Кнопка <b>▼</b> плавно сворачивает всю панель до полосы вкладок; повторное нажатие возвращает прежнюю высоту. Фиолетовый <b>грэббер</b> сверху — ручной ресайз: потяни вверх, чтобы раскрыть панель даже из свёрнутой полосы, или до конца вниз, чтобы плавно свернуть её. Лог сессии показывается в правом нижнем углу карты поверх всего (даже поверх нижней панели) в виде простых строк <code>[время] текст</code> на полупрозрачном чёрном фоне — все статусные сообщения текущей сессии с автопрокруткой к последней строке. Маленькая жёлтая кнопка <b>💬</b> показывает и скрывает его. Высота, состояние сворачивания, открытые вкладки и опции просмотра тайлсета (зум, Edit, IDs, Grid и 10×10) сохраняются в браузерном <code>localStorage</code> и восстанавливаются после перезагрузки. Все прокручиваемые области используют компактные тёмные скроллбары в стиле остального интерфейса.</p>
 </section>
 
 <!-- 3 -->
@@ -1682,7 +1683,7 @@ C D 5     SWi SEi ·</code></pre>
 <h2>18. Ограничения и известные особенности</h2>
 <ul>
 <li><b>Слои не переставляются в XML при сохранении</b> — порядок из <code>layerOrder</code>.</li>
-<li><b>Autosave отключён.</b> Несохранённые правки теряются при перезагрузке.</li>
+<li><b>Автосохранение хранится в <code>localStorage</code> браузера.</b> Открытая карта периодически и при скрытии или закрытии вкладки сохраняется туда и автоматически восстанавливается при следующем запуске. Это страховочная копия, а не замена <b>Save</b>; если проект больше квоты <code>localStorage</code>, автосохранение не срабатывает, а в статусе появляется предупреждение.</li>
 <li><b>Merge заменяет текущую карту без undo.</b> Confirm предупреждает.</li>
 <li><b>Undo стека для операций с tileset'ами нет.</b></li>
 <li><b>Переименование <code>Ground</code> / <code>Units</code> / <code>Items</code></b> разрешено, но ломает генератор и RW-порядок.</li>
@@ -1700,6 +1701,7 @@ C D 5     SWi SEi ·</code></pre>
 <li><b>Сохранить _map.png — Скриншот</b> — скачивает <code>&lt;карта&gt;_map.png</code>, то же PNG-превью 500×500, что кнопка <b>Скриншот</b> и <b>Utils → Сохранение превью</b>.</li>
 </ul>
 <p><b>Utils → Экспорт (чистый TMX)</b> выполняет тот же чистый экспорт TMX напрямую (тоже с окном подтверждения). Без служебных метаданных редактора чистая карта открывается в <b>Rusted Warfare</b> или <b>Tiled</b>; TNS-типы подходящих тайлсетов 3×5 восстанавливаются автоматически при открытии такой карты в редакторе.</p>
+<p><b>Автосохранение:</b> пока карта открыта, всё её состояние проекта (слои, встроенные тайлсеты, TNS-типы, библиотека структур и проекты атласов) периодически записывается в <code>localStorage</code> браузера и синхронно сбрасывается при скрытии или закрытии вкладки. При следующем запуске WebTiled карта восстанавливается автоматически с отметкой в статусе <i>«Восстановлено из автосохранения: …»</i>. Для надёжного хранения используй <b>Save → Сохранить как rwmod</b>; автосохранение — лишь страховка от случайного закрытия страницы.</p>
 </section>
 
 <section id="ru-s20">
@@ -1764,7 +1766,7 @@ C D 5     SWi SEi ·</code></pre>
 <tr><td><b>?</b></td><td>راهنما</td></tr>
 </tbody>
 </table>
-<div class="callout ok"><b>تازه در v0.10:</b> رابط کاربری، دیالوگ‌ها، پیام‌های وضعیت و همین مستندات اکنون به زبان فارسی با چیدمان راست‌به‌چپ (RTL) و فونت Vazirmatn در دسترس‌اند. زبان را از <b>⚙ → زبان</b> یا از کلید <b>FA</b> در بالای مستندات تغییر دهید. فایل‌ها، نام‌های فنی و عبارت‌های <code>TMX</code>، <code>rwmod</code>، <code>TNS</code>، <code>Generator</code>، <code>3D</code> و <code>Ground</code> ترجمه نمی‌شوند.</div>
+<div class="callout ok"><b>تازه در v0.10:</b> رابط کاربری، دیالوگ‌ها، پیام‌های وضعیت و همین مستندات اکنون به زبان فارسی با چیدمان راست‌به‌چپ (RTL) و فونت Vazirmatn در دسترس‌اند. زبان را از <b>⚙ → زبان</b> یا از کلید <b>FA</b> در بالای مستندات تغییر دهید. فایل‌ها، نام‌های فنی و عبارت‌های <code>TMX</code>، <code>rwmod</code>، <code>TNS</code>، <code>Generator</code>، <code>3D</code> و <code>Ground</code> ترجمه نمی‌شوند. نقشه باز اکنون به‌طور خودکار در <code>localStorage</code> مرورگر ذخیره می‌شود و پس از بارگذاری مجدد یا بستن تصادفی به‌طور خودکار بازیابی می‌گردد. پنل پایین به‌نرمی جمع می‌شود و با دستگیره بنفش می‌توان آن را بالا یا پایین کشید، و دکمه کوچک زرد <b>💬</b> گزارش کامل نشست را روی همه عناصر در گوشه پایین سمت راست باز و بسته می‌کند.</div>
 <div class="callout ok"><b>تازه در v0.9.1:</b> صفحه شروع اکنون سه گزینه دارد — <b>ساخت نقشه جدید</b>، <b>بارگذاری پروژه</b> و <b>ادغام نقشه‌ها</b> — همگی با حاشیه یکسان. <b>ذخیره</b> (و <span class="kbd">Ctrl+S</span>) پنجره کوچکی با سه انتخاب باز می‌کند: <b>ذخیره به‌صورت rwmod</b>، <b>ذخیره TMX</b> (فقط نقشه) و <b>ذخیره _map.png</b> (اسکرین‌شات). خروجی به بخش ابزارها با پنجره تأیید منتقل شد و نقشه‌های خروجی‌گرفته‌شده انواع TNS خود را از مجموعه‌کاشی‌های ۳×۵ منطبق بازیابی می‌کنند. آینه نقشه اکنون کاشی‌های لبه جهت‌دار TNS را به نقش‌های مخالف برمی‌گرداند (از جمله <code>large-rock</code> و سایر لبه‌های بدون سولید)؛ سولیدها و تزئینات بدون تغییر کپی می‌شوند.</div>
 <div class="callout ok"><b>تازه در v0.9:</b> دکمه <b>درج PNG</b> کنار <b>▶ زمین</b> یک PNG را به‌عنوان مجموعه‌کاشی جدید <code>embedded_png</code> جاسازی می‌کند. مجموعه‌کاشی‌هایی که تصویرشان بارگذاری نمی‌شود، به‌جای ناپدید شدن شبکه جایگزین نمایش می‌دهند و در فهرست کشویی با <code>⚠</code> قرمز مشخص می‌شوند. فایل‌های TMX ذخیره‌شده با تورفتگی و شکستن خطوط base64 قالب‌بندی می‌شوند. رابط کاربری از نوارهای پیمایش تیره در همه‌جا استفاده می‌کند، نوار ابزار سمت چپ در صورت کمبود ارتفاع به دو ستون تغییر می‌کند و دستگیره پنل پایین پهن‌تر شده است.</div>
 <div class="callout ok"><b>تازه در v0.8:</b> رابط کاربری در زمان اجرا بین انگلیسی و روسی جابه‌جا می‌شود، از جمله پنل‌های پویا، راهنمای ابزارها، دیالوگ‌ها و پیام‌های وضعیت. صفحه شروع فضای خالی، گزینه‌های <b>ساخت نقشه جدید</b>، <b>بارگذاری پروژه</b> و مستندات را ارائه می‌دهد؛ کنترل‌های ویرایشگر تا باز شدن نقشه غیرفعال می‌مانند. ورود از کتابخانه MiniTNS اولویت را از ستون دوم <code>MiniTNS.ini</code> می‌گیرد. Atlas Builder اکنون فضای کاری 256×256 کاشی، انتخاب مستطیلی، بزرگ‌نمایی با چرخ ماوس، جابه‌جایی با دکمه میانی، انتقال با دکمه راست، تنظیم HSV و ۳۰ مرحله واگرد/ازنو دارد. وضعیت پنل‌های رابط پس از بارگذاری مجدد به یاد سپرده می‌شود.</div>
@@ -1820,7 +1822,7 @@ C D 5     SWi SEi ·</code></pre>
 <li><b>GENERATOR</b> — تولیدکننده رویه‌ای</li>
 <li><b>3D</b> — نمای ایزومتریک</li>
 </ul>
-<p>دکمه <b>▼</b> کل پنل را جمع می‌کند. <b>دستگیره</b> بالای پنل برای تغییر اندازه دستی است. ارتفاع پنل پایین، وضعیت جمع شدن، زبانه‌های قابل مشاهده و تنظیمات نمایش مجموعه‌کاشی (بزرگ‌نمایی، Edit، شناسه‌ها، شبکه و 10×10) در <code>localStorage</code> مرورگر ذخیره و پس از بارگذاری مجدد بازیابی می‌شوند. همه نواحی پیمایش‌شدنی از نوارهای پیمایش تیره و جمع‌وجور هماهنگ با سایر بخش‌های رابط استفاده می‌کنند.</p>
+<p>دکمه <b>▼</b> کل پنل را به‌نرمی تا نوار زبانه‌ها جمع می‌کند؛ فشار دوباره ارتفاع قبلی را بازمی‌گرداند. <b>دستگیره</b> بنفش بالای پنل برای تغییر اندازه دستی است — آن را به بالا بکشید تا حتی از نوار جمع‌شده پنل باز شود، یا تا انتهای پایین بکشید تا به‌نرمی جمع شود. گزارش نشست در گوشه پایین سمت راست نقشه، روی همه عناصر (حتی روی پنل پایین) به‌صورت خطوط ساده <code>[زمان] متن</code> روی پس‌زمینه سیاه نیمه‌شفاف نمایش داده می‌شود — همه پیام‌های وضعیت نشست جاری با پیمایش خودکار به آخرین خط. دکمه کوچک زرد <b>💬</b> آن را باز و بسته می‌کند. ارتفاع پنل پایین، وضعیت جمع شدن، زبانه‌های قابل مشاهده و تنظیمات نمایش مجموعه‌کاشی (بزرگ‌نمایی، Edit، شناسه‌ها، شبکه و 10×10) در <code>localStorage</code> مرورگر ذخیره و پس از بارگذاری مجدد بازیابی می‌شوند. همه نواحی پیمایش‌شدنی از نوارهای پیمایش تیره و جمع‌وجور هماهنگ با سایر بخش‌های رابط استفاده می‌کنند.</p>
 </section>
 
 <!-- 3 -->
@@ -2330,7 +2332,7 @@ C D 5     SWi SEi ·</code></pre>
 <h2>۱۸. محدودیت‌ها و نکات شناخته‌شده</h2>
 <ul>
 <li><b>ترتیب لایه‌ها هنگام ذخیره در XML بازچینی نمی‌شود</b> — ترتیب از <code>layerOrder</code> می‌آید.</li>
-<li><b>ذخیره خودکار غیرفعال است.</b> تغییرات ذخیره‌نشده با بارگذاری مجدد از بین می‌روند.</li>
+<li><b>ذخیره خودکار در <code>localStorage</code> مرورگر قرار دارد.</b> نقشه باز به‌طور دوره‌ای و هنگام پنهان یا بسته شدن زبانه در آن ذخیره و در اجرای بعدی به‌طور خودکار بازیابی می‌شود. این یک نسخه پشتیبان اضطراری است، نه جایگزین <b>Save</b>؛ اگر پروژه از سهمیه <code>localStorage</code> بزرگ‌تر باشد، ذخیره خودکار ناموفق می‌شود و نوار وضعیت هشدار می‌دهد.</li>
 <li><b>ادغام، نقشه فعلی را بدون واگرد جایگزین می‌کند.</b> پنجره تأیید درباره این هشدار می‌دهد.</li>
 <li><b>برای عملیات مجموعه‌کاشی پشته واگرد وجود ندارد.</b></li>
 <li><b>تغییر نام <code>Ground</code> / <code>Units</code> / <code>Items</code></b> مجاز است، اما Generator و ترتیب RW را خراب می‌کند.</li>
@@ -2348,6 +2350,7 @@ C D 5     SWi SEi ·</code></pre>
 <li><b>ذخیره _map.png — اسکرین‌شات</b> — فایل <code>&lt;map&gt;_map.png</code> را دانلود می‌کند؛ همان پیش‌نمایش PNG با اندازه 500×500 مانند دکمه <b>اسکرین‌شات</b> و <b>ابزارها → ذخیره پیش‌نمایش</b>.</li>
 </ul>
 <p><b>ابزارها → خروجی (TMX خالص)</b> مستقیماً همین خروجی خالص TMX را انجام می‌دهد (نیز با پنجره تأیید). بدون فراداده ویرایشگر، نقشه خالص در <b>Rusted Warfare</b> یا <b>Tiled</b> باز می‌شود؛ انواع TNS مجموعه‌کاشی‌های ۳×۵ منطبق هنگام باز کردن چنین نقشه‌ای در ویرایشگر به‌طور خودکار بازیابی می‌شوند.</p>
+<p><b>ذخیره خودکار:</b> تا زمانی که نقشه باز است، کل وضعیت پروژه آن (لایه‌ها، مجموعه‌کاشی‌های جاسازی‌شده، انواع TNS، کتابخانه ساختارها و پروژه‌های اطلس) به‌طور دوره‌ای در <code>localStorage</code> مرورگر نوشته می‌شود و هنگام پنهان یا بسته شدن زبانه به‌صورت همگام ذخیره می‌گردد. در اجرای بعدی WebTiled، نقشه به‌طور خودکار با یادداشت وضعیت <i>«بازیابی از ذخیره خودکار: …»</i> بازیابی می‌شود. برای نگهداری مطمئن از <b>ذخیره ← ذخیره به‌صورت rwmod</b> استفاده کنید؛ ذخیره خودکار تنها بیمه‌ای در برابر بستن تصادفی صفحه است.</p>
 </section>
 
 <section id="fa-s20">

@@ -49,39 +49,11 @@ App.openUtilityModal = function() {
   const uv = App.el('utilZoomVal');
   if (uv && App.renderer) uv.textContent = App.renderer.view.zoom.toFixed(2);
 
-  const list = App.el('utilMirrorLayers');
-  if (list && App.mapModel) {
-    list.innerHTML = '';
-    for (const ln of App.mapModel.layerOrder) {
-      const lbl = document.createElement('label');
-      lbl.style.cssText = 'display:flex; gap:6px; align-items:center; cursor:pointer;';
-      const cb = document.createElement('input');
-      cb.type = 'checkbox';
-      cb.value = ln;
-      cb.checked = true; // зеркалим всю карту по умолчанию
-      lbl.appendChild(cb);
-      const span = document.createElement('span');
-      span.textContent = ln;
-      lbl.appendChild(span);
-      list.appendChild(lbl);
-    }
-  }
-
   m.classList.remove('hidden');
 };
 App.closeUtilityModal = function() {
   const m = App.el('utilityModal');
   if (m) m.classList.add('hidden');
-};
-
-const runMirror = (mode) => {
-  if (!App.mapModel) { App.closeUtilityModal(); return; }
-  const list = App.el('utilMirrorLayers');
-  if (!list) return;
-  const checked = Array.from(list.querySelectorAll('input[type=checkbox]:checked')).map(cb => cb.value);
-  if (!checked.length) { alert(App.L('Select at least one layer', 'Выбери хотя бы один слой')); return; }
-  App.mirrorMap(mode, checked);
-  App.closeUtilityModal();
 };
 
 // ═══════════════════════════════════════════════
@@ -194,12 +166,6 @@ App.setupMobileUI = function() {
   App.on('utilReset', 'click', () => { App.doReset(); App.closeUtilityModal(); });
   App.on('utilRef', 'click', () => { App.closeUtilityModal(); App.openRefModal(); });
   App.on('utilResize', 'click', () => { App.closeUtilityModal(); App.doResize(); });
-
-  App.on('utilMirrorH', 'click', () => runMirror('h'));
-  App.on('utilMirrorHInv', 'click', () => runMirror('h_inv'));
-  App.on('utilMirrorV', 'click', () => runMirror('v'));
-  App.on('utilMirrorVInv', 'click', () => runMirror('v_inv'));
-  App.on('utilMirrorQuad', 'click', () => runMirror('quad'));
 
   const tpModal = App.el('toolPickerModal');
   if (tpModal) tpModal.addEventListener('click', (e) => { if (e.target === tpModal) App.closeToolPicker(); });
@@ -387,57 +353,153 @@ App.openGeneratorWindow = function() {
   const tab = App.el('btnGenTab'); if (tab) tab.classList.add('active');
 };
 
-// ─── Collapse / expand bottom ───
-App.on('btnToggleBottom', 'click', (e) => {
+// ─── Collapse / expand / drag bottom (smooth) ───
+const BOTTOM_COLLAPSED_H = 34;
+const BOTTOM_DEFAULT_H = 340;
+const BOTTOM_MIN_DRAG_H = 120;
+const BOTTOM_COLLAPSE_SNAP = 72;
+
+function bottomMaxHeight() {
+  return Math.max(BOTTOM_MIN_DRAG_H, window.innerHeight - 120);
+}
+function clampBottomHeight(h) {
+  return Math.max(BOTTOM_COLLAPSED_H, Math.min(bottomMaxHeight(), h));
+}
+
+let bottomResizeRaf = 0;
+// Canvas size follows the animated panel, so the map keeps rendering at the
+// right size on every frame of the collapse/expand transition.
+App.animateBottomResize = function(duration) {
+  if (!App.renderer) return;
+  if (bottomResizeRaf) cancelAnimationFrame(bottomResizeRaf);
+  bottomResizeRaf = 0;
+  const end = performance.now() + (duration || 300);
+  const tick = () => {
+    bottomResizeRaf = 0;
+    if (App.renderer) App.renderer.resize();
+    if (performance.now() < end) bottomResizeRaf = requestAnimationFrame(tick);
+  };
+  bottomResizeRaf = requestAnimationFrame(tick);
+};
+
+App.isBottomCollapsed = function() {
+  return !!(App.bottomEl && App.bottomEl.classList.contains('collapsed'));
+};
+
+// Toggle button action: collapse the panel all the way down to the tab bar,
+// remembering the previous height; the second press restores that height.
+App.setBottomCollapsed = function(collapsed, silent) {
+  const el = App.bottomEl;
+  if (!el) return;
+  const btn = App.el('btnToggleBottom');
+  el.classList.remove('no-transition');
+  if (collapsed) {
+    const curH = el.getBoundingClientRect().height;
+    if (!el.classList.contains('collapsed') && curH > BOTTOM_COLLAPSED_H + 1) {
+      el.dataset.savedHeight = String(Math.round(curH));
+    }
+    el.classList.add('collapsed');
+    el.style.height = BOTTOM_COLLAPSED_H + 'px';
+    if (btn) btn.textContent = '▲';
+  } else {
+    const saved = parseInt(el.dataset.savedHeight || '0', 10);
+    const h = clampBottomHeight(saved > BOTTOM_COLLAPSED_H + 1 ? saved : BOTTOM_DEFAULT_H);
+    el.classList.remove('collapsed');
+    el.style.height = h + 'px';
+    if (btn) btn.textContent = '▼';
+  }
+  App.animateBottomResize(320);
+  if (!silent) saveUIState();
+};
+
+App.on('btnToggleBottom', 'click', () => {
   if (!App.bottomEl) return;
   if (App.mobile.isMobile() && App.mobile.bottomOpen) return;
-  const isCollapsed = App.bottomEl.classList.contains('collapsed');
-  if (!isCollapsed) {
-    const h = App.bottomEl.getBoundingClientRect().height;
-    App.bottomEl.dataset.savedHeight = String(Math.round(h));
-    App.bottomEl.style.height = '';
-    App.bottomEl.classList.add('collapsed');
-    e.target.textContent = '▲';
-  } else {
-    App.bottomEl.classList.remove('collapsed');
-    const saved = parseInt(App.bottomEl.dataset.savedHeight || '0', 10);
-    App.bottomEl.style.height = saved > 40 ? saved + 'px' : '340px';
-    e.target.textContent = '▼';
-  }
-  setTimeout(() => { if (App.renderer) App.renderer.resize(); }, 220);
-  saveUIState();
+  App.setBottomCollapsed(!App.isBottomCollapsed());
 });
 
 (function setupBottomResize() {
-  if (!App.bottomGrabberEl || !App.bottomEl) return;
-  let resizing = false;
-  App.bottomGrabberEl.addEventListener('mousedown', (e) => {
+  const el = App.bottomEl, grab = App.bottomGrabberEl;
+  if (!grab || !el) return;
+  let dragging = false, pointerId = null, moved = false;
+  let startY = 0, startH = 0, lastH = 0, expandedBefore = 0;
+
+  const finishDrag = (e) => {
+    if (!dragging) return;
+    if (e && e.pointerId != null && e.pointerId !== pointerId) return;
+    dragging = false;
+    if (pointerId != null) {
+      try { grab.releasePointerCapture(pointerId); } catch (_) {}
+    }
+    pointerId = null;
+    grab.classList.remove('dragging');
+    document.body.style.cursor = '';
+    document.body.style.userSelect = '';
+    if (!moved) { el.classList.remove('no-transition'); return; }
+    el.classList.remove('no-transition');
+    const btn = App.el('btnToggleBottom');
+    if (lastH <= BOTTOM_COLLAPSE_SNAP) {
+      // Dragged all the way down: finish with a smooth collapse to the tab bar.
+      el.classList.add('collapsed');
+      el.style.height = BOTTOM_COLLAPSED_H + 'px';
+      if (expandedBefore > BOTTOM_COLLAPSED_H + 1) {
+        el.dataset.savedHeight = String(Math.round(expandedBefore));
+      }
+      if (btn) btn.textContent = '▲';
+    } else {
+      const h = Math.max(BOTTOM_MIN_DRAG_H, Math.min(bottomMaxHeight(), lastH));
+      el.classList.remove('collapsed');
+      el.style.height = h + 'px';
+      el.dataset.savedHeight = String(Math.round(h));
+      if (btn) btn.textContent = '▼';
+    }
+    App.animateBottomResize(320);
+    saveUIState();
+  };
+
+  grab.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.preventDefault();
-    resizing = true;
-    delete App.bottomEl.dataset.savedHeight;
-    App.bottomEl.classList.remove('collapsed');
-    const tb = App.el('btnToggleBottom'); if (tb) tb.textContent = '▼';
-    App.bottomEl.classList.add('no-transition');
-    App.bottomGrabberEl.classList.add('dragging');
+    dragging = true;
+    moved = false;
+    pointerId = e.pointerId;
+    startY = e.clientY;
+    startH = el.getBoundingClientRect().height;
+    lastH = startH;
+    expandedBefore = el.classList.contains('collapsed')
+      ? (parseInt(el.dataset.savedHeight || '0', 10) || BOTTOM_DEFAULT_H)
+      : startH;
+    try { grab.setPointerCapture(pointerId); } catch (_) {}
+    el.classList.add('no-transition');
+    grab.classList.add('dragging');
     document.body.style.cursor = 'ns-resize';
     document.body.style.userSelect = 'none';
   });
-  window.addEventListener('mousemove', (e) => {
-    if (!resizing) return;
-    const h = window.innerHeight - e.clientY;
-    const c = Math.max(60, Math.min(window.innerHeight - 120, h));
-    App.bottomEl.style.height = c + 'px';
+
+  window.addEventListener('pointermove', (e) => {
+    if (!dragging || e.pointerId !== pointerId) return;
+    const dy = startY - e.clientY; // positive when moving up
+    if (!moved) {
+      if (Math.abs(dy) < 3) return;
+      moved = true;
+    }
+    lastH = Math.max(BOTTOM_COLLAPSED_H, Math.min(bottomMaxHeight(), startH + dy));
+    // Pulling up from the collapsed bar brings the body back immediately.
+    if (lastH > BOTTOM_COLLAPSED_H + 1 && el.classList.contains('collapsed')) {
+      el.classList.remove('collapsed');
+      const btn = App.el('btnToggleBottom');
+      if (btn) btn.textContent = '▼';
+    }
+    el.style.height = lastH + 'px';
     if (App.renderer) App.renderer.resize();
   });
-  window.addEventListener('mouseup', () => {
-    if (!resizing) return;
-    resizing = false;
-    App.bottomEl.classList.remove('no-transition');
-    App.bottomGrabberEl.classList.remove('dragging');
-    document.body.style.cursor = '';
-    document.body.style.userSelect = '';
-    App.bottomEl.dataset.savedHeight = String(Math.round(App.bottomEl.getBoundingClientRect().height));
-    saveUIState();
+  window.addEventListener('pointerup', finishDrag);
+  window.addEventListener('pointercancel', finishDrag);
+
+  el.addEventListener('transitionend', (e) => {
+    if (e.target !== el || e.propertyName !== 'height') return;
+    if (App.renderer) App.renderer.resize();
+    if (!el.classList.contains('no-transition')) saveUIState();
   });
 })();
 
@@ -445,14 +507,28 @@ App.on('btnToggleBottom', 'click', (e) => {
 (() => {
   const state = loadUIState();
   if (!App.bottomEl) return;
-  if (state.height > 40) { App.bottomEl.style.height = state.height + 'px'; App.bottomEl.dataset.savedHeight = String(state.height); }
-  if (state.collapsed) { App.bottomEl.classList.add('collapsed'); const b = App.el('btnToggleBottom'); if (b) b.textContent = '▲'; }
+  const el = App.bottomEl;
+  el.classList.add('no-transition');
+  const savedH = parseInt(state.height, 10);
+  if (savedH > BOTTOM_COLLAPSED_H) {
+    const h = clampBottomHeight(savedH);
+    el.style.height = h + 'px';
+    el.dataset.savedHeight = String(h);
+  }
+  if (state.collapsed) {
+    el.classList.add('collapsed');
+    el.style.height = BOTTOM_COLLAPSED_H + 'px';
+    const b = App.el('btnToggleBottom'); if (b) b.textContent = '▲';
+  }
   const pairs = [['btnAtlasesTab', 'atlases', 'atlases-hidden'], ['btnTypesTab', 'types', 'types-hidden']];
   for (const [id, prop, hidden] of pairs) {
-    const el = App.el(id); if (!el || state[prop] == null) continue;
-    el.classList.toggle('active', !!state[prop]);
-    App.bottomEl.classList.toggle(hidden, !state[prop]);
+    const elTab = App.el(id); if (!elTab || state[prop] == null) continue;
+    elTab.classList.toggle('active', !!state[prop]);
+    el.classList.toggle(hidden, !state[prop]);
   }
+  // Suppress the transition for the initial layout, then re-enable it.
+  void el.offsetHeight;
+  requestAnimationFrame(() => el.classList.remove('no-transition'));
 })();
 
 App.doFit = function() {
@@ -518,7 +594,6 @@ App.on('btnSaveProject', 'click', App.openSaveDialog);
 App.on('btnNew', 'click', App.loadNewMap);
 App.on('btnMerge', 'click', App.doMerge);
 App.on('btnUtilsTop', 'click', App.openUtilityModal);
-App.on('btnExportMap', 'click', App.exportMapPNG);
 App.on('btnAddEmpty', 'click', App.addEmptyToBrush);
 App.on('btnFlood', 'click', App.runFloodDominant);
 App.on('btnClearBrush', 'click', () => {
@@ -676,6 +751,7 @@ App.on('symAD', 'change', (e) => { App.guideSymmetry.ad = e.target.checked; });
 // ═══════════════════════════════════════════════
 App.refreshLanguageUI = function() {
   if (typeof App.refreshStatusLog === 'function') App.refreshStatusLog();
+  if (typeof App.refreshLogChat === 'function') App.refreshLogChat();
   if (typeof App.buildTools === 'function') App.buildTools();
   if (typeof App.updateMobileBrushBtn === 'function') App.updateMobileBrushBtn();
   if (App.layersPanel && typeof App.layersPanel.build === 'function') App.layersPanel.build();
@@ -715,6 +791,10 @@ App.boot = function() {
   App.setGuideType(App.activeGuideType || 'line');
   App.setGuideMode(App.guideMode || 'create');
   App.renderGuidesList();
+  // Восстановление карты, открытой в прошлый раз (автосохранение в localStorage).
+  if (typeof App.tryRestoreAutosave === 'function') {
+    App.tryRestoreAutosave().catch(err => console.warn('Autosave restore failed:', err));
+  }
 };
 
 window.addEventListener('DOMContentLoaded', App.boot);

@@ -933,10 +933,18 @@ App.mirrorMap = function(mode, layersToMirror) {
       for (let y = 0; y < H; y++) for (let x = 0; x < halfW; x++) apply(W - 1 - x, y, x, y, 'x');
     } else if (mode === 'h_inv') {
       for (let y = 0; y < H; y++) for (let x = 0; x < halfW; x++) apply(x, y, W - 1 - x, y, 'x');
+    } else if (mode === 'h_rev') {
+      // Зеркало-обратное: левая половина остаётся как есть, правая — это
+      // левая, повёрнутая на 180° (отражена по X и перевёрнута снизу вверх).
+      for (let y = 0; y < H; y++) for (let x = 0; x < halfW; x++) apply(W - 1 - x, H - 1 - y, x, y, 'xy');
     } else if (mode === 'v') {
       for (let y = 0; y < halfH; y++) for (let x = 0; x < W; x++) apply(x, H - 1 - y, x, y, 'y');
     } else if (mode === 'v_inv') {
       for (let y = 0; y < halfH; y++) for (let x = 0; x < W; x++) apply(x, y, x, H - 1 - y, 'y');
+    } else if (mode === 'v_rev') {
+      // Зеркало-обратное: верхняя половина остаётся как есть, нижняя — это
+      // верхняя, повёрнутая на 180° (отражена по Y и перевёрнута справа налево).
+      for (let y = 0; y < halfH; y++) for (let x = 0; x < W; x++) apply(W - 1 - x, H - 1 - y, x, y, 'xy');
     } else if (mode === 'quad') {
       for (let y = 0; y < halfH; y++) for (let x = 0; x < halfW; x++) {
         apply(W - 1 - x, y, x, y, 'x');

@@ -11,7 +11,7 @@
 </head>
 <body>
 
-<div id="app">
+<div id="app" class="no-map">
   <div id="topbar">
     <span class="logo">WebTiled</span>
     <input type="file" id="fileInput" accept=".tmx,.rwmod,.zip,application/xml,text/xml,application/zip" hidden>
@@ -51,10 +51,6 @@
     <button id="btnUtilsTop" data-en-title="Utilities" data-ru-title="Утилиты" class="desktop-only">
       <img class="btn-ic" src="asset/icon/settings.png" data-emoji="🛠" alt="">
       <span data-en="Utils" data-ru="Утилиты">Utils</span>
-    </button>
-    <button id="btnExportMap" data-en-title="Save preview as PNG 500×500" data-ru-title="Сохранить превью PNG 500×500">
-      <img class="btn-ic" src="asset/icon/export.png" data-emoji="📷" alt="">
-      <span data-en="Save Preview" data-ru="Скриншот">Save Preview</span>
     </button>
 
     <input type="text" id="mapName" data-en-ph="filename" data-ru-ph="имя файла" data-en-title="Filename for saving" data-ru-title="Имя файла для сохранения" class="desktop-only">
@@ -121,8 +117,6 @@
         <span id="warnBannerText">—</span>
         <button id="btnWarnClose" data-en="OK" data-ru="ОК">OK</button>
       </div>
-
-      <div id="logConsole" style="position:absolute; bottom:10px; right:10px; pointer-events:none; font-family:monospace; font-size:11px; color:#fff; text-shadow:0 0 3px #000, 0 0 3px #000; text-align:right; line-height:1.4; z-index:10; display:flex; flex-direction:column; gap:2px;"></div>
 
       <div id="rightPanel">
         <div class="right-panel-close mobile-only" id="rightPanelClose">×</div>
@@ -246,15 +240,15 @@
     </div>
     <div class="mobile-modal-body">
       <button id="mapNewBtn" class="mobile-action-btn primary">
-        <span class="ma-ic">📄</span>
+        <img class="ma-ic ma-ic-img" src="asset/icon/new.png" alt="">
         <span class="ma-lbl" data-en="New" data-ru="Новый">New</span>
       </button>
       <button id="mapOpenBtn" class="mobile-action-btn primary">
-        <span class="ma-ic">📂</span>
+        <img class="ma-ic ma-ic-img" src="asset/icon/open.png" alt="">
         <span class="ma-lbl" data-en="Open" data-ru="Открыть">Open</span>
       </button>
       <button id="mapSaveBtn" class="mobile-action-btn save">
-        <span class="ma-ic">💾</span>
+        <img class="ma-ic ma-ic-img" src="asset/icon/save.png" alt="">
         <span class="ma-lbl" data-en="Save" data-ru="Сохранить">Save</span>
       </button>
       <label class="mobile-field">
@@ -262,11 +256,11 @@
         <input type="text" id="mapNameMobile" placeholder="map.tmx">
       </label>
       <button id="mapResizeBtn" class="mobile-action-btn">
-        <span class="ma-ic">⤢</span>
+        <img class="ma-ic ma-ic-img" src="asset/icon/resize.png" alt="">
         <span class="ma-lbl" data-en="Size" data-ru="Размер">Size</span>
       </button>
       <button id="mapMergeBtn" class="mobile-action-btn">
-        <span class="ma-ic">⌘</span>
+        <img class="ma-ic ma-ic-img" src="asset/icon/merge.png" alt="">
         <span class="ma-lbl" data-en="Merge" data-ru="Склейка">Merge</span>
       </button>
     </div>
@@ -281,11 +275,11 @@
     </div>
     <div class="mobile-modal-body">
       <button id="utilSavePreview" class="mobile-action-btn">
-        <span class="ma-ic">📷</span>
+        <img class="ma-ic ma-ic-img" src="asset/icon/export.png" alt="">
         <span class="ma-lbl" data-en="Save Preview" data-ru="Скриншот">Save Preview</span>
       </button>
       <button id="utilExportClean" class="mobile-action-btn" style="border-color:#8a3a3a;color:#ffb4b4" data-en-title="Export clean game TMX without TNS properties and structure library" data-ru-title="Экспорт чистой игровой карты TMX без свойств TNS и библиотеки структур">
-        <span class="ma-ic">💾</span>
+        <img class="ma-ic ma-ic-img" src="asset/icon/save.png" alt="">
         <span class="ma-lbl" data-en="Export (clean TMX)" data-ru="Экспорт (чистый TMX)">Export (clean TMX)</span>
       </button>
       <button id="utilFit" class="mobile-action-btn">
@@ -305,29 +299,58 @@
         <span class="ma-lbl" data-en="Fullscreen" data-ru="На весь экран">Fullscreen</span>
       </button>
       <button id="utilResize" class="mobile-action-btn">
-        <span class="ma-ic">⤢</span>
+        <img class="ma-ic ma-ic-img" src="asset/icon/resize.png" alt="">
         <span class="ma-lbl" data-en="Size" data-ru="Размер">Size</span>
       </button>
       <button id="utilRef" class="mobile-action-btn">
-        <span class="ma-ic">🖼</span>
+        <img class="ma-ic ma-ic-img" src="asset/icon/export.png" alt="">
         <span class="ma-lbl" data-en="Reference" data-ru="Референс">Reference</span>
       </button>
-
-      <div class="settings-section" style="margin-bottom:10px">
-        <div class="settings-section-title" data-en="MAP MIRROR" data-ru="ЗЕРКАЛО КАРТЫ">MAP MIRROR</div>
-        <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:5px">
-          <button id="utilMirrorH" class="mobile-action-btn" style="padding:8px" data-en="⬅ Left to Right" data-ru="⬅ Лево в право" data-en-title="Left replaces Right" data-ru-title="Левое заменяет правое">⬅ Left to Right</button>
-          <button id="utilMirrorHInv" class="mobile-action-btn" style="padding:8px" data-en="Right to Left ➡" data-ru="Право в лево ➡" data-en-title="Right replaces Left" data-ru-title="Правое заменяет левое">Right to Left ➡</button>
-          <button id="utilMirrorV" class="mobile-action-btn" style="padding:8px" data-en="⬆ Top to Bottom" data-ru="⬆ Верх в низ" data-en-title="Top replaces Bottom" data-ru-title="Верхнее заменяет нижнее">⬆ Top to Bottom</button>
-          <button id="utilMirrorVInv" class="mobile-action-btn" style="padding:8px" data-en="Bottom to Top ⬇" data-ru="Низ в верх ⬇" data-en-title="Bottom replaces Top" data-ru-title="Нижнее заменяет верхнее">Bottom to Top ⬇</button>
-          <button id="utilMirrorQuad" class="mobile-action-btn" style="padding:8px; background:#2a1a3a; border-color:#c8f; color:#e8f" data-en="Quad (TL)" data-ru="Квад (ЛВ)" data-en-title="Top-Left to all 4" data-ru-title="Верхний левый во все 4">Quad (TL)</button>
-        </div>
-        <div id="utilMirrorLayers" style="display:flex; flex-direction:column; gap:4px; margin-top:8px; max-height:120px; overflow-y:auto; font-size:11px; color:#ccc;"></div>
-      </div>
-
+      <button id="utilMirror" class="mobile-action-btn">
+        <span class="ma-ic">⇄</span>
+        <span class="ma-lbl" data-en="Mirror map" data-ru="Зеркало карты">Mirror map</span>
+      </button>
     </div>
   </div>
 </div>
+
+<dialog id="mirrorDialog" class="mirror-dialog">
+  <div class="mirror-dialog-header">
+    <span data-en="MAP MIRROR" data-ru="ЗЕРКАЛО КАРТЫ">MAP MIRROR</span>
+    <button id="mirrorDialogClose" type="button" data-en-title="Close" data-ru-title="Закрыть">×</button>
+  </div>
+  <div class="mirror-dialog-body">
+    <label class="mirror-field">
+      <span data-en="Direction" data-ru="Направление">Direction</span>
+      <select id="mirrorMode">
+        <option value="h" data-en="⬅ Left to Right" data-ru="⬅ Лево в право">⬅ Left to Right</option>
+        <option value="h_inv" data-en="Right to Left ➡" data-ru="Право в лево ➡">Right to Left ➡</option>
+        <option value="h_rev" data-en="Left kept · Right reversed (180°)" data-ru="Лево как есть · право наоборот (180°)">Left kept · Right reversed (180°)</option>
+        <option value="v" data-en="⬆ Top to Bottom" data-ru="⬆ Верх в низ">⬆ Top to Bottom</option>
+        <option value="v_inv" data-en="Bottom to Top ⬇" data-ru="Низ в верх ⬇">Bottom to Top ⬇</option>
+        <option value="v_rev" data-en="Top kept · Bottom reversed (180°)" data-ru="Верх как есть · низ наоборот (180°)">Top kept · Bottom reversed (180°)</option>
+        <option value="quad" data-en="Quad (TL)" data-ru="Квад (ЛВ)">Quad (TL)</option>
+      </select>
+    </label>
+    <div class="mirror-preview-pair">
+      <figure>
+        <canvas id="mirrorPreviewBefore" width="48" height="48"></canvas>
+        <figcaption data-en="Map" data-ru="Карта">Map</figcaption>
+      </figure>
+      <span class="mirror-preview-arrow" aria-hidden="true">→</span>
+      <figure>
+        <canvas id="mirrorPreviewAfter" width="48" height="48"></canvas>
+        <figcaption data-en="Result" data-ru="Результат">Result</figcaption>
+      </figure>
+    </div>
+    <div class="mirror-layers-title" data-en="Layers" data-ru="Слои">Layers</div>
+    <div id="mirrorLayers" class="mirror-layers"></div>
+    <div class="mirror-dialog-actions">
+      <button id="mirrorCancel" type="button" class="mobile-action-btn" data-en="Cancel" data-ru="Отмена">Cancel</button>
+      <button id="mirrorApply" type="button" class="mobile-action-btn primary" data-en="Apply" data-ru="Применить">Apply</button>
+    </div>
+  </div>
+</dialog>
 
 <div id="exportConfirmModal" class="hidden" style="display:flex">
   <div class="mobile-modal-dialog" style="max-width:462px">
@@ -342,7 +365,7 @@
           <span class="ma-lbl" data-en="Cancel" data-ru="Отмена">Cancel</span>
         </button>
         <button id="exportConfirmOk" type="button" class="mobile-action-btn" style="border-color:#8a3a3a;color:#ffb4b4">
-          <span class="ma-ic">💾</span>
+          <img class="ma-ic ma-ic-img" src="asset/icon/save.png" alt="">
           <span class="ma-lbl" data-en="Export" data-ru="Экспортировать">Export</span>
         </button>
       </div>
@@ -358,21 +381,21 @@
     </div>
     <div class="mobile-modal-body">
       <button id="saveAsRwmodBtn" type="button" class="mobile-action-btn save save-choice-btn">
-        <span class="ma-ic">📦</span>
+        <img class="ma-ic ma-ic-img" src="asset/icon/save.png" alt="">
         <span class="save-choice-text">
           <span class="save-choice-title" data-en="Save as rwmod" data-ru="Сохранить как rwmod">Save as rwmod</span>
           <span class="save-choice-sub" data-en="WebTiled project (.rwmod)" data-ru="Проект WebTiled (.rwmod)">WebTiled project (.rwmod)</span>
         </span>
       </button>
       <button id="saveAsTmxBtn" type="button" class="mobile-action-btn save-choice-btn">
-        <span class="ma-ic">💾</span>
+        <img class="ma-ic ma-ic-img" src="asset/icon/save.png" alt="">
         <span class="save-choice-text">
           <span class="save-choice-title" data-en="Save TMX" data-ru="Сохранить TMX">Save TMX</span>
           <span class="save-choice-sub" data-en="Map only" data-ru="Просто карта">Map only</span>
         </span>
       </button>
       <button id="saveAsPngBtn" type="button" class="mobile-action-btn save-choice-btn">
-        <span class="ma-ic">📷</span>
+        <img class="ma-ic ma-ic-img" src="asset/icon/export.png" alt="">
         <span class="save-choice-text">
           <span class="save-choice-title" data-en="Save _map.png" data-ru="Сохранить _map.png">Save _map.png</span>
           <span class="save-choice-sub" data-en="Screenshot" data-ru="Скриншот">Screenshot</span>
@@ -572,6 +595,11 @@
   </div>
 </div>
 
+<div id="logConsole"></div>
+<button id="logChatBtn" type="button" data-en-title="Show / hide logs" data-ru-title="Показать / скрыть логи">
+  <span class="log-chat-ic">💬</span>
+</button>
+
 <script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
 <script src="js/utils.js"></script>
 <script src="js/tmx.js"></script>
@@ -601,5 +629,8 @@
 <script src="js/app_files.js"></script>
 <script src="js/app_modals.js"></script>
 <script src="js/app_ui.js"></script>
+<script src="js/log_chat.js"></script>
+<script src="js/mirror_ui.js"></script>
+<script src="js/autosave.js"></script>
 </body>
 </html>
