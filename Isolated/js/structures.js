@@ -545,17 +545,17 @@ App.exportMapZip = async function(plain) {
     if (plain) {
       // Игровые файлы — обычные самостоятельные TMX и PNG, без контейнера ZIP.
       U.download(base + '.tmx', xml, 'application/xml');
-      U.download(base + '_preview.png', new Blob([png], { type: 'image/png' }));
+      U.download(base + '_map.png', new Blob([png], { type: 'image/png' }));
     } else {
       const zip = U.createZip([
         { name: base + '.tmx', data: xml },
-        { name: base + '_preview.png', data: png }
+        { name: base + '_map.png', data: png }
       ]);
       U.download(base + '_project.rwmod', new Blob([zip], { type: 'application/zip' }));
     }
     if (App.statusEl) {
       App.statusEl.textContent = plain
-        ? 'Игровые файлы: ' + base + '.tmx + ' + base + '_preview.png'
+        ? 'Игровые файлы: ' + base + '.tmx + ' + base + '_map.png'
         : 'Проект RWmod: ' + base + '_project.rwmod';
     }
   } catch (err) {

@@ -6,10 +6,33 @@
 'use strict';
 const App = RW.App;
 
-let visible = true;
+// Состояние лога (включён/выключен) запоминается в localStorage,
+// чтобы не переключать его заново при каждом запуске.
+const LOG_VISIBLE_KEY = 'webtiled.logVisible';
+
+function readVisible() {
+  try {
+    const raw = localStorage.getItem(LOG_VISIBLE_KEY);
+    if (raw === '0' || raw === 'false') return false;
+    if (raw === '1' || raw === 'true') return true;
+  } catch (_) {}
+  return true;
+}
+
+function writeVisible(v) {
+  try { localStorage.setItem(LOG_VISIBLE_KEY, v ? '1' : '0'); } catch (_) {}
+}
+
+let visible = readVisible();
 
 function overlay() { return App.el('logConsole'); }
 function button() { return App.el('logChatBtn'); }
+
+function applyVisibility() {
+  const box = overlay();
+  if (box) box.classList.toggle('hidden', !visible);
+  syncButton();
+}
 
 function syncButton() {
   const btn = button();
@@ -34,6 +57,7 @@ App.openLogChat = function() {
   const box = overlay();
   if (!box) return;
   visible = true;
+  writeVisible(true);
   box.classList.remove('hidden');
   syncButton();
   scrollToBottom();
@@ -43,6 +67,7 @@ App.closeLogChat = function() {
   const box = overlay();
   if (box) box.classList.add('hidden');
   visible = false;
+  writeVisible(false);
   syncButton();
 };
 
@@ -56,6 +81,6 @@ App.refreshLogChat = function() {
 };
 
 App.on('logChatBtn', 'click', App.toggleLogChat);
-syncButton();
+applyVisibility();
 
 })(window.RWEditor = window.RWEditor || {});

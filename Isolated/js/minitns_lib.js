@@ -205,6 +205,14 @@ async function loadLibrary() {
   return loadPromise;
 }
 
+function getGridSize(img) {
+  const iw = img.naturalWidth || 60, ih = img.naturalHeight || 100;
+  // 4×6 — MiniTnSv2 (24 клетки), 3×5 — классический MiniTNS (15 клеток).
+  const ratio = iw / ih;
+  const isV2 = Math.abs(ratio - 4 / 6) < Math.abs(ratio - 3 / 5);
+  return isV2 ? { cols: 4, rows: 6 } : { cols: 3, rows: 5 };
+}
+
 function getSolidCanvas(entry) {
   if (entry._solidCanvas) return entry._solidCanvas;
   const cv = document.createElement('canvas');
@@ -212,13 +220,15 @@ function getSolidCanvas(entry) {
   const g = cv.getContext('2d');
   g.imageSmoothingEnabled = false;
   const img = entry.img;
-  const realTw = Math.round(img.naturalWidth / 3);
-  const realTh = Math.round(img.naturalHeight / 5);
+  const grid = getGridSize(img);
+  const realTw = Math.round(img.naturalWidth / grid.cols);
+  const realTh = Math.round(img.naturalHeight / grid.rows);
   const scale = Math.min(120 / realTw, 120 / realTh);
   const dw = Math.round(realTw * scale);
   const dh = Math.round(realTh * scale);
   const dx = Math.floor((120 - dw) / 2);
   const dy = Math.floor((200 - dh) / 2);
+  // Базовый солид — клетка (col 1, row 1) в обеих раскладках (v1 local 4, v2 local 5).
   g.drawImage(img, 1 * realTw, 1 * realTh, realTw, realTh, dx, dy, dw, dh);
   entry._solidCanvas = cv;
   return cv;

@@ -157,23 +157,64 @@ M.mergeTilesets = function(layout) {
 // ═══════════════════════════════════════════════
 // LAYER MERGE
 // ═══════════════════════════════════════════════
-M.mergeLayers = function(layout, remaps, W, H, minX, minY) {
-  // Layer order: из первой карты, потом уникальные из остальных.
-  // «Items» принудительно последний.
-  const seen = new Set();
-  const order = [];
+// Порядок слоёв результата: сохраняем относительный порядок слоёв КАЖДОЙ
+// исходной карты (слой A ниже B, если так в её layerOrder). Это топологическая
+// сортировка цепочек слоёв; при конфликте (в одной карте X ниже Y, в другой
+// наоборот) приоритет у первого появления слоя в списке карт.
+M.mergeLayerOrder = function(layout) {
+  const priority = new Map();
+  const edges = new Map();
+  const indeg = new Map();
+  const addNode = (name) => {
+    if (priority.has(name)) return;
+    priority.set(name, priority.size);
+    edges.set(name, new Set());
+    indeg.set(name, 0);
+  };
   for (const e of layout) {
-    for (const name of e.parsed.layerOrder) {
-      if (seen.has(name)) continue;
-      seen.add(name);
-      order.push(name);
+    const srcOrder = (e.parsed && e.parsed.layerOrder) || [];
+    for (const name of srcOrder) addNode(name);
+    for (let i = 0; i + 1 < srcOrder.length; i++) {
+      const a = srcOrder[i], b = srcOrder[i + 1];
+      if (a === b) continue;
+      if (!edges.get(a).has(b)) {
+        edges.get(a).add(b);
+        indeg.set(b, indeg.get(b) + 1);
+      }
     }
   }
-  const itemsIdx = order.indexOf('Items');
-  if (itemsIdx >= 0 && itemsIdx !== order.length - 1) {
-    order.splice(itemsIdx, 1);
-    order.push('Items');
+
+  const total = priority.size;
+  const done = new Set();
+  const order = [];
+  while (order.length < total) {
+    let pick = null, pickPrio = Infinity;
+    for (const [name, deg] of indeg) {
+      if (done.has(name) || deg !== 0) continue;
+      const p = priority.get(name);
+      if (p < pickPrio) { pick = name; pickPrio = p; }
+    }
+    if (pick === null) {
+      // Цикл в порядке слоёв исходных карт: разрываем его самым приоритетным
+      // из оставшихся слоёв, чтобы не потерять ни один слой.
+      for (const [name, p] of priority) {
+        if (done.has(name)) continue;
+        if (p < pickPrio) { pick = name; pickPrio = p; }
+      }
+      if (pick === null) break;
+    }
+    done.add(pick);
+    order.push(pick);
+    for (const b of edges.get(pick)) {
+      if (done.has(b)) continue;
+      indeg.set(b, Math.max(0, indeg.get(b) - 1));
+    }
   }
+  return order;
+};
+
+M.mergeLayers = function(layout, remaps, W, H, minX, minY) {
+  const order = M.mergeLayerOrder(layout);
 
   const layers = {};
   for (const name of order) {
@@ -187,11 +228,13 @@ M.mergeLayers = function(layout, remaps, W, H, minX, minY) {
     const remap = remaps[mi];
     const ox = e.x - minX;
     const oy = e.y - minY;
+    const srcOrder = (e.parsed && e.parsed.layerOrder) || order;
 
-    for (const name of order) {
+    for (const name of srcOrder) {
       const src = e.parsed.layers[name];
       if (!src) continue;
       const dst = layers[name];
+      if (!dst) continue;
 
       for (let sy = 0; sy < e.parsed.H; sy++) {
         for (let sx = 0; sx < e.parsed.W; sx++) {
@@ -230,6 +273,26 @@ M.remapTypesConfig = function(raw, remap) {
             return n != null ? { tileID: n, weight: s.weight } : null;
           })
           .filter(Boolean);
+      }
+      // TNSv2: варианты краёв и дополнительные клетки (19/20/23/24).
+      if (t.edgeVariants) {
+        for (const role in t.edgeVariants) {
+          const arr = t.edgeVariants[role];
+          if (!Array.isArray(arr)) continue;
+          t.edgeVariants[role] = arr
+            .map(v => {
+              if (!v) return null;
+              const n = remap.get(v.tileID);
+              return n != null ? Object.assign({}, v, { tileID: n }) : null;
+            })
+            .filter(Boolean);
+        }
+      }
+      for (const key of ['cell19', 'cell20', 'cell23', 'cell24']) {
+        const slot = t[key];
+        if (!slot || !slot.tileID) continue;
+        const n = remap.get(slot.tileID);
+        slot.tileID = n != null ? n : 0;
       }
     }
     return JSON.stringify(cfg);

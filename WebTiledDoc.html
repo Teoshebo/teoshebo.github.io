@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
-<title>WebTiled — Documentation · v0.10 beta</title>
+<title>WebTiled — Documentation · v0.10.1 beta</title>
 <style>
 /* ===== RESET & BASE ===== */
 *{box-sizing:border-box}
@@ -436,7 +436,8 @@ html[dir="rtl"] .doc-figure{border-left:1px solid #2a2a2a;border-right:3px solid
 <div class="lang-content active" data-lang="en">
 
 <h1>WEBTILED</h1>
-<p class="subtitle">Map editor for <strong>Rusted Warfare</strong> · <code>.tmx</code> format · <b style="color:#8cf">v0.10 beta</b></p>
+<p class="subtitle">Map editor for <strong>Rusted Warfare</strong> · <code>.tmx</code> format · <b style="color:#8cf">v0.10.1 beta</b></p>
+<div class="callout ok"><b>New in v0.10.1:</b> Very large maps now open and render with load-aware LOD: full-resolution chunks stay for small maps and comfortable zoom, while half/quarter chunks and a 1 px-per-cell overview switch on only under heavy memory or draw load. The overview updates changed cells in place. Autosave skips maps larger than 12M cells (or 4M <code>rawXml</code> characters) without overwriting the existing save. Merge keeps the layer order of every source map, and the layer list (and Mirror layer list) shows the layer index as <code>Name [i]</code> without renaming anything in the map. Generator mountains gained a terrace width range and shape variation / shape drift controls; brush Size (<code>1–30</code>) and Shape persist in <code>localStorage</code>. TNS types now support the <b>MiniTnSv2</b> 4×6 layout (24 tiles) alongside the classic 3×5 layout — the format is detected automatically and the TYPES panel edits both without switching; the session log on/off state is also remembered in <code>localStorage</code>.</div>
 <div class="callout ok"><b>New in v0.10:</b> The interface, dialogs, status messages and this documentation are now available in Persian (Farsi) with a right-to-left layout and the Vazirmatn font, alongside English and Russian. Switch the language in <b>⚙ → LANGUAGE</b> or with the <b>فارسی</b> button above. Files, technical names and <code>TMX</code>, <code>rwmod</code>, <code>TNS</code>, <code>Generator</code>, <code>3D</code>, <code>Ground</code> stay untranslated. The open map is now autosaved to browser <code>localStorage</code> and restored automatically after an accidental reload or close. The bottom panel collapses smoothly and can be dragged up or down by its purple grabber, and a small yellow <b>💬</b> button shows or hides the full session log overlay in the lower-right corner, above everything.</div>
 
 <!-- 1 -->
@@ -458,8 +459,8 @@ html[dir="rtl"] .doc-figure{border-left:1px solid #2a2a2a;border-right:3px solid
 <tbody>
 <tr><td><b>📂 Open</b></td><td>Open a <code>.tmx</code> map or an <code>.rwmod</code> project (a ZIP container). If the project contains several maps, a list appears and you choose which one to open</td></tr>
 <tr><td><b>⌘ Merge</b></td><td>Merge several maps (opens a modal window). Placed before <b>Save</b> and uses the same primary outline as <b>New</b> / <b>Open</b></td></tr>
-<tr><td><b>📦 Save</b></td><td>Open the small save dialog: <b>Save as rwmod</b> (<code>.rwmod</code> project ZIP with TMX, properties, library, atlases and PNG preview), <b>Save TMX</b> (<i>Map only</i> — clean game TMX) or <b>Save _map.png</b> (<i>Screenshot</i> — 500×500 PNG). Previously labelled <b>Save (Project)</b></td></tr>
-<tr><td><b>Utils</b></td><td>Open utilities: Save Preview, <b>Export (clean TMX)</b>, Fit, 1:1, fullscreen, size, reference and Map Mirror. Clean export is only here — it no longer sits in the top bar</td></tr>
+<tr><td><b>📦 Save</b></td><td>Open the small save dialog: <b>Save as rwmod</b> (<code>.rwmod</code> project ZIP with TMX, properties, library, atlases and 500×500 <code>_map.png</code> preview), <b>Save TMX</b> (<i>Map only</i> — a normal TMX with TNS types and project data) or <b>Save _map.png</b> (<i>Screenshot</i> — 500×500 PNG). Previously labelled <b>Save (Project)</b></td></tr>
+<tr><td><b>Utils</b></td><td>Open utilities: <b>Export (clean TMX)</b>, Fit, 1:1, fullscreen, size, reference and Map Mirror. Clean export is only here — it no longer sits in the top bar</td></tr>
 <tr><td><b>⤢ Size</b></td><td>Resize the map (W×H)</td></tr>
 <tr><td><b>📷 _map</b></td><td>Export the map to PNG <b>500×500</b> (keeps aspect ratio, empty space is black)</td></tr>
 <tr><td><b>Fit</b></td><td>Fit the view to the window</td></tr>
@@ -508,8 +509,8 @@ html[dir="rtl"] .doc-figure{border-left:1px solid #2a2a2a;border-right:3px solid
 <li><b>+EMPTY</b> — add emptiness to the group</li>
 <li><b>FLOOD</b> — fill with the dominant type (≥3 orthogonal neighbours)</li>
 <li><b>CLEAR</b> — clear the group</li>
-<li>Size — brush radius (mouse wheel over the field: +1 / −1, without zooming the map)</li>
-<li>Shape — square / circle / diamond</li>
+<li>Size — brush size (1–30; mouse wheel over the field: +1 / −1, without zooming the map)</li>
+<li>Shape — square / circle / diamond. Size and Shape are remembered in <code>localStorage</code> and restored on the next launch</li>
 <li>List of tiles with weights</li>
 <li><b>CLASSIC TERRAIN</b> — terrain selection for the CLS tool</li>
 </ul>
@@ -524,7 +525,7 @@ html[dir="rtl"] .doc-figure{border-left:1px solid #2a2a2a;border-right:3px solid
 <li><b>GENERATOR</b> — procedural generator</li>
 <li><b>3D</b> — isometric view</li>
 </ul>
-<p>The <b>▼</b> button smoothly collapses the whole panel down to its tab bar; the next press restores the previous height. The purple <b>grabber</b> at the top resizes the panel by dragging — pull it up to expand even from the collapsed bar, or drag it all the way down to collapse. The session log appears in the lower-right corner over the map and over the bottom panel as plain <code>[time] text</code> lines on a semi-transparent black background (every status message of the current session, auto-scrolled to the last line). The small yellow <b>💬</b> button shows and hides it. The bottom-panel height, collapse state, visible tabs, and tileset view options (zoom, Edit, IDs, Grid and 10×10) are stored in browser <code>localStorage</code> and restored after reload. All scrollable areas use compact dark scrollbars that match the rest of the interface.</p>
+<p>The <b>▼</b> button sits in the centre of the purple grabber line and smoothly collapses the whole panel down to its tab bar; the next press restores the previous height. Its arrow is grey when the panel is expanded and yellow when it is collapsed. The purple <b>grabber</b> at the top resizes the panel by dragging — pull it up to expand even from the collapsed bar, or drag it all the way down to collapse. The session log appears in the lower-right corner over the map and over the bottom panel as plain <code>[time] text</code> lines on a semi-transparent black background (every status message of the current session, auto-scrolled to the last line). The small yellow <b>💬</b> button shows and hides it; the on/off state is remembered in <code>localStorage</code>, so the log stays hidden or visible after reload. The bottom-panel height, collapse state, visible tabs, and tileset view options (zoom, Edit, IDs, Grid and 10×10) are stored in browser <code>localStorage</code> and restored after reload. All scrollable areas use compact dark scrollbars that match the rest of the interface.</p>
 </section>
 
 <!-- 3 -->
@@ -536,13 +537,15 @@ html[dir="rtl"] .doc-figure{border-left:1px solid #2a2a2a;border-right:3px solid
 <li><b>+ Tileset</b> — add a new tileset from a PNG</li>
 <li><b>✦ Atlas</b> — open the built-in atlas builder</li>
 </ul>
-<p>Inside a tileset:</p>
+<p>The panel renders <b>all map tilesets at once</b> as a compact grid with one-tile gaps between tilesets, packed into the smallest possible square taking the actual tileset sizes into account. Tilesets outside the visible viewport are not rendered (their canvases are hidden and freed until scrolled back into view). Hovering the mouse over a tileset shows its name in the top selector (the active one returns when the cursor leaves). Use the arrows or the selector to change the active tileset; the active one is outlined in yellow.</p>
+<p>Inside the panel:</p>
 <ul>
-<li><b>Zoom</b> — 1×–8× (mouse wheel)</li>
-<li><b>Edit</b> — edit a tile (terrain + properties)</li>
+<li><b>Zoom</b> — 0.125×–8× (mouse wheel, anchored under the cursor)</li>
+<li><b>Edit</b> — edit a tile (terrain + properties); also shows the edit-only buttons</li>
 <li><b>Show IDs</b> — show / hide tile numbers</li>
 <li><b>▶ Terrain</b> — terrain types editor</li>
-<li><b>Insert PNG</b> — embed a PNG file as a new <code>embedded_png</code> tileset (button next to Terrain)</li>
+<li><b>⚡ AutoTNS</b> — visible only with <b>Edit</b> enabled: creates a TNS type for the active tileset by its format (3×5, 15 tiles → MiniTNS v1; 4×6, 24 tiles → MiniTnSv2 v2) with solids, edges, variants and cells 19/20/23/24; other tileset sizes are rejected with a status message</li>
+<li><b>Insert PNG</b> — visible only with <b>Edit</b> enabled: embed a PNG file as a new <code>embedded_png</code> tileset</li>
 </ul>
 <div class="callout">
 <b>Click on a tile</b> — put it into the brush (replace).<br>
@@ -584,12 +587,22 @@ html[dir="rtl"] .doc-figure{border-left:1px solid #2a2a2a;border-right:3px solid
 </li>
 </ul>
 
+<h3>MiniTnS v1 and v2</h3>
+<p>The TNS layout is detected automatically from the tileset: <b>3×5</b> (15 tiles) is the classic v1 layout, <b>4×6</b> (24 tiles, e.g. <code>GrassAltv2.png</code>) is <b>MiniTnSv2</b>. Both formats are edited in the same TYPES panel without switching — the format badge shows <code>TNS v2 · 4×6 · auto</code> or <code>v1 · 3×5</code>. The <code>types_config</code> property stores <code>tnsVersion</code> and the v2 fields; older project files are read and normalized automatically.</p>
+<p>In v2 the four central tiles (slots 6, 7, 10, 11) are solids with equal weights. Extra controls in TYPES:</p>
+<ul>
+<li><b>Hole (19)</b> - chance overlay on the <code>Items0</code> layer: a solid tile with a transparent hole/indentation in the center, drawn over solid Ground (default 5%). Ground keeps its solid tile; Hole takes priority over Decor if both trigger. Hole is also placed deterministically on a gap cell whose Ground is not a solid of the type but all four mask quadrants around it are covered by the type (a 1-cell hole inside the type's area): the tile goes to <code>Items0</code>, Ground stays untouched (the transparent center of Hole shows it through).</li>
+<li><b>Decor (23)</b> — small bush/stone tile drawn on the <code>Items0</code> layer over solids (default 50%).</li>
+<li><b>NW-SE (20)</b> and <b>NE-SW (24)</b> - diagonal edge tiles drawn on the <code>Items0</code> layer: cell 20 (transparent NE/SW corners) bridges two solid tiles of the target terrain that touch diagonally at NW and SE, cell 24 (transparent NW/SE corners) bridges two solids touching diagonally at NE and SW. Ground keeps its own tile.</li>
+<li><b>N / E / S / W variants</b> — weighted alternative edge tiles for straight sides, chosen deterministically by cell position.</li>
+</ul>
+
 <h3>Buttons</h3>
 <ul>
 <li><b>+ type</b> — create a new one</li>
-<li><b>📦 Import MiniTNS</b> — import a 3×5 tile PNG → a new tileset + a new type (all 12 edges + 3 solids are filled automatically)</li>
+<li><b>📦 Import MiniTNS</b> — import a 3×5 or 4×6 tile PNG → a new tileset + a new type (3×5: 12 edges + 3 solids; 4×6: all 12 edge roles, 4 solids, side variants, hole/decor cells and diagonal guards are filled automatically)</li>
 <li><b>◐ Duplicator</b> — duplicate the selected TNS tileset and type. The dialog has a live PNG preview, a custom brightness value and a new name. <b>Light Preset</b> uses +5% and priority +0.05; <b>Dark Preset</b> uses −5% and priority −0.05. Their priority difference is 0.1.</li>
-<li><b>↺ Restore TNS</b> — restore TNS types from the map's 3×5 tilesets whose names match <code>minitns.ini</code> (solids, 12 edge roles, priority, properties). Adds missing types even if the map already has a <code>types_config</code>; the status bar reports how many types were restored or why none were found.</li>
+<li><b>↺ Restore TNS</b> — restore TNS types from the map's 3×5 and 4×6 tilesets whose names match <code>minitns.ini</code> (solids, 12 edge roles, priority, properties). Adds missing types even if the map already has a <code>types_config</code>; the status bar reports how many types were restored or why none were found.</li>
 <li><b>× on the type card</b> — delete</li>
 </ul>
 
@@ -651,7 +664,9 @@ BR = E.BL  &amp;&amp; SE.TL &amp;&amp; S.TR</code></pre>
 <li><b>Unique assignment</b> — the same TNS is never assigned to two colors. If two colors are close, the nearer pair wins; the other color gets the next free TNS, and a hint marks remaining variants as <i>taken</i>.</li>
 <li><b>Ground TNS</b> — TNS used for this color on <code>Ground</code>.</li>
 <li><b>Collision tileset</b> — the list contains only tilesets with tile properties <code>cliff</code> or <code>rock</code> and a matching TNS edge scheme. Mountain contours use only that TNS’s semantic edge tiles (sides and corners), placed on <code>Items</code>; its solids are ignored.</li>
-<li><b>Terrace width</b> — distance between concentric collision terraces. Equal collision tilesets join adjacent and diagonally touching color areas into one mountain mass.</li>
+<li><b>Terrace width (from–to)</b> — a range (1–12): each terrace level deterministically picks its own width inside the range, so level spacing varies. Equal collision tilesets join adjacent and diagonally touching color areas into one mountain mass.</li>
+<li><b>Shape variation</b> — on by default: a smooth low-frequency correction with its own phase on every level makes nested contours slightly different from each other. Turn it off for even concentric contours.</li>
+<li><b>Shape drift</b> — a value from <code>0</code> to <code>12</code> (default <code>2</code>): gradually changes the contour along its transition line from a minimum to a maximum offset, so the shape also varies within a single level. <code>0</code> turns it off.</li>
 <li><b>Random variation</b> — deterministic deviation of the terrace width for every cell. <code>0</code> keeps contours even; small values make them winding and high values make them more chaotic.</li>
 <li>Map borders are treated as a continuation of the mountain mask, not as empty space: mountains may reach a map border and have their peak there. Inner-corner edge roles are also used.</li>
 <li><b>Resize map to PNG size</b> — changes the map dimensions automatically before generation.</li>
@@ -787,7 +802,7 @@ BR = E.BL  &amp;&amp; SE.TL &amp;&amp; S.TR</code></pre>
 <li>Empty gaps → Ground = 0 → these are “holes” (a counter in the footer).</li>
 <li>Tilesets are merged by <code>name + fingerprint(PNG)</code>. If they match → one, all IDs are remapped.</li>
 <li>Name conflict → <code>Name_2</code>, <code>Name_3</code>, ...</li>
-<li>Layers — union, order from the first map, <code>Items</code> at the end.</li>
+<li>Layers — union of all maps. The order is a topological merge of every map's <code>layerOrder</code>: the relative order of each source map's layers is kept; when two maps conflict or form a cycle, the layer first seen in an earlier map (higher priority) goes first. <code>Items</code> is no longer forced to the end.</li>
 <li>Overlap → the map with the higher priority wins.</li>
 <li>Types config — from the first map, IDs are remapped.</li>
 </ul>
@@ -863,6 +878,7 @@ BR = E.BL  &amp;&amp; SE.TL &amp;&amp; S.TR</code></pre>
 <ul>
 <li><b>▲ ▼</b> on each row — shift by one position.</li>
 <li>The layer order matches the order in the XML.</li>
+<li>Layer names in the list, the active-layer label and the Mirror layer list are shown with their index in brackets — <code>Ground [0]</code>, <code>Items [1]</code>, etc. The index is display-only: the layer name in the map, TMX and rename field stays clean.</li>
 </ul>
 
 <h3>Deleting</h3>
@@ -900,7 +916,7 @@ BR = E.BL  &amp;&amp; SE.TL &amp;&amp; S.TR</code></pre>
 </ul>
 
 <h3>MiniTNS import</h3>
-<p>The <b>📦 Import MiniTNS</b> button in the TYPES panel. The PNG must be exactly 3×5 tiles:</p>
+<p>The <b>📦 Import MiniTNS</b> button in the TYPES panel. The PNG must be exactly 3×5 or 4×6 tiles; the format is detected from its size:</p>
 
 <figure class="doc-figure">
   <img src="minitns.png" alt="MiniTNS 3×5 template" width="180" height="300">
@@ -913,6 +929,27 @@ BR = E.BL  &amp;&amp; SE.TL &amp;&amp; S.TR</code></pre>
 A B 5     NWi NEi ·
 C D 5     SWi SEi ·</code></pre>
 <p>Where <code>5</code> are three solid tiles with equal weights. Everything is automatic: a new tileset + a new type with 12 edges + 3 solids.</p>
+<h4>MiniTnSv2 · 4×6 (24 tiles)</h4>
+<figure class="doc-figure">
+  <img src="asset/mTNSv2/GrassAltv2.png" alt="MiniTnSv2 4×6 example" width="120" height="180">
+  <figcaption>MiniTnSv2 · 4×6 tiles (GrassAltv2.png, 80×120 px)</figcaption>
+</figure>
+<pre><code> 1  2  3  4    NWo  N    N·  NEo
+ 5  6  7  8    W    S    S   E
+ 9 10 11 12    W·   S    S   E·
+13 14 15 16    SWo  S    S·  SEo
+17 18 19 20    NWi  NEi  H   Gns
+21 22 23 24    SWi  SEi  D   Gnw</code></pre>
+<ul>
+<li><code>S</code> — four solid tiles (slots 6, 7, 10, 11) with equal weights; slot 6 (column 2, row 2) is the base solid.</li>
+<li><code>N·</code>, <code>W·</code>, <code>E·</code>, <code>S·</code> — optional weighted variants of straight edges (slots 3, 9, 12, 15); the variant is chosen deterministically by cell position.</li>
+<li><code>H</code> (19) - overlay on the <code>Items0</code> layer over solid Ground: a solid tile with a transparent hole/indentation in the center, chosen by chance (default 5%); Ground stays solid, Hole wins over Decor when both trigger. On a 1-cell gap inside the type area (Ground is not a solid of the type, but all four mask quadrants are covered by it) Hole is placed deterministically on <code>Items0</code>; Ground is not changed.</li>
+<li><code>Gns</code> (20) — diagonal edge tile on the <code>Items0</code> layer with transparent NE and SW corners; bridges two solid tiles of the target terrain that touch diagonally at NW and SE (placed on the gap cell over its Ground tile).</li>
+<li><code>Gnw</code> (24) — diagonal edge tile on the <code>Items0</code> layer with transparent NW and SE corners; bridges two solids touching diagonally at NE and SW.</li>
+<li><code>D</code> (23) — small decor (bush/stone) drawn on the <code>Items0</code> layer over solids by chance (default 50%).</li>
+</ul>
+<p>The format is detected by tileset size: 4 columns × 6 rows = 24 tiles (for 20×20 tiles the sheet is 80×120 px). <code>types_config</code> stores <code>tnsVersion: 2</code> plus the extra cells and side variants; <b>Import MiniTNS</b>, <b>↺ Restore TNS</b>, <b>Duplicator</b>, <b>Export clean</b> round-trips and <b>Merge</b> remapping all preserve these fields, and map mirror swaps the diagonal edge tiles 20 ↔ 24 as needed.</p>
+
 
 <h3>Deleting</h3>
 <p><b>×</b> to the right of the tileset tab. The confirm shows the number of usages. If the tile is used — all cells are erased (one undo transaction).</p>
@@ -1032,7 +1069,8 @@ C D 5     SWi SEi ·</code></pre>
 <h2>18. Limitations and known quirks</h2>
 <ul>
 <li><b>Layers are not reordered in the XML on save</b> — the order comes from <code>layerOrder</code>.</li>
-<li><b>Autosave lives in browser <code>localStorage</code>.</b> The open map is saved there periodically and when the tab is hidden or closed, then restored automatically on the next launch. It is a recovery copy, not a replacement for <b>Save</b>; if the project is larger than the <code>localStorage</code> quota, autosave fails and the status bar warns about it.</li>
+<li><b>Autosave lives in browser <code>localStorage</code>.</b> The open map is saved there periodically and when the tab is hidden or closed, then restored automatically on the next launch. It is a recovery copy, not a replacement for <b>Save</b>; if the project is larger than the <code>localStorage</code> quota, autosave fails and the status bar warns. Huge maps (over 12,000,000 cells or 4,000,000 <code>rawXml</code> characters) are skipped with <i>“Autosave skipped: map is too large for localStorage”</i>, and the previous autosave is left untouched.</li>
+<li><b>Very large maps are shown through load-aware LOD.</b> To stay responsive, the renderer switches from full-resolution chunks to half/quarter chunks or a 1 px-per-cell overview only when visible chunk memory or tile draw count exceeds the budgets; small maps and comfortable zoom stay sharp. Editing still changes the underlying tile data at full resolution.</li>
 <li><b>Merge replaces the current map without undo.</b> The confirm warns about this.</li>
 <li><b>There is no undo stack for tileset operations.</b></li>
 <li><b>Renaming <code>Ground</code> / <code>Units</code> / <code>Items</code></b> is allowed, but breaks the generator and the RW order.</li>
@@ -1045,12 +1083,12 @@ C D 5     SWi SEi ·</code></pre>
 <h2>19. Saving</h2>
 <p><b>Save</b>, <span class="kbd">Ctrl+S</span> or the mobile <b>Save</b> button opens a small dialog with three choices:</p>
 <ul>
-<li><b>Save as rwmod</b> — downloads <code>&lt;map&gt;_project.rwmod</code>: a ZIP container with the WebTiled TMX project (layers, tilesets, <code>types_config</code>, <code>webtiled_library</code>, <code>webtiled_atlases</code> and other properties) plus a 500×500 PNG preview. This is the format for keeping and reopening the project in the editor.</li>
-<li><b>Save TMX — Map only</b> — downloads a clean game <code>&lt;map&gt;.tmx</code> without <code>types_config</code>, <code>webtiled_library</code>, <code>webtiled_atlases</code> or other <code>webtiled_*</code> properties. Choosing it shows the export confirmation window: <i>“Make sure you have a saved copy of the map. Export may lead to irreversible consequences.”</i> The filename is taken from the field in the top bar; if the extension is not <code>.tmx</code>, it is added automatically.</li>
-<li><b>Save _map.png — Screenshot</b> — downloads <code>&lt;map&gt;_map.png</code>, the same 500×500 PNG preview as the <b>Screenshot</b> button and <b>Utils → Save Preview</b>.</li>
+<li><b>Save as rwmod</b> — downloads <code>&lt;map&gt;_project.rwmod</code>: a ZIP container with the WebTiled TMX project (layers, tilesets, <code>types_config</code>, <code>webtiled_library</code>, <code>webtiled_atlases</code> and other properties) plus a 500×500 <code>&lt;map&gt;_map.png</code> preview. This is the format for keeping and reopening the project in the editor.</li>
+<li><b>Save TMX — Map only</b> — downloads a normal <code>&lt;map&gt;.tmx</code> with all project data intact: <code>types_config</code> (TNS), <code>webtiled_library</code>, <code>webtiled_atlases</code> and other properties. Nothing is stripped and no confirmation is shown. The filename is taken from the field in the top bar (the <code>.tmx</code> extension is added automatically).</li>
+<li><b>Save _map.png — Screenshot</b> — downloads <code>&lt;map&gt;_map.png</code>, the same 500×500 PNG preview as the <b>Screenshot</b> button.</li>
 </ul>
-<p><b>Utils → Export (clean TMX)</b> performs the same clean TMX export directly (also with the confirmation window). Without editor metadata, the clean map opens in <b>Rusted Warfare</b> or <b>Tiled</b>; TNS types of matching 3×5 tilesets are restored automatically when the editor opens such a map.</p>
-<p><b>Autosave:</b> while a map is open, its full project state (layers, embedded tilesets, TNS types, structure library and atlas projects) is periodically written to browser <code>localStorage</code> and flushed synchronously when the tab is hidden or closed. The next time WebTiled starts, the map is restored automatically with the status note <i>“Autosave restored: …”</i>. Use <b>Save → Save as rwmod</b> for a durable file; autosave is only a safety net against accidentally closing the page.</p>
+<p><b>Utils → Export (clean TMX)</b> is the only clean export. It removes <code>types_config</code>, <code>webtiled_library</code>, <code>webtiled_atlases</code> and other <code>webtiled_*</code> properties and shows the confirmation window: <i>“Make sure you have a saved copy of the map. Export may lead to irreversible consequences.”</i> Without editor metadata, the clean map opens in <b>Rusted Warfare</b> or <b>Tiled</b>; TNS types of matching 3×5 and 4×6 (MiniTnSv2) tilesets are restored automatically when the editor opens such a map.</p>
+<p><b>Autosave:</b> while a map is open, its full project state (layers, embedded tilesets, TNS types, structure library and atlas projects) is periodically written to browser <code>localStorage</code> and flushed synchronously when the tab is hidden or closed. The next time WebTiled starts, the map is restored automatically with the status note <i>“Autosave restored: …”</i>. Use <b>Save → Save as rwmod</b> for a durable file; autosave is only a safety net against accidentally closing the page. Maps larger than 12,000,000 cells or 4,000,000 <code>rawXml</code> characters are not serialized for autosave: the operation is skipped with the status <i>“Autosave skipped: map is too large for localStorage”</i>, and the previous autosave stays intact.</p>
 </section>
 
 <section id="en-s20">
@@ -1068,14 +1106,14 @@ C D 5     SWi SEi ·</code></pre>
 <section id="en-s21">
 <h2>21. Project export and TMX compatibility</h2>
 <ul>
-<li><b>Save → Save as rwmod</b> creates an <code>.rwmod</code> file — a ZIP container with the WebTiled TMX project and a 500×500 PNG preview. The TMX retains editor properties, types configuration, the project structure library and atlas projects. <b>Open</b> also accepts <code>.rwmod</code> and <code>.zip</code>: the editor reads the TMX inside, and when the archive holds several maps it shows a list to pick the one to open.</li>
+<li><b>Save → Save as rwmod</b> creates an <code>.rwmod</code> file — a ZIP container with the WebTiled TMX project and a 500×500 <code>_map.png</code> preview. The TMX retains editor properties, types configuration, the project structure library and atlas projects. <b>Open</b> also accepts <code>.rwmod</code> and <code>.zip</code>: the editor reads the TMX inside, and when the archive holds several maps it shows a list to pick the one to open.</li>
 <li><b>Export (clean TMX)</b> lives in <b>Utils</b> and asks for confirmation. It downloads a clean game TMX: <code>types_config</code>, <code>webtiled_library</code>, <code>webtiled_atlases</code> and all other <code>webtiled_*</code> properties are removed. Baked atlas PNG tilesets stay in the map as normal <code>embedded_png</code> tilesets.</li>
-<li><b>TNS restoration for exported maps.</b> When a map is opened and has no <code>types_config</code> (or its <code>types_config</code> contains no types), the editor checks its tilesets: every 3×5-tile tileset whose name matches an entry in <code>minitns.ini</code> gets its TNS back automatically — solids (5th tile and optional variation tiles), all 12 edge roles, priority, properties and extra edge props from the library entry. Restored types show up in TYPES and as <code>Ground</code>/edge assignments, and are included again when the project is saved as <code>.rwmod</code>. For maps that already have other types, use the <b>↺ Restore TNS</b> button in TYPES; the status bar shows the restored count or the reason nothing was restored (e.g. <code>minitns.ini</code> is unavailable).</li>
+<li><b>TNS restoration for exported maps.</b> When a map is opened and has no <code>types_config</code> (or its <code>types_config</code> contains no types), the editor checks its tilesets: every 3×5- or 4×6-tile tileset whose name matches an entry in <code>minitns.ini</code> gets its TNS back automatically — solids (5th tile and optional variation tiles), all 12 edge roles, priority, properties and extra edge props from the library entry. Restored types show up in TYPES and as <code>Ground</code>/edge assignments, and are included again when the project is saved as <code>.rwmod</code>. For maps that already have other types, use the <b>↺ Restore TNS</b> button in TYPES; the status bar shows the restored count or the reason nothing was restored (e.g. <code>minitns.ini</code> is unavailable).</li>
 <li><b>Map Mirror and TNS edges.</b> Mirroring copies the exact tile IDs and flips directional TNS edge tiles to the opposite roles according to the mirror axis: left/right swaps E ↔ W and the corners; top/bottom swaps N ↔ S; diagonal mirrors both. This also covers <code>large-rock</code>, <code>large-cliff</code> and other edge tiles without a solid tile. Plain solids and non-edge decorations are copied unchanged.</li>
 <li>Layer data in Base64 with <code>zlib</code> or <code>gzip</code> compression is supported.</li>
 <li>External TSX references and atlas images may be fetched from the configured public asset paths for visual use in the editor. These fetched files are not embedded by this visual fallback.</li>
 </ul>
-<p>Use <b>Save → Save as rwmod</b> when you need to keep WebTiled-only data; use <b>Save → Save TMX (Map only)</b> or <b>Utils → Export (clean TMX)</b> for a map that Rusted Warfare can load without editor metadata.</p>
+<p>Use <b>Save → Save as rwmod</b> or <b>Save → Save TMX (Map only)</b> when you need to keep WebTiled project data (TNS, structure library, atlases); use <b>Utils → Export (clean TMX)</b> for a map that Rusted Warfare can load without editor metadata.</p>
 </section>
 
 </div><!-- /lang en -->
@@ -1087,7 +1125,8 @@ C D 5     SWi SEi ·</code></pre>
 <div class="lang-content" data-lang="ru">
 
 <h1>WEBTILED</h1>
-<p class="subtitle">Редактор карт для <strong>Rusted Warfare</strong> · формат <code>.tmx</code> · <b style="color:#8cf">v0.10 beta</b></p>
+<p class="subtitle">Редактор карт для <strong>Rusted Warfare</strong> · формат <code>.tmx</code> · <b style="color:#8cf">v0.10.1 beta</b></p>
+<div class="callout ok"><b>Новое в v0.10.1:</b> Очень большие карты теперь открываются и рендерятся с условным LOD по нагрузке: полноразмерные чанки остаются для небольших карт и комфортного зума, а половинные/четвертные чанки и обзорная карта (1 px на клетку) включаются только при высокой нагрузке по памяти и числу отрисовок. Обзорная карта обновляет изменённые клетки точечно. Автосохранение пропускает карты свыше 12 млн клеток (или 4 млн символов <code>rawXml</code>), не затирая существующий сейв. Merge сохраняет порядок слоёв каждой исходной карты, а список слоёв (и список в Mirror) показывает индекс слоя как <code>Имя [i]</code>, не меняя имена в карте. В горах Generator появились диапазон ширины террас и параметры «Изменение формы» / «Сдвиг формы»; размер кисти (<code>1–30</code>) и форма сохраняются в <code>localStorage</code>. TNS-типы теперь поддерживают раскладку <b>MiniTnSv2</b> 4×6 (24 тайла) наряду с классической 3×5 — формат определяется автоматически, а панель TYPES редактирует оба без переключения; состояние лога (включён/выключен) тоже запоминается в <code>localStorage</code>.</div>
 <div class="callout ok"><b>Новое в v0.10:</b> интерфейс, диалоги, статусные сообщения и эта документация теперь доступны на персидском (фарси) с RTL-вёрсткой и шрифтом Vazirmatn — наряду с английским и русским. Язык переключается в <b>⚙ → ЯЗЫК</b> или кнопкой <b>فارسی</b> вверху. Файлы, технические названия и <code>TMX</code>, <code>rwmod</code>, <code>TNS</code>, <code>Generator</code>, <code>3D</code>, <code>Ground</code> не переводятся. Открытая карта теперь автосохраняется в <code>localStorage</code> браузера и автоматически восстанавливается после случайной перезагрузки или закрытия. Нижняя панель плавно сворачивается и тянется за фиолетовый грэббер, а маленькая жёлтая кнопка <b>💬</b> показывает и скрывает полный лог сессии поверх всего в правом нижнем углу.</div>
 
 <!-- 1 -->
@@ -1109,8 +1148,8 @@ C D 5     SWi SEi ·</code></pre>
 <tbody>
 <tr><td><b>📂 Open</b></td><td>Открыть карту <code>.tmx</code> или проект <code>.rwmod</code> (ZIP-контейнер). Если внутри несколько карт, появляется список и открывается выбранная</td></tr>
 <tr><td><b>⌘ Merge</b></td><td>Склеить несколько карт (открывает модальное окно). Перенесена перед кнопкой <b>Save</b> и получила такую же обводку, как <b>New</b> / <b>Open</b></td></tr>
-<tr><td><b>📦 Save</b></td><td>Открывает небольшое окно сохранения: <b>Сохранить как rwmod</b> (<code>.rwmod</code> — ZIP-проект с TMX, свойствами, библиотекой, атласами и PNG-превью), <b>Сохранить TMX</b> (<i>Просто карта</i> — чистая игровая TMX) или <b>Сохранить _map.png</b> (<i>Скриншот</i> — PNG 500×500). Раньше кнопка называлась <b>Save (Project)</b></td></tr>
-<tr><td><b>Utils</b></td><td>Открыть инструменты: Сохранение превью, <b>Экспорт (чистый TMX)</b>, Fit, 1:1, полный экран, размер карты, референс и Зеркало карты. Чистый экспорт теперь только здесь — из верхней панели он убран</td></tr>
+<tr><td><b>📦 Save</b></td><td>Открывает небольшое окно сохранения: <b>Сохранить как rwmod</b> (<code>.rwmod</code> — ZIP-проект с TMX, свойствами, библиотекой, атласами и PNG-превью <code>_map.png</code> 500×500), <b>Сохранить TMX</b> (<i>Просто карта</i> — обычный TMX с TNS и данными проекта) или <b>Сохранить _map.png</b> (<i>Скриншот</i> — PNG 500×500). Раньше кнопка называлась <b>Save (Project)</b></td></tr>
+<tr><td><b>Utils</b></td><td>Открыть инструменты: <b>Экспорт (чистый TMX)</b>, Fit, 1:1, полный экран, размер карты, референс и Зеркало карты. Чистый экспорт теперь только здесь — из верхней панели он убран</td></tr>
 <tr><td><b>⤢ Size</b></td><td>Изменить размер карты (W×H)</td></tr>
 <tr><td><b>📷 _map</b></td><td>Экспорт карты в PNG <b>500×500</b> (сохраняет пропорции, пустота — чёрная)</td></tr>
 <tr><td><b>Fit</b></td><td>Подогнать вид под окно</td></tr>
@@ -1159,8 +1198,8 @@ C D 5     SWi SEi ·</code></pre>
 <li><b>+EMPTY</b> — добавить пустоту в группу</li>
 <li><b>FLOOD</b> — залить доминирующим типом (≥3 ортогональных соседа)</li>
 <li><b>CLEAR</b> — очистить группу</li>
-<li>Size — радиус кисти (колесо мыши над полем: +1 / −1, без зума карты)</li>
-<li>Shape — square / circle / diamond</li>
+<li>Size — размер кисти (1–30; колесо мыши над полем: +1 / −1, без зума карты)</li>
+<li>Shape — square / circle / diamond. Size и Shape запоминаются в <code>localStorage</code> и восстанавливаются при следующем запуске</li>
 <li>Список тайлов с весами</li>
 <li><b>CLASSIC TERRAIN</b> — выбор terrain для CLS-инструмента</li>
 </ul>
@@ -1175,7 +1214,7 @@ C D 5     SWi SEi ·</code></pre>
 <li><b>GENERATOR</b> — процедурный генератор</li>
 <li><b>3D</b> — изометрический вид</li>
 </ul>
-<p>Кнопка <b>▼</b> плавно сворачивает всю панель до полосы вкладок; повторное нажатие возвращает прежнюю высоту. Фиолетовый <b>грэббер</b> сверху — ручной ресайз: потяни вверх, чтобы раскрыть панель даже из свёрнутой полосы, или до конца вниз, чтобы плавно свернуть её. Лог сессии показывается в правом нижнем углу карты поверх всего (даже поверх нижней панели) в виде простых строк <code>[время] текст</code> на полупрозрачном чёрном фоне — все статусные сообщения текущей сессии с автопрокруткой к последней строке. Маленькая жёлтая кнопка <b>💬</b> показывает и скрывает его. Высота, состояние сворачивания, открытые вкладки и опции просмотра тайлсета (зум, Edit, IDs, Grid и 10×10) сохраняются в браузерном <code>localStorage</code> и восстанавливаются после перезагрузки. Все прокручиваемые области используют компактные тёмные скроллбары в стиле остального интерфейса.</p>
+<p>Кнопка <b>▼</b> находится по центру фиолетовой линии грэббера и плавно сворачивает всю панель до полосы вкладок; повторное нажатие возвращает прежнюю высоту. При развёрнутой панели стрелка серая, при свёрнутой — жёлтая. Фиолетовый <b>грэббер</b> сверху — ручной ресайз: потяни вверх, чтобы раскрыть панель даже из свёрнутой полосы, или до конца вниз, чтобы плавно свернуть её. Лог сессии показывается в правом нижнем углу карты поверх всего (даже поверх нижней панели) в виде простых строк <code>[время] текст</code> на полупрозрачном чёрном фоне — все статусные сообщения текущей сессии с автопрокруткой к последней строке. Маленькая жёлтая кнопка <b>💬</b> показывает и скрывает его; состояние (включён/выключен) запоминается в <code>localStorage</code>, поэтому лог остаётся скрытым или видимым после перезагрузки. Высота, состояние сворачивания, открытые вкладки и опции просмотра тайлсета (зум, Edit, IDs, Grid и 10×10) сохраняются в браузерном <code>localStorage</code> и восстанавливаются после перезагрузки. Все прокручиваемые области используют компактные тёмные скроллбары в стиле остального интерфейса.</p>
 </section>
 
 <!-- 3 -->
@@ -1187,13 +1226,15 @@ C D 5     SWi SEi ·</code></pre>
 <li><b>+ Tileset</b> — добавить новый tileset из PNG</li>
 <li><b>✦ Atlas</b> — открыть встроенный редактор атласов</li>
 </ul>
-<p>Внутри tileset'а:</p>
+<p>Панель рендерит <b>все тайлсеты карты сразу</b> компактной сеткой с отступом в один тайл между тайлсетами, уложенной в квадрат минимального размера с учётом реальных размеров тайлсетов. Тайлсеты вне видимой области не рендерятся (их canvas скрывается и освобождается до возвращения в viewport). Наведение курсора на тайлсет показывает его имя в верхнем селекторе (после ухода курсора возвращается активный). Стрелки или селектор переключают активный тайлсет; активный обведён жёлтым.</p>
+<p>Внутри панели:</p>
 <ul>
-<li><b>Zoom</b> — 1×–8× (колесо мыши)</li>
-<li><b>Edit</b> — редактировать tile (terrain + properties)</li>
+<li><b>Zoom</b> — 0.125×–8× (колесо мыши, якорь под курсором)</li>
+<li><b>Edit</b> — редактировать tile (terrain + properties); также включает кнопки, доступные только при редактировании</li>
 <li><b>Show IDs</b> — показывать / скрывать номера тайлов</li>
 <li><b>▶ Terrain</b> — редактор terrain types</li>
-<li><b>Insert PNG / Вставить PNG</b> — встроить PNG-файл в новый тайлсет <code>embedded_png</code> (кнопка справа от Terrain)</li>
+<li><b>⚡ AutoTNS</b> — видна только при включённом <b>Edit</b>: создаёт TNS-тип для активного тайлсета по его формату (3×5, 15 тайлов → MiniTNS v1; 4×6, 24 тайла → MiniTnSv2 v2) с солидами, краями, вариантами и клетками 19/20/23/24; для других размеров тайлсета выводится сообщение в статус</li>
+<li><b>Insert PNG / Вставить PNG</b> — видна только при включённом <b>Edit</b>: встроить PNG-файл в новый тайлсет <code>embedded_png</code></li>
 </ul>
 <div class="callout">
 <b>Клик по тайлу</b> — положить в brush (заменить).<br>
@@ -1235,12 +1276,22 @@ C D 5     SWi SEi ·</code></pre>
 </li>
 </ul>
 
+<h3>MiniTnS v1 и v2</h3>
+<p>Раскладка TNS определяется автоматически по тайлсету: <b>3×5</b> (15 тайлов) — классическая v1, <b>4×6</b> (24 тайла, например <code>GrassAltv2.png</code>) — <b>MiniTnSv2</b>. Оба формата редактируются в одной панели TYPES без переключения — бейдж формата показывает <code>TNS v2 · 4×6 · auto</code> или <code>v1 · 3×5</code>. В свойстве <code>types_config</code> хранятся <code>tnsVersion</code> и поля v2; старые файлы проекта читаются и нормализуются автоматически.</p>
+<p>В v2 четыре центральных тайла (слоты 6, 7, 10, 11) — solid-тайлы с равными весами. Дополнительные элементы в TYPES:</p>
+<ul>
+<li><b>Hole (19)</b> — шансовый оверлей на слое <code>Items0</code>: solid-тайл с прозрачной дыркой/углублением в центре, рисуется поверх солида Ground (по умолчанию 5%). Ground сохраняет солид; при совпадении шансов Hole приоритетнее Decor. Кроме шансового оверлея на солидах, Hole ставится детерминированно в клетку-зазор, где Ground не солид типа, но все 4 квадранта маски закрыты этим типом (дырка в 1 клетку внутри области типа): тайл ложится на <code>Items0</code>, Ground не меняется (сквозь прозрачный центр Hole он просвечивает).</li>
+<li><b>Decor (23)</b> — мелкий декор (кустик/камень) на слое <code>Items0</code> поверх солидов (по умолчанию 50%).</li>
+<li><b>NW–SE (20)</b> и <b>NE–SW (24)</b> — диагональные edge-тайлы на слое <code>Items0</code>: клетка 20 (прозрачные углы NE/SW) соединяет два solid-тайла целевого типа, касающихся по диагонали NW–SE, клетка 24 (прозрачные углы NW/SE) — солиды, касающиеся по диагонали NE–SW. Ground в этой клетке сохраняет свой тайл.</li>
+<li><b>Варианты N / E / S / W</b> — взвешенные альтернативные edge-тайлы прямых сторон, выбор детерминирован по координатам клетки.</li>
+</ul>
+
 <h3>Кнопки</h3>
 <ul>
 <li><b>+ тип</b> — создать новый</li>
-<li><b>📦 Import MiniTNS</b> — импорт PNG 3×5 тайлов → новый tileset + новый тип (все 12 edges + 3 solids заполняются автоматически)</li>
+<li><b>📦 Import MiniTNS</b> — импорт PNG 3×5 или 4×6 тайлов → новый tileset + новый тип (3×5: 12 edges + 3 solids; 4×6: все 12 ролей краёв, 4 solids, варианты сторон, клетки дырки/декора и диагональные предохранители заполняются автоматически)</li>
 <li><b>◐ Дублёр</b> — создать копию выбранного TNS-тайлсета и типа. В окне есть живой предпросмотр PNG, произвольная яркость и имя новой копии. <b>Light Preset</b> использует +5% и приоритет +0.05; <b>Dark Preset</b> — −5% и приоритет −0.05. Разница между их приоритетами — 0.1.</li>
-<li><b>↺ Восстановить TNS</b> — восстановить TNS-типы по тайлсетам карты 3×5, имена которых совпадают с <code>minitns.ini</code> (solids, 12 ролей краёв, приоритет, свойства). Добавляет недостающие типы, даже если в карте уже есть <code>types_config</code>; в статусе пишется, сколько типов восстановлено или почему ничего не найдено.</li>
+<li><b>↺ Восстановить TNS</b> — восстановить TNS-типы по тайлсетам карты 3×5 и 4×6, имена которых совпадают с <code>minitns.ini</code> (solids, 12 ролей краёв, приоритет, свойства). Добавляет недостающие типы, даже если в карте уже есть <code>types_config</code>; в статусе пишется, сколько типов восстановлено или почему ничего не найдено.</li>
 <li><b>× на карточке типа</b> — удалить</li>
 </ul>
 
@@ -1302,7 +1353,9 @@ BR = E.BL &amp;&amp; SE.TL &amp;&amp; S.TR</code></pre>
 <li><b>Уникальное назначение</b> — один и тот же TNS не назначается двум цветам. Если цвета близки, побеждает более близкая пара; второй цвет получает следующий свободный TNS, а оставшиеся занятые варианты помечаются в подсказке как <i>занят</i>.</li>
 <li><b>TNS основы</b> — TNS для этого цвета на слое <code>Ground</code>.</li>
 <li><b>Тайлсет коллизии</b> — в списке остаются только наборы с tile-свойствами <code>cliff</code> или <code>rock</code> и подходящей TNS-схемой краёв. Для контуров горы на <code>Items</code> используются только семантические edge-тайлы этого TNS (стороны и углы); его solids игнорируются.</li>
-<li><b>Ширина террасы</b> — расстояние между кольцами коллизии. Соседние и диагонально касающиеся области с одинаковым тайлсетом коллизии считаются одним горным массивом.</li>
+<li><b>Ширина террасы (от–до)</b> — диапазон (1–12): для каждого уровня террасы детерминированно выбирается своя ширина внутри интервала, поэтому отступы между уровнями разные. Соседние и диагонально касающиеся области с одинаковым тайлсетом коллизии считаются одним горным массивом.</li>
+<li><b>Изменение формы</b> — включено по умолчанию: плавная низкочастотная поправка со своей фазой на каждом уровне слегка меняет форму вложенных контуров, чтобы они не повторяли друг друга. Выключите для ровных концентрических колец.</li>
+<li><b>Сдвиг формы</b> — значение от <code>0</code> до <code>12</code> (по умолчанию <code>2</code>): плавно меняет контур вдоль линии перехода от минимального смещения к максимальному, поэтому форма меняется и внутри одного уровня. <code>0</code> отключает эффект.</li>
 <li><b>Случайное отклонение</b> — детерминированное отклонение ширины террасы для каждой клетки. При <code>0</code> контуры ровные; небольшие значения делают их извилистыми, большие — более хаотичными.</li>
 <li>Граница карты считается продолжением горной маски, а не пустотой: гора и её пик могут доходить до края карты. Также используются роли внутренних углов.</li>
 <li><b>Изменить размер карты под PNG</b> — до генерации автоматически меняет размеры карты под референс.</li>
@@ -1438,7 +1491,7 @@ BR = E.BL &amp;&amp; SE.TL &amp;&amp; S.TR</code></pre>
 <li>Пустые промежутки → Ground = 0 → это «дырки» (счётчик в футере).</li>
 <li>Tilesets объединяются по <code>name + fingerprint(PNG)</code>. Совпадают → один, все ID ремапятся.</li>
 <li>Конфликт имени → <code>Name_2</code>, <code>Name_3</code>, ...</li>
-<li>Слои — union, порядок из первой карты, <code>Items</code> в конец.</li>
+<li>Слои — объединение всех карт. Порядок строится топологической сортировкой по <code>layerOrder</code> каждой карты: взаимный порядок слоёв каждого источника сохраняется; при конфликте или цикле первым идёт слой, впервые встреченный в более ранней (приоритетной) карте. Принудительное перемещение <code>Items</code> в конец убрано.</li>
 <li>Overlap → побеждает карта с большим приоритетом.</li>
 <li>Types config — из первой карты, ID ремапятся.</li>
 </ul>
@@ -1514,6 +1567,7 @@ BR = E.BL &amp;&amp; SE.TL &amp;&amp; S.TR</code></pre>
 <ul>
 <li><b>▲ ▼</b> на каждой строке — сдвиг на одну позицию.</li>
 <li>Порядок слоёв соответствует порядку в XML.</li>
+<li>Имена слоёв в списке, подпись активного слоя и список слоёв Mirror показываются с индексом в квадратных скобках — <code>Ground [0]</code>, <code>Items [1]</code> и т. д. Индекс только отображается: имя слоя в карте, TMX и поле переименования остаётся прежним.</li>
 </ul>
 
 <h3>Удаление</h3>
@@ -1551,7 +1605,7 @@ BR = E.BL &amp;&amp; SE.TL &amp;&amp; S.TR</code></pre>
 </ul>
 
 <h3>Импорт MiniTNS</h3>
-<p>Кнопка <b>📦 Import MiniTNS</b> в панели TYPES. PNG ровно 3×5 тайлов:</p>
+<p>Кнопка <b>📦 Import MiniTNS</b> в панели TYPES. PNG ровно 3×5 или 4×6 тайлов; формат определяется по размеру:</p>
 
 <figure class="doc-figure">
   <img src="minitns.png" alt="Шаблон MiniTNS 3×5" width="180" height="300">
@@ -1564,6 +1618,27 @@ BR = E.BL &amp;&amp; SE.TL &amp;&amp; S.TR</code></pre>
 A B 5     NWi NEi ·
 C D 5     SWi SEi ·</code></pre>
 <p>Где <code>5</code> — три solid-тайла с равными весами. Всё автоматически: новый tileset + новый тип с 12 edges + 3 solids.</p>
+<h4>MiniTnSv2 · 4×6 (24 тайла)</h4>
+<figure class="doc-figure">
+  <img src="asset/mTNSv2/GrassAltv2.png" alt="Пример MiniTnSv2 4×6" width="120" height="180">
+  <figcaption>MiniTnSv2 · 4×6 тайлов (GrassAltv2.png, 80×120 px)</figcaption>
+</figure>
+<pre><code> 1  2  3  4    NWo  N    N·  NEo
+ 5  6  7  8    W    S    S   E
+ 9 10 11 12    W·   S    S   E·
+13 14 15 16    SWo  S    S·  SEo
+17 18 19 20    NWi  NEi  H   Gns
+21 22 23 24    SWi  SEi  D   Gnw</code></pre>
+<ul>
+<li><code>S</code> — четыре solid-тайла (слоты 6, 7, 10, 11) с равными весами; слот 6 (колонка 2, строка 2) — базовый солид.</li>
+<li><code>N·</code>, <code>W·</code>, <code>E·</code>, <code>S·</code> — необязательные взвешенные варианты прямых сторон (слоты 3, 9, 12, 15); вариант выбирается детерминированно по координатам клетки.</li>
+<li><code>H</code> (19) — оверлей на слое <code>Items0</code> поверх солида Ground: solid-тайл с прозрачной дыркой/углублением в центре, выбирается с шансом (по умолчанию 5%); Ground остаётся солидом, Hole приоритетнее Decor при совпадении шансов. В клетке-зазоре внутри области типа (Ground не солид типа, но все 4 квадранта маски закрыты им) Hole ставится детерминированно на <code>Items0</code>, Ground не меняется.</li>
+<li><code>Gns</code> (20) — диагональный edge-тайл на слое <code>Items0</code> с прозрачными углами NE и SW; соединяет два solid-тайла целевого типа, касающихся по диагонали в углах NW и SE (ставится в клетку-зазор поверх её тайла Ground).</li>
+<li><code>Gnw</code> (24) — диагональный edge-тайл на слое <code>Items0</code> с прозрачными углами NW и SE; соединяет солиды, касающиеся по диагонали в углах NE и SW.</li>
+<li><code>D</code> (23) — мелкий декор (кустик/камень) на слое <code>Items0</code> поверх солидов с шансом (по умолчанию 50%).</li>
+</ul>
+<p>Формат определяется по размеру тайлсета: 4 колонки × 6 строк = 24 тайла (при тайлах 20×20 лист имеет размер 80×120 px). В <code>types_config</code> хранятся <code>tnsVersion: 2</code>, дополнительные клетки и варианты сторон; <b>Import MiniTNS</b>, <b>↺ Восстановить TNS</b>, <b>Дублёр</b>, <b>Export clean</b> и ремап при <b>Merge</b> сохраняют эти поля, а зеркало карты при необходимости меняет диагональные edge-тайлы 20 ↔ 24.</p>
+
 
 <h3>Удаление</h3>
 <p><b>×</b> справа от вкладки tileset'а. Confirm показывает количество использований. Если tile используется — все клетки стираются (одна undo-транзакция).</p>
@@ -1683,7 +1758,8 @@ C D 5     SWi SEi ·</code></pre>
 <h2>18. Ограничения и известные особенности</h2>
 <ul>
 <li><b>Слои не переставляются в XML при сохранении</b> — порядок из <code>layerOrder</code>.</li>
-<li><b>Автосохранение хранится в <code>localStorage</code> браузера.</b> Открытая карта периодически и при скрытии или закрытии вкладки сохраняется туда и автоматически восстанавливается при следующем запуске. Это страховочная копия, а не замена <b>Save</b>; если проект больше квоты <code>localStorage</code>, автосохранение не срабатывает, а в статусе появляется предупреждение.</li>
+<li><b>Автосохранение хранится в <code>localStorage</code> браузера.</b> Открытая карта периодически и при скрытии или закрытии вкладки сохраняется туда и автоматически восстанавливается при следующем запуске. Это страховочная копия, а не замена <b>Save</b>; если проект больше квоты <code>localStorage</code>, автосохранение не срабатывает, а в статусе появляется предупреждение. Огромные карты (свыше 12 000 000 клеток или 4 000 000 символов <code>rawXml</code>) пропускаются со статусом «Autosave skipped: map is too large for localStorage», а прежний сейв не затирается.</li>
+<li><b>Очень большие карты показываются через условный LOD.</b> Чтобы интерфейс оставался отзывчивым, рендерер переключается с полноразмерных чанков на половинные, четвертные или обзорную карту (1 px на клетку) только когда память видимых чанков или число отрисовок превышают бюджеты; небольшие карты и комфортный зум остаются чёткими. Правки при этом меняют данные тайлов в полном разрешении.</li>
 <li><b>Merge заменяет текущую карту без undo.</b> Confirm предупреждает.</li>
 <li><b>Undo стека для операций с tileset'ами нет.</b></li>
 <li><b>Переименование <code>Ground</code> / <code>Units</code> / <code>Items</code></b> разрешено, но ломает генератор и RW-порядок.</li>
@@ -1696,12 +1772,12 @@ C D 5     SWi SEi ·</code></pre>
 <h2>19. Сохранение</h2>
 <p><b>Save</b>, <span class="kbd">Ctrl+S</span> или мобильная кнопка <b>Сохранить</b> открывают небольшое окно с тремя вариантами:</p>
 <ul>
-<li><b>Сохранить как rwmod</b> — скачивает <code>&lt;карта&gt;_project.rwmod</code>: ZIP-контейнер с TMX-проектом WebTiled (слои, тайлсеты, <code>types_config</code>, <code>webtiled_library</code>, <code>webtiled_atlases</code> и остальные свойства) и PNG-превью 500×500. Это формат для сохранения проекта и повторного открытия в редакторе.</li>
-<li><b>Сохранить TMX — Просто карта</b> — скачивает чистую игровую карту <code>&lt;карта&gt;.tmx</code> без <code>types_config</code>, <code>webtiled_library</code>, <code>webtiled_atlases</code> и остальных свойств <code>webtiled_*</code>. При выборе появляется окно подтверждения экспорта: <i>«Убедитесь что у вас есть сохраненная версия карты, экспорт может привести к необратимым последствиям»</i>. Имя файла берётся из поля в верхней панели; если расширения <code>.tmx</code> нет — оно добавляется автоматически.</li>
-<li><b>Сохранить _map.png — Скриншот</b> — скачивает <code>&lt;карта&gt;_map.png</code>, то же PNG-превью 500×500, что кнопка <b>Скриншот</b> и <b>Utils → Сохранение превью</b>.</li>
+<li><b>Сохранить как rwmod</b> — скачивает <code>&lt;карта&gt;_project.rwmod</code>: ZIP-контейнер с TMX-проектом WebTiled (слои, тайлсеты, <code>types_config</code>, <code>webtiled_library</code>, <code>webtiled_atlases</code> и остальные свойства) и PNG-превью <code>&lt;карта&gt;_map.png</code> 500×500. Это формат для сохранения проекта и повторного открытия в редакторе.</li>
+<li><b>Сохранить TMX — Просто карта</b> — скачивает обычную карту <code>&lt;карта&gt;.tmx</code> со всеми данными проекта: <code>types_config</code> (TNS), <code>webtiled_library</code>, <code>webtiled_atlases</code> и остальными свойствами. Ничего не вырезается, окно подтверждения не показывается. Имя файла берётся из поля в верхней панели (расширение <code>.tmx</code> добавляется автоматически).</li>
+<li><b>Сохранить _map.png — Скриншот</b> — скачивает <code>&lt;карта&gt;_map.png</code>, то же PNG-превью 500×500, что кнопка <b>Скриншот</b>.</li>
 </ul>
-<p><b>Utils → Экспорт (чистый TMX)</b> выполняет тот же чистый экспорт TMX напрямую (тоже с окном подтверждения). Без служебных метаданных редактора чистая карта открывается в <b>Rusted Warfare</b> или <b>Tiled</b>; TNS-типы подходящих тайлсетов 3×5 восстанавливаются автоматически при открытии такой карты в редакторе.</p>
-<p><b>Автосохранение:</b> пока карта открыта, всё её состояние проекта (слои, встроенные тайлсеты, TNS-типы, библиотека структур и проекты атласов) периодически записывается в <code>localStorage</code> браузера и синхронно сбрасывается при скрытии или закрытии вкладки. При следующем запуске WebTiled карта восстанавливается автоматически с отметкой в статусе <i>«Восстановлено из автосохранения: …»</i>. Для надёжного хранения используй <b>Save → Сохранить как rwmod</b>; автосохранение — лишь страховка от случайного закрытия страницы.</p>
+<p><b>Utils → Экспорт (чистый TMX)</b> — единственный чистый экспорт. Он удаляет <code>types_config</code>, <code>webtiled_library</code>, <code>webtiled_atlases</code> и остальные свойства <code>webtiled_*</code> и показывает окно подтверждения: <i>«Убедитесь что у вас есть сохраненная версия карты, экспорт может привести к необратимым последствиям»</i>. Без служебных метаданных редактора чистая карта открывается в <b>Rusted Warfare</b> или <b>Tiled</b>; TNS-типы подходящих тайлсетов 3×5 и 4×6 (MiniTnSv2) восстанавливаются автоматически при открытии такой карты в редакторе.</p>
+<p><b>Автосохранение:</b> пока карта открыта, всё её состояние проекта (слои, встроенные тайлсеты, TNS-типы, библиотека структур и проекты атласов) периодически записывается в <code>localStorage</code> браузера и синхронно сбрасывается при скрытии или закрытии вкладки. При следующем запуске WebTiled карта восстанавливается автоматически с отметкой в статусе <i>«Восстановлено из автосохранения: …»</i>. Для надёжного хранения используй <b>Save → Сохранить как rwmod</b>; автосохранение — лишь страховка от случайного закрытия страницы. Карты больше 12 000 000 клеток или 4 000 000 символов <code>rawXml</code> не сериализуются для автосохранения: операция пропускается со статусом «Autosave skipped: map is too large for localStorage», а прежний сейв остаётся нетронутым.</p>
 </section>
 
 <section id="ru-s20">
@@ -1719,14 +1795,14 @@ C D 5     SWi SEi ·</code></pre>
 <section id="ru-s21">
 <h2>21. Экспорт проекта и совместимость TMX</h2>
 <ul>
-<li><b>Save → Сохранить как rwmod</b> создаёт файл <code>.rwmod</code> — ZIP-контейнер с TMX-проектом WebTiled и PNG-превью 500×500. В TMX сохраняются служебные свойства редактора, конфигурация типов, библиотека структур проекта и проекты атласов. <b>Open</b> также принимает <code>.rwmod</code> и <code>.zip</code>: редактор читает TMX внутри, а если карт несколько — показывает список для выбора.</li>
+<li><b>Save → Сохранить как rwmod</b> создаёт файл <code>.rwmod</code> — ZIP-контейнер с TMX-проектом WebTiled и PNG-превью <code>_map.png</code> 500×500. В TMX сохраняются служебные свойства редактора, конфигурация типов, библиотека структур проекта и проекты атласов. <b>Open</b> также принимает <code>.rwmod</code> и <code>.zip</code>: редактор читает TMX внутри, а если карт несколько — показывает список для выбора.</li>
 <li><b>Экспорт (чистый TMX)</b> находится в <b>Utils</b> и требует подтверждения. Скачивает чистый игровой TMX: <code>types_config</code>, <code>webtiled_library</code>, <code>webtiled_atlases</code> и остальные свойства <code>webtiled_*</code> удаляются. Запечённые PNG-тайлсеты атласов остаются в карте как обычные тайлсеты с <code>embedded_png</code>.</li>
-<li><b>Восстановление TNS для экспортированных карт.</b> При открытии карты без <code>types_config</code> (или с <code>types_config</code> без типов) редактор проверяет её тайлсеты: каждый тайлсет 3×5 тайлов, имя которого совпадает с записью в <code>minitns.ini</code>, автоматически получает свой TNS обратно — solids (5-й тайл и вариативные solid-тайлы), все 12 ролей краёв, приоритет, свойства и дополнительные edge-свойства из записи библиотеки. Восстановленные типы появляются в TYPES и для назначений <code>Ground</code>/краёв, а при сохранении проекта в <code>.rwmod</code> снова попадают в <code>types_config</code>. Для карт, где уже есть другие типы, используй кнопку <b>↺ Восстановить TNS</b> в TYPES; в статусе пишется число восстановленных типов или причина, почему ничего не восстановлено (например, <code>minitns.ini</code> недоступен).</li>
+<li><b>Восстановление TNS для экспортированных карт.</b> При открытии карты без <code>types_config</code> (или с <code>types_config</code> без типов) редактор проверяет её тайлсеты: каждый тайлсет 3×5 или 4×6 тайлов, имя которого совпадает с записью в <code>minitns.ini</code>, автоматически получает свой TNS обратно — solids (5-й тайл и вариативные solid-тайлы), все 12 ролей краёв, приоритет, свойства и дополнительные edge-свойства из записи библиотеки. Восстановленные типы появляются в TYPES и для назначений <code>Ground</code>/краёв, а при сохранении проекта в <code>.rwmod</code> снова попадают в <code>types_config</code>. Для карт, где уже есть другие типы, используй кнопку <b>↺ Восстановить TNS</b> в TYPES; в статусе пишется число восстановленных типов или причина, почему ничего не восстановлено (например, <code>minitns.ini</code> недоступен).</li>
 <li><b>Зеркало карты и края TNS.</b> Зеркалирование копирует точные ID тайлов и заменяет направленные edge-тайлы TNS на противоположные по оси отражения: лево/право меняет E ↔ W и углы; верх/низ меняет N ↔ S; диагональ меняет обе оси. Это работает и для <code>large-rock</code>, <code>large-cliff</code> и прочих краёв без solid-тайла. Обычные solids и недекоративные тайлы копируются без изменений.</li>
 <li>Поддерживаются данные слоёв Base64 со сжатием <code>zlib</code> или <code>gzip</code>.</li>
 <li>Внешние ссылки TSX и PNG-атласы могут загружаться из настроенных публичных путей для визуального отображения в редакторе. Этот fallback не встраивает загруженные файлы в TMX.</li>
 </ul>
-<p>Используй <b>Save → Сохранить как rwmod</b>, когда нужно сохранить данные WebTiled, и <b>Save → Сохранить TMX (Просто карта)</b> или <b>Utils → Экспорт (чистый TMX)</b> — для карты, которую Rusted Warfare загрузит без служебных метаданных редактора.</p>
+<p>Используй <b>Save → Сохранить как rwmod</b> или <b>Save → Сохранить TMX (Просто карта)</b>, когда нужно сохранить данные проекта WebTiled (TNS, библиотеку структур, атласы); <b>Utils → Экспорт (чистый TMX)</b> — для карты, которую Rusted Warfare загрузит без служебных метаданных редактора.</p>
 </section>
 
 </div><!-- /lang ru -->
@@ -1734,7 +1810,7 @@ C D 5     SWi SEi ·</code></pre>
 <div class="lang-content" data-lang="fa">
 
 <h1>WEBTILED</h1>
-<p class="subtitle">ویرایشگر نقشه برای <strong>Rusted Warfare</strong> · قالب <code>.tmx</code> · <b style="color:#8cf">v0.10 beta</b></p>
+<p class="subtitle">ویرایشگر نقشه برای <strong>Rusted Warfare</strong> · قالب <code>.tmx</code> · <b style="color:#8cf">v0.10.1 beta</b></p>
 
 <!-- 1 -->
 <section id="fa-s1">
@@ -1766,6 +1842,7 @@ C D 5     SWi SEi ·</code></pre>
 <tr><td><b>?</b></td><td>راهنما</td></tr>
 </tbody>
 </table>
+<div class="callout ok"><b>تازه در v0.10.1:</b> نقشه‌های بسیار بزرگ اکنون با LOD وابسته به بار باز و رندر می‌شوند: چانک‌های با اندازه کامل برای نقشه‌های کوچک و بزرگ‌نمایی راحت باقی می‌مانند و چانک‌های نیمه/ربع و نمای کلی (۱ پیکسل به ازای هر خانه) فقط زیر بار سنگین حافظه یا تعداد رسم فعال می‌شوند. نمای کلی خانه‌های تغییریافته را درجا به‌روز می‌کند. ذخیره خودکار نقشه‌های بزرگ‌تر از ۱۲ میلیون خانه (یا ۴ میلیون نویسه <code>rawXml</code>) را رد می‌کند و نسخه ذخیره‌شده قبلی را بازنویسی نمی‌کند. ادغام ترتیب لایه‌های هر نقشه مبدأ را حفظ می‌کند و فهرست لایه‌ها (و فهرست Mirror) شماره لایه را به شکل <code>نام [i]</code> نشان می‌دهد بدون تغییر نام‌ها در نقشه. در Generator کوه‌ها بازه عرض تراس و کنترل‌های «تغییر شکل» / «جابه‌جایی شکل» اضافه شد؛ اندازه قلم‌مو (<code>۱–۳۰</code>) و شکل آن در <code>localStorage</code> می‌ماند.</div>
 <div class="callout ok"><b>تازه در v0.10:</b> رابط کاربری، دیالوگ‌ها، پیام‌های وضعیت و همین مستندات اکنون به زبان فارسی با چیدمان راست‌به‌چپ (RTL) و فونت Vazirmatn در دسترس‌اند. زبان را از <b>⚙ → زبان</b> یا از کلید <b>FA</b> در بالای مستندات تغییر دهید. فایل‌ها، نام‌های فنی و عبارت‌های <code>TMX</code>، <code>rwmod</code>، <code>TNS</code>، <code>Generator</code>، <code>3D</code> و <code>Ground</code> ترجمه نمی‌شوند. نقشه باز اکنون به‌طور خودکار در <code>localStorage</code> مرورگر ذخیره می‌شود و پس از بارگذاری مجدد یا بستن تصادفی به‌طور خودکار بازیابی می‌گردد. پنل پایین به‌نرمی جمع می‌شود و با دستگیره بنفش می‌توان آن را بالا یا پایین کشید، و دکمه کوچک زرد <b>💬</b> گزارش کامل نشست را روی همه عناصر در گوشه پایین سمت راست باز و بسته می‌کند.</div>
 <div class="callout ok"><b>تازه در v0.9.1:</b> صفحه شروع اکنون سه گزینه دارد — <b>ساخت نقشه جدید</b>، <b>بارگذاری پروژه</b> و <b>ادغام نقشه‌ها</b> — همگی با حاشیه یکسان. <b>ذخیره</b> (و <span class="kbd">Ctrl+S</span>) پنجره کوچکی با سه انتخاب باز می‌کند: <b>ذخیره به‌صورت rwmod</b>، <b>ذخیره TMX</b> (فقط نقشه) و <b>ذخیره _map.png</b> (اسکرین‌شات). خروجی به بخش ابزارها با پنجره تأیید منتقل شد و نقشه‌های خروجی‌گرفته‌شده انواع TNS خود را از مجموعه‌کاشی‌های ۳×۵ منطبق بازیابی می‌کنند. آینه نقشه اکنون کاشی‌های لبه جهت‌دار TNS را به نقش‌های مخالف برمی‌گرداند (از جمله <code>large-rock</code> و سایر لبه‌های بدون سولید)؛ سولیدها و تزئینات بدون تغییر کپی می‌شوند.</div>
 <div class="callout ok"><b>تازه در v0.9:</b> دکمه <b>درج PNG</b> کنار <b>▶ زمین</b> یک PNG را به‌عنوان مجموعه‌کاشی جدید <code>embedded_png</code> جاسازی می‌کند. مجموعه‌کاشی‌هایی که تصویرشان بارگذاری نمی‌شود، به‌جای ناپدید شدن شبکه جایگزین نمایش می‌دهند و در فهرست کشویی با <code>⚠</code> قرمز مشخص می‌شوند. فایل‌های TMX ذخیره‌شده با تورفتگی و شکستن خطوط base64 قالب‌بندی می‌شوند. رابط کاربری از نوارهای پیمایش تیره در همه‌جا استفاده می‌کند، نوار ابزار سمت چپ در صورت کمبود ارتفاع به دو ستون تغییر می‌کند و دستگیره پنل پایین پهن‌تر شده است.</div>
@@ -1806,8 +1883,8 @@ C D 5     SWi SEi ·</code></pre>
 <li><b>+EMPTY</b> — افزودن خانه خالی به گروه</li>
 <li><b>FLOOD</b> — پر کردن با نوع غالب (≥۳ همسایه متعامد)</li>
 <li><b>CLEAR</b> — پاک کردن گروه</li>
-<li>اندازه — شعاع قلم‌مو (چرخ ماوس روی فیلد: ‎+1 / ‎−1، بدون بزرگ‌نمایی نقشه)</li>
-<li>شکل — مربع / دایره / لوزی</li>
+<li>اندازه — اندازه قلم‌مو (۱–۳۰؛ چرخ ماوس روی فیلد: ‎+1 / ‎−1، بدون بزرگ‌نمایی نقشه)</li>
+<li>شکل — مربع / دایره / لوزی. اندازه و شکل در <code>localStorage</code> ذخیره و در اجرای بعدی بازیابی می‌شوند</li>
 <li>فهرست کاشی‌ها با وزن‌ها</li>
 <li><b>CLASSIC TERRAIN</b> — انتخاب زمین برای ابزار CLS</li>
 </ul>
@@ -1822,7 +1899,7 @@ C D 5     SWi SEi ·</code></pre>
 <li><b>GENERATOR</b> — تولیدکننده رویه‌ای</li>
 <li><b>3D</b> — نمای ایزومتریک</li>
 </ul>
-<p>دکمه <b>▼</b> کل پنل را به‌نرمی تا نوار زبانه‌ها جمع می‌کند؛ فشار دوباره ارتفاع قبلی را بازمی‌گرداند. <b>دستگیره</b> بنفش بالای پنل برای تغییر اندازه دستی است — آن را به بالا بکشید تا حتی از نوار جمع‌شده پنل باز شود، یا تا انتهای پایین بکشید تا به‌نرمی جمع شود. گزارش نشست در گوشه پایین سمت راست نقشه، روی همه عناصر (حتی روی پنل پایین) به‌صورت خطوط ساده <code>[زمان] متن</code> روی پس‌زمینه سیاه نیمه‌شفاف نمایش داده می‌شود — همه پیام‌های وضعیت نشست جاری با پیمایش خودکار به آخرین خط. دکمه کوچک زرد <b>💬</b> آن را باز و بسته می‌کند. ارتفاع پنل پایین، وضعیت جمع شدن، زبانه‌های قابل مشاهده و تنظیمات نمایش مجموعه‌کاشی (بزرگ‌نمایی، Edit، شناسه‌ها، شبکه و 10×10) در <code>localStorage</code> مرورگر ذخیره و پس از بارگذاری مجدد بازیابی می‌شوند. همه نواحی پیمایش‌شدنی از نوارهای پیمایش تیره و جمع‌وجور هماهنگ با سایر بخش‌های رابط استفاده می‌کنند.</p>
+<p>دکمه <b>▼</b> در مرکز خط دستگیره بنفش قرار دارد و کل پنل را به‌نرمی تا نوار زبانه‌ها جمع می‌کند؛ فشار دوباره ارتفاع قبلی را بازمی‌گرداند. فلش آن وقتی پنل باز است خاکستری و وقتی جمع است زرد است. <b>دستگیره</b> بنفش بالای پنل برای تغییر اندازه دستی است — آن را به بالا بکشید تا حتی از نوار جمع‌شده پنل باز شود، یا تا انتهای پایین بکشید تا به‌نرمی جمع شود. گزارش نشست در گوشه پایین سمت راست نقشه، روی همه عناصر (حتی روی پنل پایین) به‌صورت خطوط ساده <code>[زمان] متن</code> روی پس‌زمینه سیاه نیمه‌شفاف نمایش داده می‌شود — همه پیام‌های وضعیت نشست جاری با پیمایش خودکار به آخرین خط. دکمه کوچک زرد <b>💬</b> آن را باز و بسته می‌کند. ارتفاع پنل پایین، وضعیت جمع شدن، زبانه‌های قابل مشاهده و تنظیمات نمایش مجموعه‌کاشی (بزرگ‌نمایی، Edit، شناسه‌ها، شبکه و 10×10) در <code>localStorage</code> مرورگر ذخیره و پس از بارگذاری مجدد بازیابی می‌شوند. همه نواحی پیمایش‌شدنی از نوارهای پیمایش تیره و جمع‌وجور هماهنگ با سایر بخش‌های رابط استفاده می‌کنند.</p>
 </section>
 
 <!-- 3 -->
@@ -1949,7 +2026,9 @@ BR = E.BL  &amp;&amp; SE.TL &amp;&amp; S.TR</code></pre>
 <li><b>تخصیص یکتا</b> — یک TNS هرگز به دو رنگ اختصاص نمی‌یابد. اگر دو رنگ نزدیک باشند، جفت نزدیک‌تر برنده می‌شود؛ رنگ دیگر TNS آزاد بعدی را می‌گیرد و راهنما گزینه‌های باقی‌مانده را <i>گرفته‌شده</i> علامت می‌زند.</li>
 <li><b>Ground TNS</b> — TNS مورد استفاده این رنگ روی <code>Ground</code>.</li>
 <li><b>مجموعه‌کاشی برخورد</b> — فهرست فقط شامل مجموعه‌کاشی‌هایی با ویژگی‌های کاشی <code>cliff</code> یا <code>rock</code> و طرح لبه TNS منطبق است. خطوط کوه فقط از کاشی‌های لبه معنایی همان TNS (اضلاع و گوشه‌ها) استفاده می‌کنند که روی <code>Items</code> قرار می‌گیرند؛ سولیدهای آن نادیده گرفته می‌شوند.</li>
-<li><b>عرض تراس</b> — فاصله بین تراس‌های هم‌مرکز برخورد. مجموعه‌کاشی‌های برخورد یکسان، نواحی رنگی مجاور و مورب را به یک توده کوه واحد متصل می‌کنند.</li>
+<li><b>عرض تراس (از–تا)</b> — یک بازه (۱–۱۲): هر سطح تراس به‌صورت قطعی عرض خود را درون این بازه انتخاب می‌کند، بنابراین فاصله بین سطوح متفاوت است. مجموعه‌کاشی‌های برخورد یکسان، نواحی رنگی مجاور و مورب را به یک توده کوه واحد متصل می‌کنند.</li>
+<li><b>تغییر شکل</b> — به‌طور پیش‌فرض فعال است: یک اصلاح ملایم کم‌بسامد با فاز جداگانه در هر سطح، شکل خطوط تودرتوی هر تراس را کمی متفاوت می‌کند تا خطوط یکدیگر را تکرار نکنند. برای خطوط هم‌مرکز و یکنواخت آن را خاموش کنید.</li>
+<li><b>رانش شکل</b> — مقداری از <code>۰</code> تا <code>۱۲</code> (پیش‌فرض <code>۲</code>): کانتور را در طول خط انتقال به‌تدریج از کمینه به بیشینه جابه‌جا می‌کند تا شکل درون یک سطح نیز تغییر کند. <code>۰</code> آن را خاموش می‌کند.</li>
 <li><b>تغییر تصادفی</b> — انحراف قطعی عرض تراس برای هر خانه. <code>0</code> خطوط را هموار نگه می‌دارد؛ مقادیر کم آن‌ها را پیچ‌درپیچ و مقادیر زیاد آشفته‌تر می‌کند.</li>
 <li>مرزهای نقشه ادامه ماسک کوه در نظر گرفته می‌شوند، نه فضای خالی: کوه‌ها می‌توانند به مرز نقشه برسند و قله خود را آنجا داشته باشند. نقش‌های لبه گوشه داخلی نیز استفاده می‌شوند.</li>
 <li><b>تغییر اندازه نقشه به اندازه PNG</b> — پیش از تولید، ابعاد نقشه را به‌طور خودکار تغییر می‌دهد.</li>
@@ -2086,7 +2165,7 @@ BR = E.BL  &amp;&amp; SE.TL &amp;&amp; S.TR</code></pre>
 <li>فاصله‌های خالی ← Ground = ۰ ← این‌ها «سوراخ» هستند (شمارنده در پایین پنجره).</li>
 <li>مجموعه‌کاشی‌ها بر اساس <code>name + fingerprint(PNG)</code> ادغام می‌شوند. اگر یکسان باشند ← یکی می‌شوند و همه شناسه‌ها دوباره نگاشت می‌شوند.</li>
 <li>تداخل نام ← <code>Name_2</code>، <code>Name_3</code>، ...</li>
-<li>لایه‌ها — اجتماع، ترتیب از نقشه اول، <code>Items</code> در انتها.</li>
+<li>لایه‌ها — اجتماع همه نقشه‌ها. ترتیب با مرتب‌سازی توپولوژیک بر اساس <code>layerOrder</code> هر نقشه ساخته می‌شود: ترتیب نسبی لایه‌های هر منبع حفظ می‌شود؛ در تداخل یا چرخه، لایه‌ای که ابتدا در نقشه بالاتر (با اولویت بیشتر) دیده شده جلوتر می‌رود. قرار دادن اجباری <code>Items</code> در انتها حذف شده است.</li>
 <li>هم‌پوشانی ← نقشه با اولویت بالاتر برنده می‌شود.</li>
 <li>پیکربندی انواع — از نقشه اول، شناسه‌ها دوباره نگاشت می‌شوند.</li>
 </ul>
@@ -2162,6 +2241,7 @@ BR = E.BL  &amp;&amp; SE.TL &amp;&amp; S.TR</code></pre>
 <ul>
 <li><b>▲ ▼</b> روی هر ردیف — انتقال به یک موقعیت بالاتر یا پایین‌تر.</li>
 <li>ترتیب لایه‌ها با ترتیب آن‌ها در XML مطابقت دارد.</li>
+<li>نام لایه‌ها در فهرست، برچسب لایه فعال و فهرست لایه‌های Mirror با شماره داخل کروشه نشان داده می‌شوند — <code>Ground [0]</code>، <code>Items [1]</code> و غیره. این شماره فقط نمایشی است: نام لایه در نقشه، TMX و فیلد تغییر نام دست‌نخورده می‌ماند.</li>
 </ul>
 
 <h3>حذف</h3>
@@ -2332,7 +2412,8 @@ C D 5     SWi SEi ·</code></pre>
 <h2>۱۸. محدودیت‌ها و نکات شناخته‌شده</h2>
 <ul>
 <li><b>ترتیب لایه‌ها هنگام ذخیره در XML بازچینی نمی‌شود</b> — ترتیب از <code>layerOrder</code> می‌آید.</li>
-<li><b>ذخیره خودکار در <code>localStorage</code> مرورگر قرار دارد.</b> نقشه باز به‌طور دوره‌ای و هنگام پنهان یا بسته شدن زبانه در آن ذخیره و در اجرای بعدی به‌طور خودکار بازیابی می‌شود. این یک نسخه پشتیبان اضطراری است، نه جایگزین <b>Save</b>؛ اگر پروژه از سهمیه <code>localStorage</code> بزرگ‌تر باشد، ذخیره خودکار ناموفق می‌شود و نوار وضعیت هشدار می‌دهد.</li>
+<li><b>ذخیره خودکار در <code>localStorage</code> مرورگر قرار دارد.</b> نقشه باز به‌طور دوره‌ای و هنگام پنهان یا بسته شدن زبانه در آن ذخیره و در اجرای بعدی به‌طور خودکار بازیابی می‌شود. این یک نسخه پشتیبان اضطراری است، نه جایگزین <b>Save</b>؛ اگر پروژه از سهمیه <code>localStorage</code> بزرگ‌تر باشد، ذخیره خودکار ناموفق می‌شود و نوار وضعیت هشدار می‌دهد. نقشه‌های بسیار بزرگ (بیش از ۱۲٬۰۰۰٬۰۰۰ خانه یا ۴٬۰۰۰٬۰۰۰ نویسه <code>rawXml</code>) با پیام «Autosave skipped: map is too large for localStorage» رد می‌شوند و نسخه ذخیره‌شده قبلی دست‌نخورده می‌ماند.</li>
+<li><b>نقشه‌های بسیار بزرگ با LOD وابسته به بار نمایش داده می‌شوند.</b> برای پاسخ‌گو ماندن، رندرکننده فقط زمانی که حافظه چانک‌های قابل مشاهده یا تعداد رسم کاشی‌ها از بودجه فراتر رود از چانک‌های با اندازه کامل به چانک‌های نیمه/ربع یا نمای کلی (۱ پیکسل به ازای هر خانه) سوییچ می‌کند؛ نقشه‌های کوچک و بزرگ‌نمایی راحت واضح می‌مانند. ویرایش همچنان داده کاشی‌ها را با وضوح کامل تغییر می‌دهد.</li>
 <li><b>ادغام، نقشه فعلی را بدون واگرد جایگزین می‌کند.</b> پنجره تأیید درباره این هشدار می‌دهد.</li>
 <li><b>برای عملیات مجموعه‌کاشی پشته واگرد وجود ندارد.</b></li>
 <li><b>تغییر نام <code>Ground</code> / <code>Units</code> / <code>Items</code></b> مجاز است، اما Generator و ترتیب RW را خراب می‌کند.</li>
@@ -2350,7 +2431,7 @@ C D 5     SWi SEi ·</code></pre>
 <li><b>ذخیره _map.png — اسکرین‌شات</b> — فایل <code>&lt;map&gt;_map.png</code> را دانلود می‌کند؛ همان پیش‌نمایش PNG با اندازه 500×500 مانند دکمه <b>اسکرین‌شات</b> و <b>ابزارها → ذخیره پیش‌نمایش</b>.</li>
 </ul>
 <p><b>ابزارها → خروجی (TMX خالص)</b> مستقیماً همین خروجی خالص TMX را انجام می‌دهد (نیز با پنجره تأیید). بدون فراداده ویرایشگر، نقشه خالص در <b>Rusted Warfare</b> یا <b>Tiled</b> باز می‌شود؛ انواع TNS مجموعه‌کاشی‌های ۳×۵ منطبق هنگام باز کردن چنین نقشه‌ای در ویرایشگر به‌طور خودکار بازیابی می‌شوند.</p>
-<p><b>ذخیره خودکار:</b> تا زمانی که نقشه باز است، کل وضعیت پروژه آن (لایه‌ها، مجموعه‌کاشی‌های جاسازی‌شده، انواع TNS، کتابخانه ساختارها و پروژه‌های اطلس) به‌طور دوره‌ای در <code>localStorage</code> مرورگر نوشته می‌شود و هنگام پنهان یا بسته شدن زبانه به‌صورت همگام ذخیره می‌گردد. در اجرای بعدی WebTiled، نقشه به‌طور خودکار با یادداشت وضعیت <i>«بازیابی از ذخیره خودکار: …»</i> بازیابی می‌شود. برای نگهداری مطمئن از <b>ذخیره ← ذخیره به‌صورت rwmod</b> استفاده کنید؛ ذخیره خودکار تنها بیمه‌ای در برابر بستن تصادفی صفحه است.</p>
+<p><b>ذخیره خودکار:</b> تا زمانی که نقشه باز است، کل وضعیت پروژه آن (لایه‌ها، مجموعه‌کاشی‌های جاسازی‌شده، انواع TNS، کتابخانه ساختارها و پروژه‌های اطلس) به‌طور دوره‌ای در <code>localStorage</code> مرورگر نوشته می‌شود و هنگام پنهان یا بسته شدن زبانه به‌صورت همگام ذخیره می‌گردد. در اجرای بعدی WebTiled، نقشه به‌طور خودکار با یادداشت وضعیت <i>«بازیابی از ذخیره خودکار: …»</i> بازیابی می‌شود. برای نگهداری مطمئن از <b>ذخیره ← ذخیره به‌صورت rwmod</b> استفاده کنید؛ ذخیره خودکار تنها بیمه‌ای در برابر بستن تصادفی صفحه است. نقشه‌های بزرگ‌تر از ۱۲٬۰۰۰٬۰۰۰ خانه یا ۴٬۰۰۰٬۰۰۰ نویسه <code>rawXml</code> برای ذخیره خودکار سریالایز نمی‌شوند: عملیات با وضعیت «Autosave skipped: map is too large for localStorage» رد می‌شود و ذخیره قبلی دست‌نخورده می‌ماند.</p>
 </section>
 
 <section id="fa-s20">

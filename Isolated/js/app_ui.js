@@ -20,10 +20,14 @@ function saveUIState() {
       atlases: !App.bottomEl.classList.contains('atlases-hidden'),
       types: !App.bottomEl.classList.contains('types-hidden'),
       generator: !!App.el('btnGenTab')?.classList.contains('active'),
-      view3d: !!App.el('btnV3Tab')?.classList.contains('active')
+      view3d: !!App.el('btnV3Tab')?.classList.contains('active'),
+      brushSize: Math.max(1, Math.min(30, parseInt(App.brushSettings && App.brushSettings.size, 10) || 1)),
+      brushShape: (App.brushSettings && ['square', 'circle', 'diamond'].includes(App.brushSettings.shape))
+        ? App.brushSettings.shape : 'square'
     }));
   } catch (_) {}
 }
+App.onBrushSettingsChanged = saveUIState;
 
 // ═══════════════════════════════════════════════
 // MAP MODAL
@@ -153,14 +157,13 @@ App.setupMobileUI = function() {
   App.on('mapResizeBtn', 'click', () => { App.closeMapModal(); App.doResize(); });
   App.on('mapMergeBtn', 'click', () => { App.closeMapModal(); App.doMerge(); });
 
-  App.on('utilSavePreview', 'click', () => { App.closeUtilityModal(); App.exportMapPNG(); });
   App.on('utilExportClean', 'click', () => { App.closeUtilityModal(); App.requestExportClean(); });
   App.on('exportConfirmClose', 'click', App.closeExportConfirm);
   App.on('exportConfirmCancel', 'click', App.closeExportConfirm);
   App.on('exportConfirmOk', 'click', () => { App.closeExportConfirm(); App.saveMapNow(); });
   App.on('saveDialogClose', 'click', App.closeSaveDialog);
   App.on('saveAsRwmodBtn', 'click', () => { App.closeSaveDialog(); App.exportMapProject(); });
-  App.on('saveAsTmxBtn', 'click', () => { App.closeSaveDialog(); App.requestExportClean(); });
+  App.on('saveAsTmxBtn', 'click', () => { App.closeSaveDialog(); App.saveMapTmx(); });
   App.on('saveAsPngBtn', 'click', () => { App.closeSaveDialog(); App.exportMapPNG(); });
   App.on('utilFit', 'click', () => { App.doFit(); App.closeUtilityModal(); });
   App.on('utilReset', 'click', () => { App.doReset(); App.closeUtilityModal(); });
@@ -191,7 +194,7 @@ App.setupMobileUI = function() {
     toggleBtn.addEventListener('click', (e) => {
       if (App.mobile.isMobile() && App.mobile.bottomOpen) {
         e.preventDefault();
-        e.stopPropagation();
+        e.stopImmediatePropagation();
         App.closeBottomMobile();
       }
     }, true);
@@ -413,8 +416,7 @@ App.setBottomCollapsed = function(collapsed, silent) {
 };
 
 App.on('btnToggleBottom', 'click', () => {
-  if (!App.bottomEl) return;
-  if (App.mobile.isMobile() && App.mobile.bottomOpen) return;
+  if (!App.bottomEl || App.mobile.isMobile()) return;
   App.setBottomCollapsed(!App.isBottomCollapsed());
 });
 
@@ -506,6 +508,12 @@ App.on('btnToggleBottom', 'click', () => {
 // Restore panel configuration after all static elements have been bound.
 (() => {
   const state = loadUIState();
+  // Restore brush Size / Shape along with the panel layout.
+  if (App.brushSettings) {
+    const bs = parseInt(state.brushSize, 10);
+    App.brushSettings.size = Number.isFinite(bs) ? Math.max(1, Math.min(30, bs)) : 1;
+    if (['square', 'circle', 'diamond'].includes(state.brushShape)) App.brushSettings.shape = state.brushShape;
+  }
   if (!App.bottomEl) return;
   const el = App.bottomEl;
   el.classList.add('no-transition');

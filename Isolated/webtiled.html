@@ -70,7 +70,7 @@
       <img class="btn-ic" src="asset/icon/docs.png" data-emoji="📖" alt="">
     </button>
 
-    <span id="appVersion" style="color:#fd4; font-size:11px; margin-left:auto; font-weight:bold">v0.10 beta</span>
+    <span id="appVersion" style="color:#fd4; font-size:11px; margin-left:auto; font-weight:bold">v0.10.1 beta</span>
 
     <button id="btnMobileBrush" class="mobile-only" data-en-title="Brush tool" data-ru-title="Инструмент кисти">
       <span class="mtool-icon">🖌</span>
@@ -97,7 +97,7 @@
       <canvas id="cv"></canvas>
       <section id="welcomeScreen" aria-label="Start screen">
         <div class="welcome-card">
-          <div class="welcome-logo">WebTiled <small>v0.10 beta</small></div>
+          <div class="welcome-logo">WebTiled <small>v0.10.1 beta</small></div>
           <p data-en="Create a map or open an existing WebTiled project to begin." data-ru="Создай карту или открой существующий проект WebTiled, чтобы начать.">Create a map or open an existing WebTiled project to begin.</p>
           <div class="welcome-actions">
             <button id="welcomeNew" class="welcome-primary" data-en="Create new map" data-ru="Создать новую карту">Create new map</button>
@@ -199,15 +199,13 @@
 
   <div id="bottom" class="atlases-hidden">
     <div id="bottomGrabber" title="Drag to resize"></div>
+    <button id="btnToggleBottom" class="toggle" type="button" title="Collapse / expand bottom panel" data-en-title="Collapse / expand bottom panel" data-ru-title="Свернуть / развернуть нижнюю панель">▼</button>
     <div id="tsTabs">
       <button id="btnAtlasesTab" class="section-tab" data-en="ATLASES" data-ru="АТЛАСЫ">ATLASES</button>
       <button id="btnTypesTab" class="section-tab types-tab active" data-en="TYPES" data-ru="ТИПЫ">TYPES</button>
       <button id="btnGenTab" class="section-tab gen-tab" data-en="GENERATOR" data-ru="ГЕНЕРАТОР">GENERATOR</button>
       <button id="btnV3Tab" class="section-tab v3-tab hidden" data-en="3D" data-ru="3D">3D</button>
       <div id="tsTabsList"></div>
-      <div class="right">
-        <button id="btnToggleBottom" class="toggle">▼</button>
-      </div>
     </div>
     <div id="bottomBody">
       <div id="tsBody"><div class="empty-msg" data-en="Load a map to see atlases" data-ru="Открой карту, чтобы увидеть атласы">Load a map to see atlases</div></div>
@@ -274,10 +272,6 @@
       <button id="utilityModalClose">×</button>
     </div>
     <div class="mobile-modal-body">
-      <button id="utilSavePreview" class="mobile-action-btn">
-        <img class="ma-ic ma-ic-img" src="asset/icon/export.png" alt="">
-        <span class="ma-lbl" data-en="Save Preview" data-ru="Скриншот">Save Preview</span>
-      </button>
       <button id="utilExportClean" class="mobile-action-btn" style="border-color:#8a3a3a;color:#ffb4b4" data-en-title="Export clean game TMX without TNS properties and structure library" data-ru-title="Экспорт чистой игровой карты TMX без свойств TNS и библиотеки структур">
         <img class="ma-ic ma-ic-img" src="asset/icon/save.png" alt="">
         <span class="ma-lbl" data-en="Export (clean TMX)" data-ru="Экспорт (чистый TMX)">Export (clean TMX)</span>
@@ -430,7 +424,7 @@
         <span data-i18n="ref.underlay">Place under map (else overlay)</span>
       </label>
       <div class="ref-hint" data-i18n="ref.hint">
-        Reference is not saved into .tmx and not included in Save Preview. Chrome/Edge remember the file path between sessions.
+        Reference is not saved into .tmx and not included in Save _map.png. Chrome/Edge remember the file path between sessions.
       </div>
     </div>
   </div>

@@ -2,16 +2,61 @@
 'use strict';
 
 const CHUNK = 32;
+// LOD выбирается не по одному лишь zoom, а по реальной нагрузке кадра:
+// сколько видимых чанков, сколько памяти займут их канвасы и сколько
+// тайлов придётся нарисовать при сборке. Лёгкие карты и комфортное
+// отдаление остаются на полноразмерном чётком рендере; половинный/четвертной
+// рендер и обзорная карта (1 px на клетку) включаются только когда полный
+// рендер не укладывается в бюджет памяти/времени.
+const LOD_LIMITS = {
+  full:    { bytes: 128 * 1024 * 1024, ops: 300000, mobileBytes: 48 * 1024 * 1024, mobileOps: 60000 },
+  half:    { bytes: 40 * 1024 * 1024,  ops: 180000, mobileBytes: 24 * 1024 * 1024, mobileOps: 70000 },
+  quarter: { bytes: 16 * 1024 * 1024,  ops: 300000, mobileBytes: 10 * 1024 * 1024, mobileOps: 120000 }
+};
+const LOD_IS_LOW_POWER = (() => {
+  try {
+    if (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches) return true;
+    if (typeof navigator.deviceMemory === 'number' && navigator.deviceMemory <= 2) return true;
+  } catch (_) { /* ignore */ }
+  return false;
+})();
+const OVERVIEW_SAMPLE_COUNT = 4096;
+const MAX_OVERVIEW_DIM = 3072;
+const MAX_OVERVIEW_DIRTY_CELLS = 4096;
 
 class Renderer {
-  constructor(canvas, getMap) {
+  constructor(canvas, getMap, opts) {
     this.cv = canvas;
     this.ctx = canvas.getContext('2d', { alpha: false });
     this.getMap = getMap;
     this.wrap = canvas.parentElement;
+    // Пока идёт initFromParsed, промежуточные render() не нужны: карта
+    // будет показана один раз после fitView(). Это особенно важно для
+    // больших карт, где первый рендер не должен строить кэш зря.
+    this.suspended = !!(opts && opts.suspendRender);
 
     this.view = { x: 0, y: 0, zoom: 1 };
+    this._minZoom = 0.02;
     this.chunkCache = new Map();
+    this._caches = {
+      full: { map: this.chunkCache, max: 16, scale: 1 },
+      half: { map: new Map(), max: 32, scale: 0.5 },
+      quarter: { map: new Map(), max: 64, scale: 0.25 }
+    };
+    this._cacheLimitsKey = '';
+    this._loadProfile = null;
+    this.lastLod = null;
+    this.lastRenderStats = null;
+    this._tileTableMap = null;
+    this._tileTableCount = -1;
+    this._tileTableLastGid = -1;
+    this._maxTileId = -1;
+    this._tileColorTable = null;
+    this._tileColorFlags = null;
+    this._tileColorBig = new Map();
+    this._overview = null;
+    this._overviewDirty = false;
+    this._overviewDirtyCells = new Set();
 
     this.layerVisibility = {};
     this.soloLayer = null;
@@ -38,8 +83,25 @@ class Renderer {
     this._fps = { frames: 0, last: performance.now() };
     this.onFps = null;
 
-    window.addEventListener('resize', () => this.resize());
+    this._onResize = () => this.resize();
+    window.addEventListener('resize', this._onResize);
     this.resize();
+  }
+
+  destroy() {
+    this.suspended = true;
+    if (this._renderTimeout) { clearTimeout(this._renderTimeout); this._renderTimeout = null; }
+    window.removeEventListener('resize', this._onResize);
+    for (const k in this._caches) this._caches[k].map.clear();
+    this._overview = null;
+    this._overviewDirtyCells.clear();
+    this._loadProfile = null;
+    this.lastLod = null;
+    this.lastRenderStats = null;
+    this._tileTableMap = null;
+    this._tileColorTable = null;
+    this._tileColorFlags = null;
+    this._tileColorBig = new Map();
   }
 
   setBg(color) { this.bgColor = color || '#0a0a0a'; this.render(); }
@@ -54,20 +116,61 @@ class Renderer {
 
   setLayerVisibility(name, v) { this.layerVisibility[name] = v; this.invalidate(); }
   setSolo(name) { this.soloLayer = name; this.invalidate(); }
-  invalidate() { this.chunkCache.clear(); }
-  invalidateCell(tx, ty) {
-    const cx = Math.floor(tx / CHUNK);
-    const cy = Math.floor(ty / CHUNK);
-    this.chunkCache.delete(cx + ',' + cy);
+
+  _invalidateChunksForCell(tx, ty) {
+    const key = Math.floor(tx / CHUNK) + ',' + Math.floor(ty / CHUNK);
+    for (const k in this._caches) this._caches[k].map.delete(key);
   }
+
+  invalidate() {
+    for (const k in this._caches) this._caches[k].map.clear();
+    if (this._tileColorFlags) this._tileColorFlags.fill(0);
+    if (this._tileColorBig) this._tileColorBig.clear();
+    this._overviewDirty = true;
+    this._overviewDirtyCells.clear();
+    this._loadProfile = null;
+  }
+
+  invalidateCell(tx, ty) {
+    this._invalidateChunksForCell(tx, ty);
+    const map = this.getMap();
+    if (!this._overview || !map) return;
+    if (tx < 0 || ty < 0 || tx >= map.W || ty >= map.H) return;
+    if (this._overviewDirty) return;
+    if (this._overviewDirtyCells.size >= MAX_OVERVIEW_DIRTY_CELLS) {
+      this._overviewDirty = true;
+      this._overviewDirtyCells.clear();
+      return;
+    }
+    this._overviewDirtyCells.add(ty * map.W + tx);
+  }
+
   invalidateRange(x0, y0, x1, y1) {
     const cx0 = Math.floor(Math.min(x0, x1) / CHUNK);
     const cx1 = Math.floor(Math.max(x0, x1) / CHUNK);
     const cy0 = Math.floor(Math.min(y0, y1) / CHUNK);
     const cy1 = Math.floor(Math.max(y0, y1) / CHUNK);
     for (let cy = cy0; cy <= cy1; cy++)
-      for (let cx = cx0; cx <= cx1; cx++)
-        this.chunkCache.delete(cx + ',' + cy);
+      for (let cx = cx0; cx <= cx1; cx++) {
+        const key = cx + ',' + cy;
+        for (const k in this._caches) this._caches[k].map.delete(key);
+      }
+    const map = this.getMap();
+    if (!this._overview || !map) return;
+    if (this._overviewDirty) return;
+    const ax = Math.max(0, Math.min(map.W - 1, Math.min(x0, x1)));
+    const bx = Math.max(0, Math.min(map.W - 1, Math.max(x0, x1)));
+    const ay = Math.max(0, Math.min(map.H - 1, Math.min(y0, y1)));
+    const by = Math.max(0, Math.min(map.H - 1, Math.max(y0, y1)));
+    const count = (bx - ax + 1) * (by - ay + 1);
+    if (count > MAX_OVERVIEW_DIRTY_CELLS ||
+        this._overviewDirtyCells.size + count > MAX_OVERVIEW_DIRTY_CELLS) {
+      this._overviewDirty = true;
+      this._overviewDirtyCells.clear();
+      return;
+    }
+    for (let y = ay; y <= by; y++)
+      for (let x = ax; x <= bx; x++) this._overviewDirtyCells.add(y * map.W + x);
   }
 
   resize() {
@@ -87,7 +190,10 @@ class Renderer {
     const mapW = map.W * map.tw;
     const mapH = map.H * map.th;
     const z = Math.min(r.width / mapW, r.height / mapH) * 0.95;
-    this.view.zoom = Math.max(0.02, Math.min(8, z));
+    // Для огромных карт обычный минимум 0.02 не позволяет увидеть карту
+    // целиком, поэтому разрешаем отдаляться ровно до fit-масштаба.
+    this._minZoom = Math.max(0.002, Math.min(0.02, z));
+    this.view.zoom = Math.max(this._minZoom, Math.min(8, z));
     this.view.x = (r.width - mapW * this.view.zoom) / 2;
     this.view.y = (r.height - mapH * this.view.zoom) / 2;
     this.render();
@@ -104,7 +210,7 @@ class Renderer {
   }
 
   zoomAt(mx, my, factor) {
-    const nz = Math.max(0.02, Math.min(16, this.view.zoom * factor));
+    const nz = Math.max(this._minZoom || 0.02, Math.min(16, this.view.zoom * factor));
     const k = nz / this.view.zoom;
     this.view.x = mx - (mx - this.view.x) * k;
     this.view.y = my - (my - this.view.y) * k;
@@ -123,8 +229,15 @@ class Renderer {
 
   findTileset(id) {
     const map = this.getMap();
-    let found = null;
-    for (const ts of map.tilesets) { if (id >= ts.firstgid) found = ts; else break; }
+    if (!map || !map.tilesets || !map.tilesets.length) return null;
+    const arr = map.tilesets;
+    let lo = 0, hi = arr.length - 1, found = null;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      const ts = arr[mid];
+      if (ts.firstgid <= id) { found = ts; lo = mid + 1; }
+      else hi = mid - 1;
+    }
     return found;
   }
 
@@ -139,32 +252,419 @@ class Renderer {
       x * tw, y * th, tw, th);
   }
 
-  getChunk(cx, cy) {
+  // ─── LOD: палитра тайлов и обзорная карта ───
+  _tilesetPalette(ts) {
+    if (ts._wtPalette && ts._wtPalette.image === ts.image) return ts._wtPalette;
+    const cols = Math.max(1, ts.columns | 0);
+    if (!ts.image) {
+      ts._wtPalette = { image: ts.image, cols, rows: 1, data: null, fallback: true };
+      return ts._wtPalette;
+    }
+    let rows = Math.max(1, Math.ceil((ts.tilecount || 0) / cols));
+    try {
+      const iw = ts.image.naturalWidth || ts.image.width || 0;
+      const ih = ts.image.naturalHeight || ts.image.height || 0;
+      if (iw > 0 && ih > 0 && ts.tileH > 0) {
+        rows = Math.max(1, Math.floor(ih / ts.tileH));
+      }
+    } catch (_) { /* оставляем rows по tilecount */ }
+    let data = null;
+    try {
+      const pc = document.createElement('canvas');
+      pc.width = cols; pc.height = rows;
+      const pg = pc.getContext('2d', { willReadFrequently: true });
+      pg.imageSmoothingEnabled = true;
+      const iw = ts.image.naturalWidth || ts.image.width;
+      const ih = ts.image.naturalHeight || ts.image.height;
+      pg.drawImage(ts.image, 0, 0, iw, ih, 0, 0, cols, rows);
+      data = pg.getImageData(0, 0, cols, rows).data;
+    } catch (_) { data = null; }
+    ts._wtPalette = { image: ts.image, cols, rows, data, fallback: !data };
+    return ts._wtPalette;
+  }
+
+  _fallbackTileColor(ts, local) {
+    const s = (ts.name || '') + ':' + (local | 0);
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    const r = 40 + (h & 127);
+    const g = 40 + ((h >>> 8) & 127);
+    const b = 40 + ((h >>> 16) & 127);
+    return ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
+  }
+
+  _ensureTileTable(map) {
+    const ts = map.tilesets || [];
+    const last = ts.length ? ts[ts.length - 1] : null;
+    const lastGid = last ? last.firstgid : -1;
+    if (this._tileTableMap === map && this._tileTableCount === ts.length &&
+        this._tileTableLastGid === lastGid && this._tileColorTable) return;
+    let maxId = 0;
+    for (let i = 0; i < ts.length; i++) {
+      const t = ts[i];
+      const next = i + 1 < ts.length
+        ? ts[i + 1].firstgid
+        : t.firstgid + Math.max(1, t.tilecount || 0);
+      if (next - 1 > maxId) maxId = next - 1;
+    }
+    if (maxId > 2000000) maxId = -1;
+    this._tileTableMap = map;
+    this._tileTableCount = ts.length;
+    this._tileTableLastGid = lastGid;
+    this._maxTileId = maxId;
+    if (maxId >= 0) {
+      this._tileColorTable = new Uint32Array(maxId + 1);
+      this._tileColorFlags = new Uint8Array(maxId + 1);
+    } else {
+      this._tileColorTable = null;
+      this._tileColorFlags = null;
+    }
+    this._tileColorBig = new Map();
+  }
+
+  _tileColor(map, id) {
+    this._ensureTileTable(map);
+    if (this._maxTileId >= 0 && id >= 0 && id <= this._maxTileId) {
+      if (this._tileColorFlags[id]) return this._tileColorTable[id];
+    } else {
+      const cached = this._tileColorBig.get(id);
+      if (cached !== undefined) return cached;
+    }
+    const ts = this.findTileset(id);
+    let packed = 0;
+    if (ts) {
+      const local = id - ts.firstgid;
+      const pal = this._tilesetPalette(ts);
+      if (pal.fallback) {
+        packed = this._fallbackTileColor(ts, local);
+      } else if (local >= 0 && local < pal.cols * pal.rows) {
+        const o = local * 4;
+        const a = pal.data[o + 3];
+        if (a) {
+          packed = ((a << 24) | (pal.data[o + 2] << 16) |
+            (pal.data[o + 1] << 8) | pal.data[o]) >>> 0;
+        }
+      }
+    }
+    if (this._maxTileId >= 0 && id >= 0 && id <= this._maxTileId) {
+      this._tileColorTable[id] = packed;
+      this._tileColorFlags[id] = 1;
+    } else {
+      this._tileColorBig.set(id, packed);
+    }
+    return packed;
+  }
+
+  _blendPacked(dst, src) {
+    const sa = src >>> 24;
+    if (sa === 255) return src;
+    if (sa === 0) return dst;
+    const da = dst >>> 24;
+    if (da === 0) return src;
+    const ia = 255 - sa;
+    const dAlpha = ((da * ia) / 255) | 0;
+    const oa = sa + dAlpha;
+    if (oa <= 0) return 0;
+    const r = (((src & 255) * sa + (dst & 255) * dAlpha) / oa) | 0;
+    const g = ((((src >>> 8) & 255) * sa + ((dst >>> 8) & 255) * dAlpha) / oa) | 0;
+    const b = ((((src >>> 16) & 255) * sa + ((dst >>> 16) & 255) * dAlpha) / oa) | 0;
+    return ((oa << 24) | (b << 16) | (g << 8) | r) >>> 0;
+  }
+
+  _cellPackedColor(map, x, y) {
+    const idx = y * map.W + x;
+    let out = 0;
+    for (const name of map.layerOrder) {
+      if (!this.isLayerVisible(name)) continue;
+      const data = map.layers[name];
+      if (!data) continue;
+      const id = data[idx];
+      if (!id) continue;
+      const col = this._tileColor(map, id);
+      if (col) out = this._blendPacked(out, col);
+    }
+    return out;
+  }
+
+  _rebuildOverview(map, ov) {
+    const buf = ov.buf;
+    buf.fill(0);
+    const W = map.W, H = map.H;
+    if (ov.sx === 1 && ov.sy === 1) {
+      const n = Math.min(W * H, buf.length);
+      for (const name of map.layerOrder) {
+        if (!this.isLayerVisible(name)) continue;
+        const data = map.layers[name];
+        if (!data) continue;
+        for (let i = 0; i < n; i++) {
+          const id = data[i];
+          if (!id) continue;
+          const col = this._tileColor(map, id);
+          if (!col) continue;
+          if ((col >>> 24) === 255) buf[i] = col;
+          else buf[i] = this._blendPacked(buf[i], col);
+        }
+      }
+    } else {
+      for (let py = 0; py < ov.oh; py++) {
+        const y = Math.min(H - 1, Math.max(0, Math.floor((py + 0.5) / ov.sy)));
+        const row = y * W;
+        for (let px = 0; px < ov.ow; px++) {
+          const x = Math.min(W - 1, Math.max(0, Math.floor((px + 0.5) / ov.sx)));
+          const idx = row + x;
+          let out = 0;
+          for (const name of map.layerOrder) {
+            if (!this.isLayerVisible(name)) continue;
+            const data = map.layers[name];
+            if (!data) continue;
+            const id = data[idx];
+            if (!id) continue;
+            const col = this._tileColor(map, id);
+            if (col) out = this._blendPacked(out, col);
+          }
+          buf[py * ov.ow + px] = out;
+        }
+      }
+    }
+    ov.ctx.putImageData(ov.imgData, 0, 0);
+  }
+
+  // Пересчитывает один пиксель обзорной карты по тем же правилам выборки,
+  // что и _rebuildOverview (центр пикселя → клетка карты).
+  _overviewPixelColor(map, ov, px, py) {
+    if (px < 0 || py < 0 || px >= ov.ow || py >= ov.oh) return 0;
+    let x, y;
+    if (ov.sx === 1 && ov.sy === 1) { x = px; y = py; }
+    else {
+      x = Math.min(map.W - 1, Math.max(0, Math.floor((px + 0.5) / ov.sx)));
+      y = Math.min(map.H - 1, Math.max(0, Math.floor((py + 0.5) / ov.sy)));
+    }
+    if (x < 0 || y < 0 || x >= map.W || y >= map.H) return 0;
+    return this._cellPackedColor(map, x, y);
+  }
+
+  // Точечная запись пикселя обзорной карты без пересборки всего ImageData.
+  // putImageData 1×1 заменяет пиксель целиком (включая альфу) и не зависит
+  // от composite-режима, поэтому полупрозрачные тайлы не накапливаются.
+  _paintOverviewPixel(ov, px, py, packed) {
+    if (px < 0 || py < 0 || px >= ov.ow || py >= ov.oh) return;
+    const p = packed >>> 0;
+    ov.buf[py * ov.ow + px] = p;
+    const d = ov.pixelData;
+    d[0] = p & 255;
+    d[1] = (p >>> 8) & 255;
+    d[2] = (p >>> 16) & 255;
+    d[3] = (p >>> 24) & 255;
+    ov.ctx.putImageData(ov.pixelImgData, px, py);
+  }
+
+  _ensureOverview(map) {
+    const W = map.W, H = map.H;
+    const scale = Math.min(1, MAX_OVERVIEW_DIM / Math.max(W, H));
+    const ow = Math.max(1, Math.round(W * scale));
+    const oh = Math.max(1, Math.round(H * scale));
+    let ov = this._overview;
+    if (!ov || ov.W !== W || ov.H !== H || ov.ow !== ow || ov.oh !== oh || ov.map !== map) {
+      const canvas = document.createElement('canvas');
+      canvas.width = ow;
+      canvas.height = oh;
+      const ctx = canvas.getContext('2d');
+      const imgData = ctx.createImageData(ow, oh);
+      const pixelImgData = ctx.createImageData(1, 1);
+      ov = this._overview = {
+        canvas, ctx, imgData, buf: new Uint32Array(imgData.data.buffer),
+        pixelImgData, pixelData: pixelImgData.data,
+        scale, sx: ow / W, sy: oh / H, ow, oh, W, H, map
+      };
+      this._overviewDirty = true;
+      this._overviewDirtyCells.clear();
+    }
+    if (this._overviewDirty) {
+      this._rebuildOverview(map, ov);
+      this._overviewDirty = false;
+      this._overviewDirtyCells.clear();
+    } else if (this._overviewDirtyCells.size) {
+      const touched = new Set();
+      for (const idx of this._overviewDirtyCells) {
+        const x = idx % W, y = (idx / W) | 0;
+        if (x < 0 || y < 0 || x >= W || y >= H) continue;
+        // Клетка карты → пиксель обзорной карты (для scale=1 это сама клетка).
+        const px = Math.min(ow - 1, Math.max(0, Math.floor((x + 0.5) * ov.sx)));
+        const py = Math.min(oh - 1, Math.max(0, Math.floor((y + 0.5) * ov.sy)));
+        const pidx = py * ow + px;
+        if (touched.has(pidx)) continue;
+        touched.add(pidx);
+        this._paintOverviewPixel(ov, px, py, this._overviewPixelColor(map, ov, px, py));
+      }
+      this._overviewDirtyCells.clear();
+    }
+    return ov.canvas;
+  }
+
+  _cacheGet(cache, key) {
+    const c = cache.map.get(key);
+    if (!c) return null;
+    cache.map.delete(key);
+    cache.map.set(key, c);
+    return c;
+  }
+
+  _cachePut(cache, key, c) {
+    if (cache.map.has(key)) cache.map.delete(key);
+    cache.map.set(key, c);
+    while (cache.map.size > cache.max) {
+      const oldest = cache.map.keys().next().value;
+      if (oldest === undefined) break;
+      cache.map.delete(oldest);
+    }
+  }
+
+  _chunkBytesFor(map, level) {
+    const cache = this._caches[level];
+    const s = cache.scale;
+    const cw = Math.min(CHUNK, map.W);
+    const ch = Math.min(CHUNK, map.H);
+    const pxW = Math.max(1, Math.round(cw * map.tw * s));
+    const pxH = Math.max(1, Math.round(ch * map.th * s));
+    return pxW * pxH * 4;
+  }
+
+  // Лимиты LRU-кэшей задаются бюджетом памяти под чанки: чем крупнее
+  // тайлы/карта, тем меньше чанков одновременно держим.
+  _ensureCacheLimits(map) {
+    const key = map.W + 'x' + map.H + ':' + map.tw + 'x' + map.th;
+    if (this._cacheLimitsKey === key) return;
+    this._cacheLimitsKey = key;
+    for (const level of ['full', 'half', 'quarter']) {
+      const cache = this._caches[level];
+      const lim = LOD_LIMITS[level];
+      const budget = LOD_IS_LOW_POWER ? lim.mobileBytes : lim.bytes;
+      const bytes = this._chunkBytesFor(map, level);
+      cache.max = Math.max(4, Math.min(256, Math.floor(budget / Math.max(1, bytes))));
+    }
+  }
+
+  // Оценка нагрузки карты: случайная выборка клеток показывает среднее
+  // число непустых слоёв на клетку (сколько drawImage реально нужно).
+  _ensureLoadProfile(map) {
+    const order = map.layerOrder || [];
+    let visKey = '';
+    let visibleLayers = 0;
+    for (const name of order) {
+      const v = this.isLayerVisible(name);
+      visKey += v ? '1' : '0';
+      if (v) visibleLayers++;
+    }
+    const orderKey = order.join('|');
+    const p = this._loadProfile;
+    if (p && p.map === map && p.w === map.W && p.h === map.H &&
+        p.orderKey === orderKey && p.visKey === visKey) return p;
+    const totalCells = map.W * map.H;
+    let filled = 0, n = 0;
+    if (totalCells > 0 && visibleLayers > 0) {
+      const layers = [];
+      for (const name of order) {
+        if (!this.isLayerVisible(name)) continue;
+        const data = map.layers[name];
+        if (data) layers.push(data);
+      }
+      const samples = Math.min(OVERVIEW_SAMPLE_COUNT, totalCells);
+      let seed = 0x9e3779b9;
+      for (let i = 0; i < samples; i++) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        const idx = seed % totalCells;
+        n++;
+        for (let k = 0; k < layers.length; k++) {
+          if (layers[k][idx]) filled++;
+        }
+      }
+    }
+    const profile = {
+      map, w: map.W, h: map.H, orderKey, visKey,
+      totalCells, visibleLayers, avgLayers: n ? filled / n : 0
+    };
+    this._loadProfile = profile;
+    return profile;
+  }
+
+  _chooseLod(map, r, cx0, cy0, cx1, cy1) {
+    const nx = Math.max(0, cx1 - cx0 + 1);
+    const ny = Math.max(0, cy1 - cy0 + 1);
+    const nChunks = nx * ny;
+    if (!nChunks) {
+      return { level: 'full', overview: false, chunks: 0, ops: 0, bytes: 0 };
+    }
+    const prof = this._ensureLoadProfile(map);
+    const viewPxW = Math.min(map.W * map.tw, r.width / this.view.zoom);
+    const viewPxH = Math.min(map.H * map.th, r.height / this.view.zoom);
+    const visibleTiles = Math.max(0, (viewPxW / map.tw) * (viewPxH / map.th));
+    const ops = visibleTiles * prof.avgLayers;
+    for (const level of ['full', 'half', 'quarter']) {
+      const cache = this._caches[level];
+      const lim = LOD_LIMITS[level];
+      const opsBudget = LOD_IS_LOW_POWER ? lim.mobileOps : lim.ops;
+      const bytes = nChunks * this._chunkBytesFor(map, level);
+      if (nChunks <= cache.max && ops <= opsBudget) {
+        return { level, overview: false, chunks: nChunks, ops, bytes };
+      }
+    }
+    return { level: 'overview', overview: true, chunks: nChunks, ops, bytes: 0 };
+  }
+
+  getChunk(cx, cy, level) {
+    const cache = this._caches[level] || this._caches.full;
     const key = cx + ',' + cy;
-    let c = this.chunkCache.get(key);
+    let c = this._cacheGet(cache, key);
     if (c) return c;
     const map = this.getMap();
+    if (!map) return null;
     const cw = Math.min(CHUNK, map.W - cx * CHUNK);
     const ch = Math.min(CHUNK, map.H - cy * CHUNK);
+    if (cw <= 0 || ch <= 0) return null;
+    const buildStart = performance.now();
+    let drawn = 0;
+    const s = cache.scale;
+    const cwPx = Math.max(1, Math.round(cw * map.tw * s));
+    const chPx = Math.max(1, Math.round(ch * map.th * s));
     c = document.createElement('canvas');
-    c.width = cw * map.tw;
-    c.height = ch * map.th;
+    c.width = cwPx;
+    c.height = chPx;
     const g = c.getContext('2d');
-    g.imageSmoothingEnabled = false;
+    g.imageSmoothingEnabled = s < 1;
+    if (s < 1) g.imageSmoothingQuality = 'low';
+    g.scale(cwPx / (cw * map.tw), chPx / (ch * map.th));
     const baseX = cx * CHUNK;
     const baseY = cy * CHUNK;
     for (const name of map.layerOrder) {
       if (!this.isLayerVisible(name)) continue;
       const data = map.layers[name];
+      if (!data) continue;
       for (let y = 0; y < ch; y++) {
         const rowOff = (baseY + y) * map.W;
         for (let x = 0; x < cw; x++) {
           const id = data[rowOff + baseX + x];
-          if (id) this.drawTileTo(g, x, y, id, map.tw, map.th);
+          if (!id) continue;
+          const ts = this.findTileset(id);
+          if (!ts || !ts.image) continue;
+          const localID = id - ts.firstgid;
+          const col = localID % ts.columns;
+          const row = Math.floor(localID / ts.columns);
+          g.drawImage(ts.image,
+            col * ts.tileW, row * ts.tileH, ts.tileW, ts.tileH,
+            x * map.tw, y * map.th, map.tw, map.th);
+          drawn++;
         }
       }
     }
-    this.chunkCache.set(key, c);
+    this._cachePut(cache, key, c);
+    if (this._frameBuild) {
+      this._frameBuild.chunks++;
+      this._frameBuild.tiles += drawn;
+      this._frameBuild.ms += performance.now() - buildStart;
+    }
     return c;
   }
 
@@ -180,6 +680,7 @@ class Renderer {
   }
 
   render() {
+    if (this.suspended) return;
     const now = performance.now();
     if (this.targetFps > 0 && this.targetFps < 999) {
       const interval = 1000 / this.targetFps;
@@ -200,16 +701,24 @@ class Renderer {
   }
 
   _doRender() {
+    if (this.suspended) return;
+    const renderStart = performance.now();
     const map = this.getMap();
     const r = this.wrap.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
     const ctx = this.ctx;
+    this._frameBuild = { chunks: 0, tiles: 0, ms: 0 };
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = this.bgColor;
     ctx.fillRect(0, 0, r.width, r.height);
 
-    if (!map) { this._tickFps(); return; }
+    if (!map) {
+      this.lastLod = null;
+      this.lastRenderStats = { ms: performance.now() - renderStart, buildMs: 0, builtChunks: 0, tiles: 0, lod: 'none', chunks: 0 };
+      this._tickFps();
+      return;
+    }
 
     ctx.save();
     ctx.translate(this.view.x, this.view.y);
@@ -232,10 +741,26 @@ class Renderer {
     const cx1 = Math.min(chunksX - 1, Math.floor(mapPxX1 / (CHUNK * tw)));
     const cy1 = Math.min(chunksY - 1, Math.floor(mapPxY1 / (CHUNK * th)));
 
-    for (let cy = cy0; cy <= cy1; cy++) {
-      for (let cx = cx0; cx <= cx1; cx++) {
-        const c = this.getChunk(cx, cy);
-        ctx.drawImage(c, cx * CHUNK * tw, cy * CHUNK * th);
+    this._ensureCacheLimits(map);
+    const lod = this._chooseLod(map, r, cx0, cy0, cx1, cy1);
+    this.lastLod = lod;
+    if (lod.overview) {
+      const ov = this._ensureOverview(map);
+      if (ov) {
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(ov, 0, 0, ov.width, ov.height, 0, 0, map.W * tw, map.H * th);
+      }
+      ctx.imageSmoothingEnabled = false;
+    } else {
+      const level = lod.level;
+      for (let cy = cy0; cy <= cy1; cy++) {
+        for (let cx = cx0; cx <= cx1; cx++) {
+          const c = this.getChunk(cx, cy, level);
+          if (!c) continue;
+          const cw = Math.min(CHUNK, map.W - cx * CHUNK);
+          const ch = Math.min(CHUNK, map.H - cy * CHUNK);
+          ctx.drawImage(c, cx * CHUNK * tw, cy * CHUNK * th, cw * tw, ch * th);
+        }
       }
     }
 
@@ -469,6 +994,13 @@ class Renderer {
     }
 
     ctx.restore();
+    const fb = this._frameBuild;
+    this.lastRenderStats = {
+      ms: performance.now() - renderStart,
+      buildMs: fb.ms, builtChunks: fb.chunks, tiles: fb.tiles,
+      lod: lod.level, chunks: lod.chunks,
+      bytes: lod.bytes, ops: Math.round(lod.ops || 0)
+    };
     this._tickFps();
   }
 
@@ -498,7 +1030,9 @@ class Renderer {
     if (now - this._fps.last >= 500) {
       const fps = Math.round(this._fps.frames * 1000 / (now - this._fps.last));
       this._fps.frames = 0; this._fps.last = now;
-      if (this.onFps) this.onFps(fps, this.chunkCache.size);
+      let chunks = 0;
+      for (const k in this._caches) chunks += this._caches[k].map.size;
+      if (this.onFps) this.onFps(fps, chunks);
     }
   }
 }

@@ -166,17 +166,17 @@
     list.innerHTML = '';
     const map = App.mapModel;
     const order = (map && map.layerOrder) ? map.layerOrder : [];
-    for (const ln of order) {
+    order.forEach((ln, idx) => {
       const lbl = document.createElement('label');
       const cb = document.createElement('input');
       cb.type = 'checkbox';
       cb.value = ln;
       cb.checked = true;
       const span = document.createElement('span');
-      span.textContent = ln;
+      span.textContent = ln + ' [' + idx + ']';
       lbl.append(cb, span);
       list.appendChild(lbl);
-    }
+    });
   }
 
   function refreshPreviewFromControls() {

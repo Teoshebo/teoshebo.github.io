@@ -27,6 +27,8 @@ App.startPick = function(mode) {
   App.ensureAtlasesVisible();
   let label;
   if (mode.kind === 'edge') label = 'Pick tile for ' + mode.role;
+  else if (mode.kind === 'edgeVariant') label = 'Pick variant tile for ' + mode.role;
+  else if (mode.kind === 'cell') label = 'Pick tile for ' + mode.cell;
   else if (mode.kind === 'solid') label = 'Pick solid tile';
   if (App.pickBannerTextEl) App.pickBannerTextEl.textContent = label + ' · click tile · click again to clear';
   if (App.pickBannerEl) App.pickBannerEl.classList.remove('hidden');
@@ -50,6 +52,18 @@ App.applyPick = function(globalID) {
   if (App.pickMode.kind === 'edge') {
     if (t.edges[App.pickMode.role] === globalID) t.edges[App.pickMode.role] = 0;
     else t.edges[App.pickMode.role] = globalID;
+  } else if (App.pickMode.kind === 'edgeVariant') {
+    const role = App.pickMode.role;
+    if (!t.edgeVariants) t.edgeVariants = {};
+    const arr = t.edgeVariants[role] || (t.edgeVariants[role] = []);
+    const idx = arr.findIndex(v => Number(v.tileID) === Number(globalID));
+    if (idx >= 0) arr.splice(idx, 1);
+    else arr.push({ tileID: globalID, weight: 1 });
+  } else if (App.pickMode.kind === 'cell') {
+    const key = App.pickMode.cell;
+    if (!t[key]) t[key] = { tileID: 0, chance: key === 'cell23' ? 50 : 5 };
+    if (Number(t[key].tileID) === Number(globalID)) t[key].tileID = 0;
+    else t[key].tileID = globalID;
   } else if (App.pickMode.kind === 'solid') {
     const idx = t.solids.findIndex(s => s.tileID === globalID);
     if (idx >= 0) t.solids.splice(idx, 1);
@@ -100,7 +114,7 @@ App.pickWeightedSolid = function(type) {
 };
 
 App.brushCells = function(cx, cy) {
-  const size = App.brushSettings.size || 0;
+  const size = Math.max(1, parseInt(App.brushSettings.size, 10) || 1);
   if (size <= 1) return [[cx, cy]];
   const shape = App.brushSettings.shape;
   const start = -Math.floor(size / 2);
@@ -152,6 +166,20 @@ App.updateTNSEdgesAround = function(tx, ty) {
       if (nx < 0 || ny < 0 || nx >= App.mapModel.W || ny >= App.mapModel.H) continue;
       const idx = ny * App.mapModel.W + nx;
 
+      if (typeof App.generator.resolveCell === 'function') {
+        const res = App.generator.resolveCell(nx, ny);
+        const targetData = App.mapModel.layers[res.layer];
+        if (!targetData) continue;
+        const before = targetData[idx];
+        const after = res.tile;
+        if (before !== after) {
+          targetData[idx] = after;
+          App.recordChange(res.layer, idx, before, after);
+          App.renderer.invalidateCell(nx, ny);
+        }
+        continue;
+      }
+
       const best = App.generator.pickDominant(nx, ny);
       const self = App.generator.typeAt(nx, ny);
       const targetType = (best && best.type) ? best.type : self;
@@ -169,6 +197,152 @@ App.updateTNSEdgesAround = function(tx, ty) {
       }
     }
   }
+};
+
+// Возвращает на слой Ground обычный solid там, где из старых сохранений
+// остались edge/decor-тайлы TNSv2 (Hole 19, диагональные edge 20/24): на Ground
+// им не место — Hole/Decor/диагональные края рисуются на Items0 через resolveCell.
+// Возвращает список изменений; onEach вызывается для каждого изменения
+// (чтобы записать его в undo/stroke).
+App.settleTnsSolidsRect = function(x0, y0, x1, y1, onEach) {
+  const map = App.mapModel, model = App.typesModel, TNS = RW.TNS;
+  const changes = [];
+  if (!map || !model || !TNS || !map.layers.Ground) return changes;
+  const W = map.W, H = map.H, data = map.layers.Ground;
+  const minX = Math.max(0, Math.min(x0, x1));
+  const maxX = Math.min(W - 1, Math.max(x0, x1));
+  const minY = Math.max(0, Math.min(y0, y1));
+  const maxY = Math.min(H - 1, Math.max(y0, y1));
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      const idx = y * W + x;
+      const before = data[idx];
+      if (!before) continue;
+      const type = model.findBySolid(before);
+      if (!type) continue;
+      const stale = [type.cell19, type.cell20, type.cell24]
+        .some(c => c && Number(c.tileID) === before);
+      if (!stale) continue;
+      let after = TNS.resolveSolidVariant(type, x, y, before);
+      if (!after) after = before;
+      if (after === before) continue;
+      data[idx] = after;
+      const ch = { idx, before, after };
+      changes.push(ch);
+      if (typeof onEach === 'function') onEach(ch);
+      if (App.renderer) App.renderer.invalidateCell(x, y);
+    }
+  }
+  return changes;
+};
+
+// Миграция карты при загрузке (без undo): чистит старые edge/decor-тайлы TNSv2
+// с Ground → обычный солид, пересчитывает Items0 в окрестности 3×3 и точечно
+// заменяет старые outer-corner края на диагональные edge-тайлы 20/24 там, где
+// по новой логике стоят два противоположных диагональных солида.
+App.migrateTnsGroundExtras = function() {
+  const map = App.mapModel, model = App.typesModel, TNS = RW.TNS;
+  if (!map || !model || !TNS || !map.layers.Ground) return 0;
+  const W = map.W, H = map.H, ground = map.layers.Ground;
+  const generator = App.generator;
+  const changed = [];
+  for (let idx = 0; idx < ground.length; idx++) {
+    const before = ground[idx];
+    if (!before) continue;
+    const type = model.findBySolid(before);
+    if (!type) continue;
+    const stale = [type.cell19, type.cell20, type.cell24]
+      .some(c => c && Number(c.tileID) === before);
+    if (!stale) continue;
+    const x = idx % W, y = (idx / W) | 0;
+    const after = TNS.resolveSolidVariant(type, x, y, before);
+    if (!after || after === before) continue;
+    ground[idx] = after;
+    changed.push([x, y]);
+  }
+  // 1) Items0/edgeLayer в окрестности 3×3 восстановленных клеток
+  if (changed.length && generator && typeof generator.resolveCell === 'function') {
+    const visited = new Set();
+    for (const [cx, cy] of changed) {
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = cx + dx, ny = cy + dy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const key = ny * W + nx;
+        if (visited.has(key)) continue;
+        visited.add(key);
+        const res = generator.resolveCell(nx, ny);
+        const data = map.layers[res.layer];
+        if (data) data[key] = res.tile;
+      }
+    }
+  }
+  // 2) старые outer-corner края на месте диагональной пары → cell20/cell24
+  let diagFixed = 0;
+  if (generator && typeof generator.resolveCell === 'function') {
+    for (const t of model.types) {
+      const d20 = Number(t.cell20 && t.cell20.tileID) || 0;
+      const d24 = Number(t.cell24 && t.cell24.tileID) || 0;
+      if (!d20 && !d24) continue;
+      const layerName = t.edgeLayer || 'Items0';
+      const layerData = map.layers[layerName];
+      if (!layerData) continue;
+      const cand = new Set();
+      if (t.edges) for (const r in t.edges) { const id = Number(t.edges[r]) || 0; if (id) cand.add(id); }
+      if (t.edgeVariants) for (const r in t.edgeVariants) {
+        for (const v of (t.edgeVariants[r] || [])) { const id = Number(v && v.tileID) || 0; if (id) cand.add(id); }
+      }
+      if (!cand.size) continue;
+      for (let idx = 0; idx < layerData.length; idx++) {
+        const before = layerData[idx];
+        if (!before || !cand.has(before)) continue;
+        const x = idx % W, y = (idx / W) | 0;
+        const res = generator.resolveCell(x, y);
+        if (!res || res.layer !== layerName) continue;
+        const after = res.tile;
+        if (after !== before && (after === d20 || after === d24)) {
+          layerData[idx] = after;
+          diagFixed++;
+        }
+      }
+    }
+  }
+  // 3) клетки-«дырки»: Ground не солид типа T, но все 4 квадранта маски закрыты T
+  // → Hole (cell19) на слой краёв (Items0). Заполняем только пустые клетки или
+  // старые edge/диагональные тайлы этого же типа, чтобы не затирать ручные тайлы.
+  let holeFixed = 0;
+  if (generator && typeof generator.resolveCell === 'function') {
+    for (const t of model.types) {
+      const hole = Number(t.cell19 && t.cell19.tileID) || 0;
+      if (!hole) continue;
+      const layerName = t.edgeLayer || 'Items0';
+      const layerData = map.layers[layerName];
+      if (!layerData) continue;
+      const own = new Set([hole]);
+      if (t.edges) for (const r in t.edges) { const id = Number(t.edges[r]) || 0; if (id) own.add(id); }
+      if (t.edgeVariants) for (const r in t.edgeVariants) {
+        for (const v of (t.edgeVariants[r] || [])) { const id = Number(v && v.tileID) || 0; if (id) own.add(id); }
+      }
+      if (t.cell20) { const id = Number(t.cell20.tileID) || 0; if (id) own.add(id); }
+      if (t.cell24) { const id = Number(t.cell24.tileID) || 0; if (id) own.add(id); }
+      const solid = new Set((t.solids || []).map(s => Number(s.tileID)));
+      for (let idx = 0; idx < ground.length; idx++) {
+        const gid = ground[idx];
+        if (gid && solid.has(gid)) continue;
+        const cur = layerData[idx];
+        if (cur && !own.has(cur)) continue;
+        if (cur === hole) continue;
+        const x = idx % W, y = (idx / W) | 0;
+        const res = generator.resolveCell(x, y);
+        if (!res || res.tile !== hole || res.layer !== layerName) continue;
+        layerData[idx] = hole;
+        holeFixed++;
+      }
+    }
+  }
+  if ((changed.length || diagFixed || holeFixed) && App.renderer && typeof App.renderer.invalidate === 'function') {
+    App.renderer.invalidate();
+  }
+  return changed.length + diagFixed + holeFixed;
 };
 
 App.paintBrushCells = function(cx, cy, tileFn) {
@@ -438,7 +612,7 @@ App.finalizeClassicForStroke = function() {
 App.finalizeAutotileForStroke = function() {
   if (!App.generator || !App.strokeBound) return;
   const b = App.strokeBound;
-  const pad = 1 + (App.brushSettings.size || 0);
+  const pad = 1 + Math.max(1, parseInt(App.brushSettings.size, 10) || 1);
   const changes = App.generator.generateRect(b.x0 - pad, b.y0 - pad, b.x1 + pad, b.y1 + pad);
   if (!changes.length) return;
   for (const c of changes) {
@@ -454,6 +628,15 @@ App.endStroke = function() {
     return;
   }
   const map = App.mapModel;
+
+  // TNSv2: перед фиксацией штриха чистим затронутую область Ground от старых
+  // edge/decor-тайлов (Hole 19, диагонали 20/24) — им место на Items0.
+  if (App.strokeBound && typeof App.settleTnsSolidsRect === 'function') {
+    const sb = App.strokeBound;
+    App.settleTnsSolidsRect(sb.x0 - 1, sb.y0 - 1, sb.x1 + 1, sb.y1 + 1, (ch) => {
+      App.recordChange('Ground', ch.idx, ch.before, ch.after);
+    });
+  }
 
   const activeType = App.typesModel.get(App.activeTypeId);
   let isVoid = false;
@@ -572,6 +755,13 @@ App.floodFill = function(tx, ty, newTile) {
       if (x < minX) minX = x; if (x > maxX) maxX = x;
       if (y < minY) minY = y; if (y > maxY) maxY = y;
     }
+    if (App.activeLayer === 'Ground' && typeof App.settleTnsSolidsRect === 'function') {
+      const extra = App.settleTnsSolidsRect(minX - 1, minY - 1, maxX + 1, maxY + 1);
+      for (const ch of extra) {
+        const ex = changes.find(c => c.idx === ch.idx);
+        if (ex) ex.after = ch.after; else changes.push(ch);
+      }
+    }
     App.renderer.invalidateRange(minX, minY, maxX, maxY);
     map.undoStack.push({ layer: App.activeLayer, changes });
     if (map.undoStack.length > 50) map.undoStack.shift();
@@ -615,6 +805,13 @@ App.floodFill = function(tx, ty, newTile) {
     if (x < minX) minX = x; if (x > maxX) maxX = x;
     if (y < minY) minY = y; if (y > maxY) maxY = y;
   }
+  if (App.activeLayer === 'Ground' && typeof App.settleTnsSolidsRect === 'function') {
+    const extra = App.settleTnsSolidsRect(minX - 1, minY - 1, maxX + 1, maxY + 1);
+    for (const ch of extra) {
+      const ex = changes.find(c => c.idx === ch.idx);
+      if (ex) ex.after = ch.after; else changes.push(ch);
+    }
+  }
   App.renderer.invalidateRange(minX, minY, maxX, maxY);
   map.undoStack.push({ layer: App.activeLayer, changes });
   if (map.undoStack.length > 50) map.undoStack.shift();
@@ -631,6 +828,13 @@ App.runFloodDominant = function() {
   if (!changes.length) { if (App.statusEl) App.statusEl.textContent = 'FLOOD: nothing to change'; return; }
   const data = App.mapModel.layers.Ground;
   for (const c of changes) data[c.idx] = c.after;
+  if (typeof App.settleTnsSolidsRect === 'function') {
+    const extra = App.settleTnsSolidsRect(0, 0, App.mapModel.W - 1, App.mapModel.H - 1);
+    for (const ch of extra) {
+      const ex = changes.find(c => c.idx === ch.idx);
+      if (ex) ex.after = ch.after; else changes.push(ch);
+    }
+  }
   App.renderer.invalidate();
   App.mapModel.undoStack.push({ layer: 'Ground', changes });
   if (App.mapModel.undoStack.length > 50) App.mapModel.undoStack.shift();
@@ -658,6 +862,13 @@ App.applyRect = function(x0, y0, x1, y1, tileFn) {
       if (before === v) continue;
       data[i] = v;
       changes.push({ idx: i, before, after: v });
+    }
+  }
+  if (App.activeLayer === 'Ground' && typeof App.settleTnsSolidsRect === 'function') {
+    const extra = App.settleTnsSolidsRect(minX - 1, minY - 1, maxX + 1, maxY + 1);
+    for (const ch of extra) {
+      const ex = changes.find(c => c.idx === ch.idx);
+      if (ex) ex.after = ch.after; else changes.push(ch);
     }
   }
   if (!changes.length) return;
@@ -698,7 +909,12 @@ App.runAutotileDialog = function() {
   const x1 = sel ? (sel.x0 + sel.w - 1) : (App.mapModel.W - 1);
   const y1 = sel ? (sel.y0 + sel.h - 1) : (App.mapModel.H - 1);
 
-  const changes = App.generator.generateRect(x0, y0, x1, y1);
+  const changes = App.generator.generateRect(x0, y0, x1, y1).slice();
+  // TNSv2: обновляем шансовые варианты солидов (дыра/диагонали) на Ground.
+  if (App.mapModel.layers.Ground && typeof App.settleTnsSolidsRect === 'function') {
+    const extra = App.settleTnsSolidsRect(x0, y0, x1, y1);
+    for (const ch of extra) changes.push({ layer: 'Ground', idx: ch.idx, before: ch.before, after: ch.after });
+  }
   if (!changes.length) { if (App.statusEl) App.statusEl.textContent = 'Autotile: no changes'; return; }
 
   const grouped = {};
@@ -865,7 +1081,7 @@ App.invalidateEntry = function(entry) {
     if (!le.changes) continue;
     for (const c of le.changes) {
       const x = c.idx % App.mapModel.W, y = Math.floor(c.idx / App.mapModel.W);
-      App.renderer.chunkCache.delete(Math.floor(x/32) + ',' + Math.floor(y/32));
+      App.renderer.invalidateCell(x, y);
     }
   }
 };
@@ -891,6 +1107,37 @@ App.buildTnsMirrorMap = function(axis) {
       const from = Number(e[role]) || 0;
       const to = Number(e[table[role]]) || 0;
       if (from > 0 && to > 0 && from !== to && !out.has(from)) out.set(from, to);
+    }
+    // Варианты сторон (TNSv2): сопоставляем по порядку с вариантами
+    // противоположной роли, иначе — с основным тайлом роли.
+    const vars = t.edgeVariants || {};
+    for (const role in table) {
+      const opp = table[role];
+      const fromList = Array.isArray(vars[role]) ? vars[role] : [];
+      const toList = Array.isArray(vars[opp]) ? vars[opp] : [];
+      for (let i = 0; i < fromList.length; i++) {
+        const from = Number(fromList[i] && fromList[i].tileID) || 0;
+        if (!from) continue;
+        let to = toList[i] ? Number(toList[i].tileID) || 0 : 0;
+        if (!to) to = Number(e[opp]) || 0;
+        if (to > 0 && from !== to && !out.has(from)) out.set(from, to);
+      }
+      const oppList = Array.isArray(vars[opp]) ? vars[opp] : [];
+      for (let i = 0; i < oppList.length; i++) {
+        const from = Number(oppList[i] && oppList[i].tileID) || 0;
+        if (!from) continue;
+        let to = fromList[i] ? Number(fromList[i].tileID) || 0 : 0;
+        if (!to) to = Number(e[role]) || 0;
+        if (to > 0 && from !== to && !out.has(from)) out.set(from, to);
+      }
+    }
+    // Диагональные edge-тайлы 20 (NW–SE) и 24 (NE–SW) меняются местами
+    // при любом отражении.
+    const d20 = Number(t.cell20 && t.cell20.tileID) || 0;
+    const d24 = Number(t.cell24 && t.cell24.tileID) || 0;
+    if (d20 > 0 && d24 > 0 && d20 !== d24) {
+      if (!out.has(d20)) out.set(d20, d24);
+      if (!out.has(d24)) out.set(d24, d20);
     }
   }
   return out;
@@ -976,6 +1223,24 @@ App.mirrorMap = function(mode, layersToMirror) {
         existing.changes = Array.from(merged.values());
       } else {
         undoData.push({ layer: layerName, changes });
+      }
+    }
+    if (typeof App.settleTnsSolidsRect === 'function') {
+      const settleChanges = App.settleTnsSolidsRect(0, 0, W - 1, H - 1);
+      if (settleChanges.length) {
+        const existing = undoData.find(l => l.layer === 'Ground');
+        if (existing) {
+          const merged = new Map();
+          for (const c of existing.changes) merged.set(c.idx, c);
+          for (const c of settleChanges) {
+            const prev = merged.get(c.idx);
+            if (prev) merged.set(c.idx, { idx: c.idx, before: prev.before, after: c.after });
+            else merged.set(c.idx, c);
+          }
+          existing.changes = Array.from(merged.values());
+        } else {
+          undoData.push({ layer: 'Ground', changes: settleChanges });
+        }
       }
     }
   }

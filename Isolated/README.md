@@ -1,13 +1,13 @@
 # WebTiled
 
-**Редактор карт для Rusted Warfare · формат `.tmx` · Beta 0.10**
+**Редактор карт для Rusted Warfare · формат `.tmx` · Beta 0.10.1**
 
-[![Version](https://img.shields.io/badge/version-0.10--beta-8cf.svg)](#)
+[![Version](https://img.shields.io/badge/version-0.10.1--beta-8cf.svg)](#)
 [![Format](https://img.shields.io/badge/format-.tmx-orange.svg)](#)
 [![Language](https://img.shields.io/badge/lang-EN%20%7C%20RU%20%7C%20FA-blue.svg)](#)
 [![Discord](https://img.shields.io/badge/Discord-teoshebo-5865F2.svg)](https://discord.com/users/709138215935934525)
 
-**WebTiled** — браузерный редактор карт для **Rusted Warfare** (`.tmx`). Заменяет NotTiled и добавляет семантические *Types*, процедурный генератор, изометрический 3D-вид, склейку карт, референс-слой, направляющие, зеркалирование карты, TNS Duplicator, Atlas Builder и восстановление TNS из атласов 3×5.
+**WebTiled** — браузерный редактор карт для **Rusted Warfare** (`.tmx`). Заменяет NotTiled и добавляет семантические *Types*, процедурный генератор, изометрический 3D-вид, склейку карт, референс-слой, направляющие, зеркалирование карты, TNS Duplicator, Atlas Builder и восстановление TNS из атласов 3×5 и 4×6 (MiniTnSv2).
 
 > Вопросы и обратная связь: **teoshebo** в Discord — [discord.com/users/709138215935934525](https://discord.com/users/709138215935934525)
 
@@ -16,14 +16,20 @@
 
 ---
 
+## Что нового в 0.10.1
+
+- **Большие карты и условный LOD**: полноразмерный рендер остаётся для лёгких карт и комфортного зума; половинные/четвертные чанки и обзорная карта (1 px на клетку) включаются только при высокой нагрузке по памяти и числу отрисовок. Обзорная карта обновляется точечно, огромные карты не перегружают автосохранение.
+- **Автосохранение и логи**: открытая карта периодически сохраняется в `localStorage` и восстанавливается после перезагрузки; для слишком больших карт автосохранение пропускается без затирания старого сейва. Скрываемый лог сессии (`💬`) показывает все статусные сообщения поверх интерфейса, а его состояние «включён/выключен» запоминается в `localStorage`.
+- **MiniTnSv2 (4×6) и TYPES**: раскладка 4×6 (24 тайла, например `GrassAltv2.png`) определяется автоматически по тайлсету и поддерживается наравне с классической 3×5 — импорт/восстановление MiniTNS, генерация, reference-горы, зеркало, Merge и дублёр. В v2 четыре центральных солида, шансовые оверлеи на `Items0` — клетка 19 (Hole поверх солида Ground, приоритетнее декора) и клетка 23 (Decor), диагональные edge-тайлы 20 (NW–SE) и 24 (NE–SW) на `Items0` (соединяют солиды, касающиеся по диагонали; Ground сохраняет свой тайл), а также взвешенные варианты сторон N/E/S/W. Hole (19) дополнительно ставится детерминированно в клетку-зазор, где Ground не солид типа, но все 4 квадранта маски закрыты этим типом (Ground не меняется; старые карты дополняются при загрузке). Панель TYPES редактирует оба формата без переключения и показывает бейдж формата.
+- **Merge — порядок слоёв**: результат сохраняет порядок слоёв каждой исходной карты (топологическая сортировка), а в списке слоёв и Mirror показываются индексы `Имя [i]` без изменения имён в карте.
+- **Generator — горы**: диапазон ширины террас, детерминированное отклонение, «Изменение формы» и «Сдвиг формы»; параметры скрыты при выключенном флажке.
+- **ATLASES — обзор всех тайлсетов и AutoTNS**: все тайлсеты карты рендерятся компактной сеткой с отступом в один тайл, вписанной в квадрат минимального размера; тайлсеты вне viewport не рендерятся, hover показывает имя тайлсета в верхнем селекторе, отдаление — до `0.125×`. Кнопка `⚡ AutoTNS` (только при `Edit`) создаёт TNS v1 (3×5, 15 тайлов) или v2 (4×6, 24 тайла) для активного тайлсета; `Insert PNG` при выключенном `Edit` скрыта.
+- **UI**: плавное сворачивание нижней панели, скрытие нижней панели на старте, Mirror одним окном с превью и режимами `h_rev` / `v_rev`, сохранение размера/формы кисти, нативные диалоги и фарси-переводы служебных строк.
+- **Save и Utils**: `.rwmod` содержит скриншот `_map.png`; «Сохранить TMX» сохраняет обычный TMX с TNS и проектными данными, а чистый экспорт с удалением TNS остался в `Utils → Export (clean TMX)` с подтверждением; `Save Preview` из Utils убран.
+
 ## Что нового в 0.10
 
 - **Персидский интерфейс (فارسی)**: перевод всех панелей, модальных окон, подсказок, статусов и документации; RTL-вёрстка, шрифт Vazirmatn, переключение языка в настройках.
-- **Окно сохранения**: `Save` / `Сохранить` и `Ctrl+S` открывают небольшое окно с тремя вариантами — «Сохранить как rwmod» (проект `.rwmod`), «Сохранить TMX» (просто карта) и «Сохранить _map.png» (скриншот 500×500).
-- **Восстановление TNS**: при открытии карты без `types_config` (или с пустым) типы TNS восстанавливаются из атласов 3×5 по `minitns.ini`; в TYPES есть ручная кнопка «↺ Восстановить TNS».
-- **Export в Utils**: чистый экспорт TMX перенесён в окно `Utils` и требует подтверждения.
-- **Зеркало карты и края TNS**: направленные edge-тайлы (включая `large-rock` и края без solid) заменяются на противоположные по оси отражения.
-- **Стартовый экран и топбар**: три равноправных кнопки на старте (`Создать новую карту`, `Загрузить проект`, `Склеить карты`), кнопка `Merge` перед сохранением.
 
 ---
 
@@ -46,14 +52,14 @@
 2. Нажми **📂 Открыть** или перетащи `.tmx` / `.rwmod` / `.zip` на полотно (или создай новую карту на стартовом экране).
 3. Рисуй карту, используя панели ATLASES, TYPES, GENERATOR, 3D.
 4. Для служебных операций открой **Утилиты** на левой панели.
-5. Сохрани проект кнопкой **💾 Сохранить** — выбери `.rwmod`, чистый TMX или `_map.png`.
+5. Сохрани проект кнопкой **💾 Сохранить** — выбери `.rwmod`, обычный TMX (с TNS и данными проекта) или `_map.png`.
 
 ---
 
 ## Ключевые возможности
 
 - **Types** — семантический автотайл по приоритетам: Solids, Edges, Inner corners.
-- **TNS** — приоритеты, роли краёв, дублёр яркости, импорт MiniTNS, библиотека и восстановление из 3×5 атласов.
+- **TNS** — приоритеты, роли краёв, дублёр яркости, импорт MiniTNS (3×5 и 4×6), библиотека и восстановление из атласов 3×5 и 4×6.
 - **Generator** — heightmap, шум, симметрия, реки, auto points, reference PNG → TNS/горы.
 - **3D-вид** — изометрический предпросмотр с экспортом PNG и маркерами.
 - **Merge / Map Mirror** — склейка нескольких карт и зеркалирование с учётом edge-тайлов TNS.
@@ -89,14 +95,14 @@
 - Формат карты: `.tmx` для Rusted Warfare; проект — `.rwmod` (ZIP с TMX, свойствами, библиотекой, атласами и PNG-превью).
 - Слои: `Ground`, `Items0`, `Units`, `Items1`, `Items2`, `Items`, далее при наличии.
 - `GUIDES` и `Reference` не сохраняются в `.tmx` и не попадают в PNG-экспорт.
-- Автосохранения нет. Несохранённые изменения теряются при перезагрузке.
-- Склейка карт заменяет текущую карту без undo.
+- Автосохранение хранится в `localStorage` как страховка от случайного закрытия; для огромных карт (свыше 12 млн клеток или 4 млн символов `rawXml`) оно пропускается без затирания старого сейва. Для надёжного хранения используй `Save → Сохранить как rwmod`.
+- Склейка карт сохраняет порядок слоёв каждой карты и заменяет текущую карту без undo.
 - Чистый экспорт TMX (`Utils → Экспорт (чистый TMX)`) удаляет `types_config`, `webtiled_library`, `webtiled_atlases` и другие `webtiled_*` свойства.
 
 ---
 
 ## English summary
 
-**WebTiled** is a browser-based map editor for **Rusted Warfare** (`.tmx`). Version **0.10 beta** adds a Persian (فارسی) interface and documentation with full RTL layout and the Vazirmatn font, alongside English and Russian. It includes semantic *Types*, TNS duplicator and automatic TNS restoration from 3×5 atlases, a reference-to-TNS procedural generator with layered mountains, a save dialog (`.rwmod` project / clean TMX / 500×500 PNG), Utils-only clean export with confirmation, map merging, a selection structure library, 3D view, Atlas Builder and map mirroring that flips directional TNS edge tiles.
+**WebTiled** is a browser-based map editor for **Rusted Warfare** (`.tmx`). Version **0.10.1 beta** adds load-aware LOD for very large maps (full/half/quarter chunks or a 1 px-per-cell overview only under heavy load), autosave to `localStorage` with size-safe skipping for huge maps, a hideable session log whose on/off state persists in `localStorage`, layer-order-preserving Merge with `Name [index]` labels, Generator terrace width/shape controls, smooth bottom-panel collapse, a Mirror dialog with previews, MiniTnSv2 4×6 TNS support alongside the classic 3×5 layout with a unified TYPES panel, and the Persian (فارسی) interface and documentation with RTL layout and the Vazirmatn font alongside English and Russian. It includes semantic *Types*, TNS duplicator and automatic TNS restoration from 3×5 and 4×6 atlases, a reference-to-TNS procedural generator with layered mountains, a save dialog (`.rwmod` project / clean TMX / 500×500 PNG), Utils-only clean export with confirmation, a selection structure library, 3D view and Atlas Builder.
 
 Documentation: **WebTiledDoc.html** — EN / RU / FA.

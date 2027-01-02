@@ -14,7 +14,7 @@
   App.typesModel = new RW.TypesModel(); App.typesPanel = null;
   App.generator = null; App.activeTypeId = null; App.activeTool = 'pan';
   App.activeLayer = null; App.brushGroup = [];
-  App.brushSettings = { size: 0, shape: 'square' };
+  App.brushSettings = { size: 1, shape: 'square' };
   App.activeClassicTerrain = null;
   App.classicMaskCache = new Map(); App.classicEmptyCache = new Map();
   App.pickMode = null; App.drag = { active: false, x: 0, y: 0 };
@@ -184,7 +184,7 @@
       'settings.apply':'APPLY','settings.cancel':'CANCEL','settings.close':'Close',
       'ref.title':'REFERENCE','ref.status':'Status','ref.pick':'Choose file','ref.clear':'Remove',
       'ref.opacity':'Opacity','ref.underlay':'Place under map (else overlay)',
-      'ref.hint':'Reference is not saved into .tmx and not included in Save Preview. Chrome/Edge remember the file path between sessions.'
+      'ref.hint':'Reference is not saved into .tmx and not included in Save _map.png. Chrome/Edge remember the file path between sessions.'
     },
     ru: {
       'title':'WebTiled','btn.new':'Новый','btn.open':'Открыть','btn.save':'Сохранить','btn.export':'Экспорт','btn.resize':'Размер',
@@ -198,7 +198,7 @@
       'settings.apply':'ПРИМЕНИТЬ','settings.cancel':'ОТМЕНА','settings.close':'Закрыть',
       'ref.title':'РЕФЕРЕНС','ref.status':'Статус','ref.pick':'Выбрать файл','ref.clear':'Удалить',
       'ref.opacity':'Прозрачность','ref.underlay':'Под карту (иначе поверх)',
-      'ref.hint':'Референс не сохраняется в .tmx и не попадает в Скриншот. Chrome/Edge запоминают путь между сессиями.'
+      'ref.hint':'Референс не сохраняется в .tmx и не попадает в _map.png. Chrome/Edge запоминают путь между сессиями.'
     },
     fa: {
       'title':'WebTiled','btn.new':'جدید','btn.open':'باز کردن','btn.save':'ذخیره','btn.export':'خروجی','btn.resize':'اندازه',
@@ -545,10 +545,19 @@
 
   // INIT FROM PARSED
   App.initFromParsed = async function(parsed, filename) {
+    const profT0 = performance.now();
+    const prof = {};
+    const mark = (name) => { prof[name] = Math.round((performance.now() - profT0) * 10) / 10; };
+    if (App.renderer && typeof App.renderer.destroy === 'function') {
+      try { App.renderer.destroy(); } catch (_) {}
+    }
     App.mapModel = new RW.MapModel(parsed);
     App.setMapUIState(true);
     App._markersCache = null;
-    App.renderer = new RW.Renderer(App.cv, () => App.mapModel);
+    App._initProfile = prof;
+    // Первый render() откладываем до fitView(), чтобы не строить кэш чанков
+    // для старого размера/вьюпорта во время инициализации больших карт.
+    App.renderer = new RW.Renderer(App.cv, () => App.mapModel, { suspendRender: true });
 
     App.renderer.targetFps = App.mobile.isMobile() ? 60 : 0;
     App.renderer.layerVisibility = {};
@@ -605,6 +614,7 @@
         App.activeTypeId = App.typesModel.types[0].id;
       }
     }
+    mark('tns');
 
     // Библиотека структур является частью текущего проекта, не браузерного хранилища.
     if (typeof App.importProjectLibrary === 'function') {
@@ -622,6 +632,13 @@
       () => App.mapModel,
       (tileID) => App.typesModel.findBySolid(tileID)
     );
+
+    // Миграция старых сохранений TNSv2: Hole/Decor/диагональные edge-тайлы
+    // должны лежать на Items0, а не на Ground (без записи в undo).
+    if (typeof App.migrateTnsGroundExtras === 'function') {
+      try { App.migrateTnsGroundExtras(); }
+      catch (err) { console.warn('TNS migration fail', err); }
+    }
 
     App.layersPanel = new RW.LayersPanel(App.layersEl, {
       getMap: () => App.mapModel, getRenderer: () => App.renderer,
@@ -649,7 +666,7 @@
           }
         },
         onBrushChanged: () => { if (App.tilesetTabs) App.tilesetTabs.refreshSelection(); },
-        onBrushSettingsChanged: () => {},
+        onBrushSettingsChanged: () => { if (typeof App.onBrushSettingsChanged === 'function') App.onBrushSettingsChanged(); },
         findTileset: (id) => App.renderer.findTileset(id)
       }
     });
@@ -679,18 +696,19 @@
        onRestoreTNS: () => App.restoreTnsManual()
      });
 
-    App.layersPanel.build();
-    App.brushPanel.build();
-    App.tilesetTabs.build();
-    App.typesPanel.build();
-    App.buildTools();
+    App.layersPanel.build(); mark('layers');
+    App.brushPanel.build(); mark('brush');
+    App.tilesetTabs.build(); mark('tilesets');
+    App.typesPanel.build(); mark('types');
+    App.buildTools(); mark('tools');
 
     if (App.mapNameEl) {
       const n = filename || parsed._restoredFilename || 'map.tmx';
       App.mapNameEl.value = n;
       const m = App.el('mapNameMobile'); if (m) m.value = n;
     }
-    App.renderer.fitView();
+    App.renderer.suspended = false;
+    App.renderer.fitView(); mark('fit');
     App.updateZoomLabels();
     if (RW.HMApp) {
       RW.HMApp.onMapReady({
@@ -700,6 +718,8 @@
     }
     // Автосохранение открытого проекта в localStorage (см. js/autosave.js).
     if (typeof App.scheduleAutosave === 'function') App.scheduleAutosave();
+    mark('done');
+    App._initProfile = prof;
   };
 
   // MINI TNS LIBRARY

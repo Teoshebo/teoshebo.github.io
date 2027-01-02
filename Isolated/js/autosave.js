@@ -10,6 +10,11 @@ const Storage = RW.Storage;
 
 const AUTOSAVE_INTERVAL_MS = 10000;
 const AUTOSAVE_DELAY_MS = 800;
+// localStorage обычно ограничен ~5 МБ. Для огромных карт полная сериализация
+// и deflate занимают секунды и всё равно не помещаются, поэтому автосохранение
+// для них отключается: старое сохранение не затирается, UI не подвисает.
+const AUTOSAVE_MAX_CELLS = 12000000;
+const AUTOSAVE_MAX_RAW_CHARS = 4000000;
 
 let timer = null;
 let lastSig = '';
@@ -37,6 +42,15 @@ function hashArray(arr, state) {
   }
   return h;
 }
+
+App.autosaveTooLarge = function(map) {
+  if (!map) return false;
+  const W = map.W || 0, H = map.H || 0;
+  const layers = Math.max(1, (map.layerOrder && map.layerOrder.length) || 0);
+  if (W * H * layers > AUTOSAVE_MAX_CELLS) return true;
+  const rawLen = (map.rawXml && map.rawXml.length) || 0;
+  return rawLen > AUTOSAVE_MAX_RAW_CHARS;
+};
 
 // Дешёвая подпись состояния проекта: меняется при любом значимом изменении
 // карты, тайлсетов, типов, библиотеки структур или атласов. Нужна, чтобы
@@ -80,6 +94,17 @@ App.autosaveSignature = function() {
 // состояние не изменилось с прошлого успешного автосохранения.
 App.autosaveNow = function(force) {
   if (!App.mapModel || !Storage || typeof Storage.saveAutosave !== 'function') return lastResult;
+  if (App.autosaveTooLarge(App.mapModel)) {
+    if (!lastResult || lastResult.reason !== 'too-large') {
+      lastSig = '';
+      lastOk = false;
+      lastResult = { ok: false, reason: 'too-large', bytes: 0, storedChars: 0, timestamp: Date.now() };
+      if (App.statusEl) App.statusEl.textContent = App.L(
+        'Autosave skipped: map is too large for localStorage',
+        'Автосохранение пропущено: карта слишком большая для localStorage');
+    }
+    return lastResult;
+  }
   const sig = App.autosaveSignature();
   // Если состояние не менялось, не пересобираем XML (в том числе после
   // неудачной записи из-за квоты — повтор будет только при новом изменении).
@@ -167,7 +192,7 @@ App.tryRestoreAutosave = async function() {
     parsed._restoredTimestamp = saved.timestamp || 0;
     await App.initFromParsed(parsed, parsed._restoredFilename);
     // Подпись уже совпадает с сохранённой — не пересохраняем сразу.
-    lastSig = App.autosaveSignature();
+    lastSig = App.autosaveTooLarge(App.mapModel) ? '' : App.autosaveSignature();
     lastOk = true;
     lastResult = { ok: true, restored: true, bytes: saved.bytes || 0, timestamp: saved.timestamp || 0 };
     if (App.statusEl) {

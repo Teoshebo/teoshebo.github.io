@@ -94,7 +94,9 @@ class Generator {
     // ─── ПРОВЕРКА: если на Ground лежит солид текущего типа T, край не ставим ───
     const groundId = map.layers.Ground[ty * map.W + tx];
     if (groundId) {
-      const isSolidOfT = T.solids.some(s => Number(s.tileID) === Number(groundId));
+      const isSolidOfT = (RW.TNS && typeof RW.TNS.isSolidOf === 'function')
+        ? RW.TNS.isSolidOf(T, groundId)
+        : T.solids.some(s => Number(s.tileID) === Number(groundId));
       if (isSolidOfT) return 0;
     }
     // ───────────────────────────────────────────────────────────────────────────
@@ -113,11 +115,46 @@ class Generator {
     const qSW = (tSW || tS || tW) ? 1 : 0;
     const qSE = (tSE || tS || tE) ? 1 : 0;
 
+    // Все 4 квадранта закрыты целевым типом, но на Ground здесь не солид T:
+    // клетка-«дырка» внутри области типа → Hole (cell19) на слой краёв (Items0).
+    // Ground не трогаем: тайл Hole прозрачен в центре.
+    if (qNW && qNE && qSW && qSE) {
+      const hole = Number(T.cell19 && T.cell19.tileID) || 0;
+      return hole;
+    }
+
     const role = maskToRole(qNW, qNE, qSW, qSE);
     if (!role) return 0;
 
+    if (RW.TNS && typeof RW.TNS.resolveEdgeTile === 'function') {
+      return RW.TNS.resolveEdgeTile(T, role, tx, ty,
+        { nw: !!qNW, ne: !!qNE, sw: !!qSW, se: !!qSE });
+    }
     const edges = T.edges || {};
     return edges[role] || 0;
+  }
+
+  // Клетка слоя краёв/декора: слой, тайл и контекст для вызывающего кода.
+  resolveCell(tx, ty) {
+    const map = this.getMap();
+    const best = this.pickDominant(tx, ty);
+    const self = this.typeAt(tx, ty);
+    const targetType = (best && best.type) ? best.type : self;
+    const layer = (targetType && targetType.edgeLayer) ? targetType.edgeLayer : 'Items0';
+    let tile = this.resolveEdge(tx, ty, best);
+    if (!tile && self && targetType && targetType.id === self.id && RW.TNS &&
+        map && map.layers.Ground) {
+      const gid = map.layers.Ground[ty * map.W + tx];
+      if (gid && RW.TNS.isSolidOf(self, gid)) {
+        // Hole (19) и Decor (23) — оверлеи на слое краёв/Items0 поверх солида.
+        // Hole имеет приоритет, если шанс выпал на обе клетки.
+        if (typeof RW.TNS.resolveHoleTile === 'function') {
+          tile = RW.TNS.resolveHoleTile(self, tx, ty);
+        }
+        if (!tile) tile = RW.TNS.resolveDecorTile(self, tx, ty);
+      }
+    }
+    return { layer, tile, best, self, targetType };
   }
 
   generateRect(x0, y0, x1, y1) {
@@ -133,23 +170,29 @@ class Generator {
     for (let y = minY; y <= maxY; y++) {
       for (let x = minX; x <= maxX; x++) {
         const idx = y * map.W + x;
-        const best = this.pickDominant(x, y);
-        const self = this.typeAt(x, y);
-        
+        const res = typeof this.resolveCell === 'function'
+          ? this.resolveCell(x, y)
+          : null;
+        const best = res ? res.best : this.pickDominant(x, y);
+        const self = res ? res.self : this.typeAt(x, y);
+
         // Если best нет, значит мы внутри солида. Берем слой краев текущего типа (self)
-        const targetType = (best && best.type) ? best.type : self;
-        const targetLayer = (targetType && targetType.edgeLayer) ? targetType.edgeLayer : 'Items0';
-        
+        const targetType = res ? res.targetType : ((best && best.type) ? best.type : self);
+        const targetLayer = res ? res.layer
+          : ((targetType && targetType.edgeLayer) ? targetType.edgeLayer : 'Items0');
+
         const targetData = map.layers[targetLayer];
         if (!targetData) continue;
 
-        let after = this.resolveEdge(x, y, best);
+        let after = res ? res.tile : this.resolveEdge(x, y, best);
 
         // ─── Двойная страховка ───
         if (best && best.type) {
           const selfId = map.layers.Ground[idx];
           if (selfId) {
-            const isSolidOfBest = best.type.solids.some(s => Number(s.tileID) === Number(selfId));
+            const isSolidOfBest = RW.TNS && typeof RW.TNS.isSolidOf === 'function'
+              ? RW.TNS.isSolidOf(best.type, selfId)
+              : best.type.solids.some(s => Number(s.tileID) === Number(selfId));
             if (isSolidOfBest) { after = 0; }
           }
         }

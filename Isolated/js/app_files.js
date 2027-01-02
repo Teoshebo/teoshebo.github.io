@@ -124,8 +124,8 @@ App.pickArchiveMap = function(entries, archiveName) {
   });
 };
 
-// Кнопка Save открывает небольшое окно выбора: проект .rwmod, чистый TMX
-// («просто карта») или PNG-скриншот _map.png.
+// Кнопка Save открывает небольшое окно выбора: проект .rwmod, обычный TMX
+// (со всеми проектными данными) или PNG-скриншот _map.png.
 App.openSaveDialog = function() {
   if (!App.mapModel) { if (App.statusEl) App.statusEl.textContent = 'No map'; return; }
   const mob = App.el('mapNameMobile');
@@ -154,6 +154,29 @@ App.closeExportConfirm = function() {
 App.requestExportClean = function() { App.openExportConfirm(); };
 // Save (кнопка, Ctrl+S, мобильное меню) — выбор способа сохранения.
 App.saveMap = function() { App.openSaveDialog(); };
+
+// Сохранение обычного TMX из окна Save: без вырезания TNS, библиотеки
+// структур и проектов атласов. Чистый экспорт — только Utils → Export (clean TMX).
+App.saveMapTmx = function() {
+  if (!App.mapModel) { if (App.statusEl) App.statusEl.textContent = 'No map'; return; }
+  try {
+    const mob = App.el('mapNameMobile');
+    if (mob && App.mapNameEl && mob.value) App.mapNameEl.value = mob.value;
+    const xml = RW.TMX.save(App.mapModel, App.typesModel, {
+      plain: false,
+      library: App.structureLibrary,
+      encodeEntry: (e) => App.encodeStructure(e),
+      atlasProjects: App.atlasProjects
+    });
+    const filename = App.getMapBaseName() + '.tmx';
+    U.download(filename, xml, 'application/xml');
+    if (App.statusEl) App.statusEl.textContent = App.L('Saved: ', 'Сохранено: ') + filename;
+    if (typeof App.closeMapModal === 'function') App.closeMapModal();
+  } catch (err) {
+    console.error(err);
+    if (App.statusEl) App.statusEl.textContent = App.L('Save error: ', 'Ошибка сохранения: ') + err.message;
+  }
+};
 
 // Экспорт чистой игровой карты: TMX без types_config, библиотеки структур
 // и прочих webtiled_* свойств. Проектные данные остаются в App.mapModel.rawXml.
@@ -440,6 +463,25 @@ App.createTnsDuplicate = async function(sourceType, sourceTs, brightness, reques
   };
   nt.solids = sourceType.solids.map(s => ({ tileID: remap(s.tileID), weight: s.weight }));
   for (const role in sourceType.edges) nt.edges[role] = sourceType.edges[role] ? remap(sourceType.edges[role]) : 0;
+  // TNSv2: копируем варианты краёв и дополнительные клетки (19/20/23/24).
+  nt.tnsVersion = Number(sourceTs.columns) === 4 ? 2 : (Number(sourceType.tnsVersion) === 2 ? 2 : 1);
+  if (sourceType.edgeVariants) {
+    nt.edgeVariants = {};
+    for (const role of (RW.TNS ? RW.TNS.SIDE_VARIANT_ROLES : ['N', 'E', 'S', 'W'])) {
+      const list = Array.isArray(sourceType.edgeVariants[role]) ? sourceType.edgeVariants[role] : [];
+      nt.edgeVariants[role] = list
+        .filter(v => v && Number(v.tileID))
+        .map(v => ({ tileID: remap(v.tileID), weight: v.weight ?? 1 }));
+    }
+  }
+  for (const key of ['cell19', 'cell20', 'cell23', 'cell24']) {
+    const src = sourceType[key];
+    if (!src) continue;
+    nt[key] = { tileID: src.tileID ? remap(src.tileID) : 0 };
+    if (key === 'cell19' || key === 'cell23') {
+      nt[key].chance = src.chance ?? (key === 'cell23' ? 50 : 5);
+    }
+  }
   App.activeTypeId = nt.id;
   if (App.tilesetTabs) { App.tilesetTabs.activeIdx = App.mapModel.tilesets.indexOf(newTs); App.tilesetTabs.build(); }
   if (App.typesPanel) App.typesPanel.build();
@@ -523,6 +565,149 @@ App.openTnsDuplicateDialog = function(typeId) {
   update();
 };
 
+// Заполняет TNS-тип раскладкой из атласа MiniTNS 3×5 (v1) или MiniTnSv2 4×6 (v2).
+// opts.tileIsEmpty(local) — проверка пустоты клетки (local = row * cols + col);
+// opts.noEmptyCheck — считать все клетки непустыми;
+// opts.properties — свойства из minitns.ini, которые вешаются на солиды;
+// opts.extraProp — свойство для всех не-солидных тайлов (переключает край на слой Items).
+App.assignTnsLayoutFromAtlas = function(t, ts, opts) {
+  const o = opts || {};
+  const cols = Number(ts.columns) === 4 ? 4 : 3;
+  const v2 = cols === 4;
+  const total = cols * (v2 ? 6 : 5);
+  const g = (local) => Number(ts.firstgid + local);
+  const emptyCheck = typeof o.tileIsEmpty === 'function' ? o.tileIsEmpty : null;
+  const isEmpty = (local) => {
+    if (o.noEmptyCheck) return false;
+    if (emptyCheck) return !!emptyCheck(local);
+    return false;
+  };
+  const assignProps = (local) => {
+    const src = o.properties;
+    if (!src || !Object.keys(src).length) return;
+    if (!ts.tiles[local]) ts.tiles[local] = { terrain: null, props: {} };
+    if (!ts.tiles[local].props) ts.tiles[local].props = {};
+    Object.assign(ts.tiles[local].props, src);
+  };
+
+  t.tnsVersion = v2 ? 2 : 1;
+
+  // Солиды: v1 — базовый local 4 и необязательные 11/14;
+  // v2 — блок 2×2 (locals 5, 6, 9, 10): базовый 5, остальные — если клетка не пустая.
+  let solidLocals;
+  if (v2) {
+    solidLocals = [5];
+    for (const local of [6, 9, 10]) if (!isEmpty(local)) solidLocals.push(local);
+  } else {
+    solidLocals = [4];
+    if (!isEmpty(11)) solidLocals.push(11);
+    if (!isEmpty(14)) solidLocals.push(14);
+  }
+  t.solids = [];
+  for (const local of solidLocals) {
+    t.solids.push({ tileID: g(local), weight: 1 });
+    assignProps(local);
+  }
+
+  if (!v2) {
+    t.edges.NWo = g(0); t.edges.N = g(1); t.edges.NEo = g(2);
+    t.edges.W = g(3); t.edges.E = g(5);
+    t.edges.SWo = g(6); t.edges.S = g(7); t.edges.SEo = g(8);
+    t.edges.NWi = g(9); t.edges.NEi = g(10);
+    t.edges.SWi = g(12); t.edges.SEi = g(13);
+  } else {
+    // 4×6: [NWo N N NEo] [W solid solid E] [W solid solid E]
+    //      [SWo S S SEo] [NWi NEi 19 20] [SWi SEi 23 24]
+    t.edges.NWo = g(0); t.edges.N = g(1); t.edges.NEo = g(3);
+    t.edges.W = g(4); t.edges.E = g(7);
+    t.edges.SWo = g(12); t.edges.S = g(13); t.edges.SEo = g(15);
+    t.edges.NWi = g(16); t.edges.NEi = g(17);
+    t.edges.SWi = g(20); t.edges.SEi = g(21);
+
+    // Вторые слоты сторон N/E/S/W — шансовые варианты края.
+    if (!t.edgeVariants) t.edgeVariants = {};
+    const variantLocals = { N: 2, W: 8, E: 11, S: 14 };
+    for (const role of ['N', 'E', 'S', 'W']) {
+      const local = variantLocals[role];
+      t.edgeVariants[role] = isEmpty(local) ? [] : [{ tileID: g(local), weight: 1 }];
+    }
+    t.cell19 = { tileID: isEmpty(18) ? 0 : g(18), chance: 5 };
+    t.cell20 = { tileID: isEmpty(19) ? 0 : g(19) };
+    t.cell23 = { tileID: isEmpty(22) ? 0 : g(22), chance: 50 };
+    t.cell24 = { tileID: isEmpty(23) ? 0 : g(23) };
+  }
+
+  if (o.extraProp) {
+    t.edgeLayer = 'Items';
+    const solidSet = new Set(solidLocals);
+    for (let local = 0; local < total; local++) {
+      if (solidSet.has(local)) continue;
+      if (isEmpty(local)) continue;
+      if (!ts.tiles[local]) ts.tiles[local] = { terrain: null, props: {} };
+      if (!ts.tiles[local].props) ts.tiles[local].props = {};
+      ts.tiles[local].props[o.extraProp] = '';
+    }
+  }
+  ts._dirty = true;
+  return t;
+};
+
+// AutoTNS (кнопка в ATLASES, только при Edit=true): создаёт TNS-тип для
+// тайлсета по его формату — 3×5 (15 тайлов) → v1, 4×6 (24 тайла) → v2.
+App.autoTnsForTileset = function(ts) {
+  const map = App.mapModel, model = App.typesModel;
+  const say = (s) => { if (App.statusEl) App.statusEl.textContent = s; };
+  if (!map || !model) { say(App.L('Open a map first', 'Сначала открой карту')); return null; }
+  if (!ts) { say(App.L('AutoTNS: no tileset selected', 'AutoTNS: тайлсет не выбран')); return null; }
+  const version = (RW.TNS && typeof RW.TNS.detectTilesetFormat === 'function')
+    ? RW.TNS.detectTilesetFormat(ts)
+    : ((Number(ts.columns) === 4 && Number(ts.tilecount) === 24) ? 2
+      : ((Number(ts.columns) === 3 && Number(ts.tilecount) === 15) ? 1 : 0));
+  if (!version) {
+    say(App.L('AutoTNS: tileset must be 3×5 (15 tiles) or 4×6 (24 tiles)',
+      'AutoTNS: тайлсет должен быть 3×5 (15 тайлов) или 4×6 (24 тайла)'));
+    return null;
+  }
+
+  const baseName = (ts.name || 'TNS').trim() || 'TNS';
+  let name = baseName;
+  let suffix = 2;
+  while (model.types.some(t => t.name === name)) name = baseName + '_' + (suffix++);
+  const t = model.add(name, model.types.length);
+
+  const cols = version === 2 ? 4 : 3;
+  const img = ts.image;
+  const hasImg = !!(img && img.naturalWidth);
+  const tw = Math.max(1, Number(ts.tileW) || map.tw || 1);
+  const th = Math.max(1, Number(ts.tileH) || map.th || 1);
+  const isEmptyLocal = (local) => {
+    if (!hasImg) return false;
+    const c = document.createElement('canvas');
+    c.width = tw; c.height = th;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.clearRect(0, 0, tw, th);
+    g.drawImage(img, (local % cols) * tw, Math.floor(local / cols) * th, tw, th, 0, 0, tw, th);
+    const d = g.getImageData(0, 0, tw, th).data;
+    for (let i = 3; i < d.length; i += 4) if (d[i] !== 0) return false;
+    return true;
+  };
+
+  App.assignTnsLayoutFromAtlas(t, ts, {
+    tileIsEmpty: isEmptyLocal,
+    noEmptyCheck: !hasImg
+  });
+  t.tnsVersion = version;
+  t.edgeLayer = 'Items0';
+
+  App.setActiveType(t.id);
+  if (App.typesPanel) App.typesPanel.build();
+  if (App.brushPanel) App.brushPanel.build();
+  if (typeof App.invalidateMarkersCache === 'function') App.invalidateMarkersCache();
+  say('AutoTNS: ' + ts.name + ' → ' + t.name + ' · ' + (version === 2 ? 'v2 4×6' : 'v1 3×5') +
+    ' · solids ' + t.solids.length);
+  return t;
+};
+
 // ═══════════════════════════════════════════════
 // MINI TNS IMPORT
 // ═══════════════════════════════════════════════
@@ -558,8 +743,10 @@ App.importMiniTNS = async function(file, extraProp, properties, defaultName, pri
   const tw = App.mapModel.tw, th = App.mapModel.th;
   const cols = Math.floor(img.naturalWidth / tw);
   const rows = Math.floor(img.naturalHeight / th);
-  if (cols !== 3 || rows !== 5) throw new Error('PNG must be 3×5 tiles');
-  const tilecount = 15;
+  const isV2 = (cols === 4 && rows === 6);
+  const isV1 = (cols === 3 && rows === 5);
+  if (!isV1 && !isV2) throw new Error('PNG must be 3×5 (MiniTNS) or 4×6 (MiniTnSv2) tiles');
+  const tilecount = isV2 ? 24 : 15;
   const baseName = (defaultName || (file.name || 'MiniTNS').replace(/\.png$/i, '')).trim();
   const name = baseName || 'MiniTNS';
   const typeName = name;
@@ -588,9 +775,8 @@ App.importMiniTNS = async function(file, extraProp, properties, defaultName, pri
     ? Number(priority)
     : fallbackPriority;
   const t = App.typesModel.add(typeName, typePriority);
-  const g = (local) => Number(firstgid + local);
 
-  const isEmpty = (col, row) => {
+  const isEmptyCol = (col, row) => {
     const c = document.createElement('canvas');
     c.width = tw; c.height = th;
     const ctx = c.getContext('2d', { willReadFrequently: true });
@@ -600,39 +786,14 @@ App.importMiniTNS = async function(file, extraProp, properties, defaultName, pri
     for (let i = 3; i < d.length; i += 4) if (d[i] !== 0) return false;
     return true;
   };
+  const isEmptyLocal = (local) => isEmptyCol(local % cols, Math.floor(local / cols));
 
-  const solidLocals = [4];
-  if (!isEmpty(2, 3)) solidLocals.push(11);
-  if (!isEmpty(2, 4)) solidLocals.push(14);
-
-  t.solids = [];
-  for (const local of solidLocals) {
-    t.solids.push({ tileID: g(local), weight: 1 });
-    if (properties && Object.keys(properties).length > 0) {
-      if (!ts.tiles[local]) ts.tiles[local] = { terrain: null, props: {} };
-      if (!ts.tiles[local].props) ts.tiles[local].props = {};
-      Object.assign(ts.tiles[local].props, properties);
-    }
-  }
-
-  t.edges.NWo = g(0); t.edges.N = g(1); t.edges.NEo = g(2);
-  t.edges.W = g(3); t.edges.E = g(5);
-  t.edges.SWo = g(6); t.edges.S = g(7); t.edges.SEo = g(8);
-  t.edges.NWi = g(9); t.edges.NEi = g(10);
-  t.edges.SWi = g(12); t.edges.SEi = g(13);
-
-  if (extraProp) {
-    t.edgeLayer = 'Items';
-    const solidSet = new Set(solidLocals);
-    for (let local = 0; local < 15; local++) {
-      if (solidSet.has(local)) continue;
-      if (isEmpty(local % 3, Math.floor(local / 3))) continue;
-      if (!ts.tiles[local]) ts.tiles[local] = { terrain: null, props: {} };
-      if (!ts.tiles[local].props) ts.tiles[local].props = {};
-      ts.tiles[local].props[extraProp] = '';
-    }
-    ts._dirty = true;
-  }
+  App.assignTnsLayoutFromAtlas(t, ts, {
+    tileIsEmpty: isEmptyLocal,
+    properties: properties,
+    extraProp: extraProp
+  });
+  t.edgeLayer = t.edgeLayer || 'Items0';
 
   App.setActiveType(t.id);
   if (App.typesPanel) App.typesPanel.build();
@@ -658,9 +819,10 @@ App.restoreTnsFromTilesets = async function(info) {
   if (!map || !model) return 0;
   if (!RW.MiniTNSLib || typeof RW.MiniTNSLib.loadMeta !== 'function') { stat.metaFailed = true; return 0; }
 
-  // Атлас ровно 3×5 тайлов (15 тайлов, 3 колонки).
+  // Атласы ровно 3×5 (15 тайлов) — MiniTNS v1 и 4×6 (24 тайла) — MiniTnSv2.
   const candidates = (map.tilesets || []).filter(ts =>
-    ts && ts.columns === 3 && ts.tilecount === 15);
+    ts && ((ts.columns === 3 && ts.tilecount === 15) ||
+           (ts.columns === 4 && ts.tilecount === 24)));
   stat.candidates = candidates.length;
   if (!candidates.length) return 0;
 
@@ -675,6 +837,7 @@ App.restoreTnsFromTilesets = async function(info) {
   let restored = 0;
 
   const tileIsEmpty = (ts, local) => {
+    const cols = Number(ts.columns) || 3;
     const img = ts.image;
     // Без картинки не можем отличить вариативный solid от пустоты —
     // считаем пустым, чтобы не добавлять лишние solids.
@@ -684,7 +847,7 @@ App.restoreTnsFromTilesets = async function(info) {
     cv.width = w; cv.height = h;
     const g = cv.getContext('2d', { willReadFrequently: true });
     g.clearRect(0, 0, w, h);
-    g.drawImage(img, (local % 3) * w, Math.floor(local / 3) * h, w, h, 0, 0, w, h);
+    g.drawImage(img, (local % cols) * w, Math.floor(local / cols) * h, w, h, 0, 0, w, h);
     const d = g.getImageData(0, 0, w, h).data;
     for (let i = 3; i < d.length; i += 4) if (d[i] !== 0) return false;
     return true;
@@ -699,40 +862,14 @@ App.restoreTnsFromTilesets = async function(info) {
     stat.matched++;
 
     const t = model.add(ts.name, entry.priority);
-    const g = (local) => Number(ts.firstgid + local);
-
-    const solidLocals = [4];
-    if (!tileIsEmpty(ts, 11)) solidLocals.push(11);
-    if (!tileIsEmpty(ts, 14)) solidLocals.push(14);
-
-    t.solids = [];
-    for (const local of solidLocals) {
-      t.solids.push({ tileID: g(local), weight: 1 });
-      if (entry.properties && Object.keys(entry.properties).length > 0) {
-        if (!ts.tiles[local]) ts.tiles[local] = { terrain: null, props: {} };
-        if (!ts.tiles[local].props) ts.tiles[local].props = {};
-        Object.assign(ts.tiles[local].props, entry.properties);
-      }
-    }
-
-    t.edges.NWo = g(0); t.edges.N = g(1); t.edges.NEo = g(2);
-    t.edges.W = g(3); t.edges.E = g(5);
-    t.edges.SWo = g(6); t.edges.S = g(7); t.edges.SEo = g(8);
-    t.edges.NWi = g(9); t.edges.NEi = g(10);
-    t.edges.SWi = g(12); t.edges.SEi = g(13);
-
-    if (entry.extraProp) {
-      t.edgeLayer = 'Items';
-      const solidSet = new Set(solidLocals);
-      for (let local = 0; local < 15; local++) {
-        if (solidSet.has(local)) continue;
-        if (tileIsEmpty(ts, local)) continue;
-        if (!ts.tiles[local]) ts.tiles[local] = { terrain: null, props: {} };
-        if (!ts.tiles[local].props) ts.tiles[local].props = {};
-        ts.tiles[local].props[entry.extraProp] = '';
-      }
-    }
-    ts._dirty = true;
+    const isV2 = ts.columns === 4;
+    App.assignTnsLayoutFromAtlas(t, ts, {
+      tileIsEmpty: (local) => tileIsEmpty(ts, local),
+      // Для v2 без загруженной картинки берём полную стандартную раскладку.
+      noEmptyCheck: isV2 && !(ts.image && ts.image.naturalWidth),
+      properties: entry.properties,
+      extraProp: entry.extraProp
+    });
     usedNames.add(key);
     restored++;
   }
@@ -766,7 +903,7 @@ App.restoreTnsManual = async function() {
   }
   let reason;
   if (info.metaFailed) reason = App.L('minitns.ini is unavailable', 'minitns.ini недоступен');
-  else if (!info.candidates) reason = App.L('no 3×5 tilesets', 'нет тайлсетов 3×5');
+  else if (!info.candidates) reason = App.L('no 3×5 / 4×6 tilesets', 'нет тайлсетов 3×5 / 4×6');
   else if (info.existing && !info.matched) reason = App.L('TNS already exists', 'TNS уже существует');
   else reason = App.L('no matching names in minitns.ini', 'имена не совпали с minitns.ini');
   say(App.L('TNS restore: 0 (', 'Восстановление TNS: 0 (') + reason + ')');

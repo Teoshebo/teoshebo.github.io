@@ -15,6 +15,30 @@ function seededDeviation(x, y, level, amount) {
   h ^= h >>> 16; h = Math.imul(h, 0x7feb352d) >>> 0; h ^= h >>> 15;
   return (h % (amount * 2 + 1)) - amount;
 }
+// Shape variation: a small, smooth, deterministic -1/0/+1 shift of the erosion
+// radius. Low-frequency waves get a new phase on every level, so each terrace
+// contour bulges and dents in different places instead of repeating exactly.
+function seededShapeShift(x, y, level, seed) {
+  const p = (level + 1) * 1.618 + ((seed | 0) % 97) * 0.37;
+  const w = Math.sin(x * 0.23 + p) * Math.cos(y * 0.19 - p * 0.7)
+          + 0.7 * Math.sin((x + y) * 0.11 - p * 1.3);
+  return Math.round(w * 0.75);
+}
+// Along-line shape drift: the erosion radius changes gradually from -amount at
+// the start of the mountain diagonal to +amount at its end, so the contour
+// slowly changes shape while moving along its transition line.
+function shapeDriftAt(u, minU, maxU, amount) {
+  if (!amount || !(maxU > minU)) return 0;
+  const t = Math.max(0, Math.min(1, (u - minU) / (maxU - minU)));
+  return Math.round(amount * (t * 2 - 1));
+}
+// Terrace spacing is picked per level from the [lo, hi] interval.
+function seededLevelSpacing(level, lo, hi, seed) {
+  if (!(hi > lo)) return lo;
+  let h = (Math.imul(level + 1, 2654435761) ^ Math.imul((seed | 0) + 7, 0x27d4eb2d) ^ 0x9e3779b9) >>> 0;
+  h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d) >>> 0; h ^= h >>> 12;
+  return lo + (h % (hi - lo + 1));
+}
 function roleFromMask(nw, ne, sw, se) {
   const count=(nw?1:0)+(ne?1:0)+(sw?1:0)+(se?1:0);
   if(count===0||count===4)return null;
@@ -24,10 +48,10 @@ function roleFromMask(nw, ne, sw, se) {
 }
 // Точная копия логики Generator.resolveEdge(): роль края считается по 2×2
 // матрице соседей целевого TNS, а не по упрощённой внешней форме.
-function tnsRoleAroundTarget(at) {
+function tnsMaskAroundTarget(at) {
   const n=at(0,-1), s=at(0,1), e=at(1,0), w=at(-1,0);
   const nw=at(-1,-1), ne=at(1,-1), sw=at(-1,1), se=at(1,1);
-  return roleFromMask(nw||n||w, ne||n||e, sw||s||w, se||s||e);
+  return { nw: !!(nw||n||w), ne: !!(ne||n||e), sw: !!(sw||s||w), se: !!(se||s||e) };
 }
 
 function isCliffOrRock(value) { return /(?:cliff|rock)/i.test(String(value || '')); }
@@ -237,7 +261,7 @@ class ReferenceGeneratorPanel {
     const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(this.image,0,0);
     this.data=g.getImageData(0,0,this.w,this.h);
     this.groups=colorGroups(this.data,tolerance);
-    this.map=new Map(this.groups.map(x=>[hex(x),{base:'',mountain:false,tileset:'',levels:3,variation:0,touched:false}]));
+    this.map=new Map(this.groups.map(x=>[hex(x),{base:'',mountain:false,tileset:'',levels:3,levelsMin:2,levelsMax:4,variation:0,shapeVariation:true,shapeDrift:2,touched:false}]));
     this.suggestions.clear();
     this._solidCandidates=null; this._solidSig=null;
     this.applyAutoMatch(false);
@@ -589,16 +613,30 @@ class ReferenceGeneratorPanel {
 
       const detail=document.createElement('div'); detail.className='refgen-mountain';
       const ts=this.tsSelect(conf.tileset);
-      const lv=document.createElement('input'); lv.type='number'; lv.min='1'; lv.max='12'; lv.value=conf.levels; lv.title=L('Terrace width','Ширина террасы');
+      const clampLevels=v=>Math.max(1,Math.min(12,parseInt(v,10)||1));
+      let lo0=clampLevels(conf.levelsMin!=null?conf.levelsMin:conf.levels);
+      let hi0=clampLevels(conf.levelsMax!=null?conf.levelsMax:conf.levels);
+      if (lo0>hi0) [lo0,hi0]=[hi0,lo0];
+      const lvMin=document.createElement('input'); lvMin.type='number'; lvMin.min='1'; lvMin.max='12'; lvMin.value=lo0; lvMin.title=L('Terrace width from','Ширина террасы от');
+      const lvMax=document.createElement('input'); lvMax.type='number'; lvMax.min='1'; lvMax.max='12'; lvMax.value=hi0; lvMax.title=L('Terrace width to','Ширина террасы до');
+      const lvRange=document.createElement('span'); lvRange.className='refgen-range'; lvRange.append(lvMin,document.createTextNode('–'),lvMax);
       const vr=document.createElement('input'); vr.type='number'; vr.min='0'; vr.max='12'; vr.value=conf.variation||0; vr.title=L('Random terrace-width variation','Случайное отклонение ширины террасы');
       const wrapField=(label,control)=>{const x=document.createElement('label');x.className='refgen-field';x.append(document.createTextNode(label),control);return x;};
+      const dr=document.createElement('input'); dr.type='number'; dr.min='0'; dr.max='12'; dr.value=conf.shapeDrift!=null?conf.shapeDrift:2;
+      dr.title=L('Gradually shift the contour from minimum to maximum while moving along the line','Плавно смещать контур от минимума к максимуму при движении вдоль линии');
+      const sh=document.createElement('input'); sh.type='checkbox'; sh.checked=conf.shapeVariation!==false;
+      const shLbl=document.createElement('label'); shLbl.className='refgen-check refgen-shape-toggle';
+      shLbl.title=L('Make every level contour slightly different','Слегка отличать контур каждого уровня');
+      shLbl.append(sh,document.createTextNode(L('Shape variation','Изменение формы')));
       const note=document.createElement('div'); note.className='refgen-mountain-note';
-      note.textContent=L('Variation 0 keeps contours even; higher values make them irregular. Collision solids are ignored.',
-        'Отклонение 0 даёт ровные контуры; большие значения делают их неровными. Solid коллизии не используется.');
+      note.textContent=L('Width is chosen per level within the range. Shape variation makes each contour slightly different; shape drift gradually changes the contour from minimum to maximum along the line. Collision solids are ignored.',
+        'Ширина выбирается для каждого уровня в пределах диапазона. Изменение формы слегка отличает каждый контур; сдвиг формы плавно меняет контур от минимума к максимуму вдоль линии. Solid коллизии не используется.');
       detail.append(
         wrapField(L('Collision tileset','Тайлсет коллизии'),ts),
-        wrapField(L('Terrace width','Ширина террасы'),lv),
+        wrapField(L('Terrace width (from–to)','Ширина террасы (от–до)'),lvRange),
         wrapField(L('Variation','Отклонение'),vr),
+        wrapField(L('Shape drift','Сдвиг формы'),dr),
+        shLbl,
         note
       );
       detail.hidden=!mcb.checked;
@@ -611,10 +649,17 @@ class ReferenceGeneratorPanel {
       }
       if (mcb.checked && !ts.value) ts.value=firstTileset();
 
-      const save=()=>Object.assign(conf,{base:base.value,mountain:mcb.checked,tileset:ts.value,
-        levels:Math.max(1,parseInt(lv.value)||3),variation:Math.max(0,parseInt(vr.value)||0)});
+      const save=()=>{
+        let a=clampLevels(lvMin.value), b=clampLevels(lvMax.value);
+        if (a>b) { [a,b]=[b,a]; }
+        lvMin.value=a; lvMax.value=b;
+        const dv=Math.max(0,Math.min(12,parseInt(dr.value,10)||0)); dr.value=dv;
+        Object.assign(conf,{base:base.value,mountain:mcb.checked,tileset:ts.value,
+          levelsMin:a,levelsMax:b,levels:Math.round((a+b)/2),
+          variation:Math.max(0,parseInt(vr.value)||0),shapeVariation:!!sh.checked,shapeDrift:dv});
+      };
       base.onchange=()=>{ conf.touched=true; save(); };
-      lv.onchange=save; vr.onchange=save; ts.onchange=save;
+      lvMin.onchange=save; lvMax.onchange=save; vr.onchange=save; dr.onchange=save; sh.onchange=save; ts.onchange=save;
       mcb.onchange=()=>{ if(mcb.checked&&!ts.value)ts.value=firstTileset(); save(); detail.hidden=!mcb.checked; };
 
       row.append(sw,label,baseField,mountain,detail);
@@ -724,8 +769,13 @@ class ReferenceGeneratorPanel {
         const ts=map.tilesets.find(t=>String(t.firstgid)===String(conf.tileset));
         const collisionType=ts&&isCollisionTileset(ts)&&collisionTypeForTileset(model,ts);
         if (collisionType) {
-          mountain[i]={key:String(ts.firstgid),spacing:conf.levels,
-            variation:Math.max(0,Number(conf.variation)||0),type:collisionType};
+          mountain[i]={key:String(ts.firstgid),
+            levelsMin:Math.max(1,Number(conf.levelsMin!=null?conf.levelsMin:conf.levels)||1),
+            levelsMax:Math.max(1,Number(conf.levelsMax!=null?conf.levelsMax:conf.levels)||1),
+            variation:Math.max(0,Number(conf.variation)||0),
+            shapeVariation:conf.shapeVariation!==false,
+            shapeDrift:Math.max(0,Math.min(12,Number(conf.shapeDrift!=null?conf.shapeDrift:2)||0)),
+            type:collisionType};
         }
       }
     }
@@ -740,21 +790,40 @@ class ReferenceGeneratorPanel {
     */
     const work=new Array(n), typeByKey=new Map();
     for (let i=0;i<n;i++) if (mountain[i]) {
-      const key=mountain[i].key+'/'+mountain[i].spacing+'/'+mountain[i].variation;
-      work[i]=key; typeByKey.set(key,mountain[i]);
+      const m=mountain[i];
+      const key=m.key+'/'+m.levelsMin+'-'+m.levelsMax+'/'+m.variation+'/'+(m.shapeVariation?'s':'n')+'/'+m.shapeDrift;
+      work[i]=key; typeByKey.set(key,m);
     } else work[i]='';
 
     // Сначала базовый автотайлинг TNS (Ground → Items0/Items), затем контуры
     // гор. Иначе TNS с edgeLayer='Items' затёр бы края террас.
     if (app.generator) app.generator.generateRect(0,0,map.W-1,map.H-1);
+    if (typeof app.settleTnsSolidsRect==='function') app.settleTnsSolidsRect(0,0,map.W-1,map.H-1);
 
     for (let level=0;;level++) {
+      // Along-line drift needs the diagonal extent (u = x + y) of the current
+      // level mask for every mountain configuration.
+      const driftRange=new Map();
+      for (let i=0;i<n;i++) {
+        const key=work[i]; if (!key) continue;
+        const cfg=typeByKey.get(key);
+        if (!cfg || !(Number(cfg.shapeDrift)>0)) continue;
+        const u=(i%map.W)+((i/map.W)|0), r=driftRange.get(key);
+        if (!r) driftRange.set(key,{min:u,max:u});
+        else { if (u<r.min) r.min=u; if (u>r.max) r.max=u; }
+      }
       const next=new Array(n).fill(''); let hasCells=false, hasInner=false;
       for (let i=0;i<n;i++) {
         const key=work[i]; if (!key) continue; hasCells=true;
         const x=i%map.W,y=(i/map.W)|0, cfg=typeByKey.get(key);
-        const spacing=Math.max(1,Number(cfg.spacing)||1);
-        const radius=Math.max(1,spacing+seededDeviation(x,y,level,Number(cfg.variation)||0));
+        let lo=Math.max(1,Number(cfg.levelsMin)||1), hi=Math.max(1,Number(cfg.levelsMax)||lo);
+        if (lo>hi) { const tmp=lo; lo=hi; hi=tmp; }
+        const spacing=seededLevelSpacing(level,lo,hi,Number(cfg.key)||0);
+        let deviation=seededDeviation(x,y,level,Number(cfg.variation)||0);
+        if (cfg.shapeVariation) deviation+=seededShapeShift(x,y,level,Number(cfg.key)||0);
+        const dr=Number(cfg.shapeDrift)||0;
+        if (dr>0) { const r=driftRange.get(key); if (r) deviation+=shapeDriftAt(x+y,r.min,r.max,dr); }
+        const radius=Math.max(1,spacing+deviation);
         let survives=true;
         for (let dy=-radius;dy<=radius&&survives;dy++) for (let dx=-radius;dx<=radius;dx++) {
           if (Math.abs(dx)+Math.abs(dy)>radius) continue;
@@ -773,8 +842,15 @@ class ReferenceGeneratorPanel {
         const x=i%map.W,y=(i/map.W)|0;
         const targetAt=(dx,dy)=>{const nx=x+dx,ny=y+dy;
           return nx<0||ny<0||nx>=map.W||ny>=map.H||next[ny*map.W+nx]===key;};
-        const role=tnsRoleAroundTarget(targetAt);
-        const cfg=typeByKey.get(key),tile=role&&cfg&&cfg.type.edges&&Number(cfg.type.edges[role]);
+        const mask=tnsMaskAroundTarget(targetAt);
+        const role=roleFromMask(mask.nw, mask.ne, mask.sw, mask.se);
+        const cfg=typeByKey.get(key);
+        let tile=0;
+        if (role && cfg && cfg.type) {
+          tile = (RW.TNS && typeof RW.TNS.resolveEdgeTile==='function')
+            ? RW.TNS.resolveEdgeTile(cfg.type, role, x, y, mask)
+            : Number(cfg.type.edges && cfg.type.edges[role]) || 0;
+        }
         if (tile) items[i]=tile;
       }
 
